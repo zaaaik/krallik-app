@@ -76,11 +76,7 @@ section.frame::before,.cat.on::before{content:attr(data-label);position:absolute
 .stage{position:relative;height:260px;border-radius:20px;background:var(--panel);overflow:hidden;margin-top:6px}
 .ph{position:absolute;inset:0;display:grid;place-items:center;color:#cdc6ba}
 #dimg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-#v3d{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);border:0;border-radius:99px;background:var(--ink);color:#fff;font-weight:600;font-size:14px;padding:10px 18px;min-height:44px}
-#gl[hidden],.ph[hidden],#dimg[hidden]{display:none}
-#gl{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:pan-y}
-#gyro{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);border:0;border-radius:99px;background:var(--ink);color:#fff;font-weight:600;font-size:13px;padding:10px 16px;min-height:40px}
-.hint{position:absolute;left:0;right:0;top:10px;text-align:center;font-size:12px;color:var(--soft);pointer-events:none}
+.ph[hidden],#dimg[hidden]{display:none}
 .dname{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-top:20px}
 .dname h2{font-weight:800;font-size:34px;line-height:1.05;letter-spacing:-.03em}
 .dname h2 span{background:var(--mark);padding:0 4px;margin-left:-4px;box-decoration-break:clone;-webkit-box-decoration-break:clone}
@@ -119,10 +115,6 @@ section.frame::before,.cat.on::before{content:attr(data-label);position:absolute
     <div class="stage" id="stage">
       <img id="dimg" alt="" hidden decoding="async">
       <div class="ph" id="dph" aria-hidden="true"><svg width="84" height="84" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5.5"/></svg></div>
-      <canvas id="gl" hidden></canvas>
-      <div class="hint" id="hint"></div>
-      <button id="v3d" type="button" hidden>Ver en 3D</button>
-      <button id="gyro" type="button" hidden>Activar movimiento</button>
     </div>
     <div class="dname"><h2><span id="dn"></span></h2><div class="p mono" id="dp"></div></div>
     <div class="rule"></div>
@@ -132,7 +124,7 @@ section.frame::before,.cat.on::before{content:attr(data-label);position:absolute
     <div class="in">
       <button class="cta" id="ar">
         <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#ffe45c" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8a2 2 0 0 1 2-2h2l1.5-2h7L17 6h2a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><circle cx="12" cy="13" r="4"/></svg>
-        Ver en 3D en tu mesa
+        Ver en tu mesa
       </button>
       <div class="note" id="arnote">Abre la cámara y pone el plato frente a ti</div>
     </div>
@@ -317,11 +309,11 @@ async function load(){
 }
 
 /* ---------- detalle + 3D con giroscopio ---------- */
-const detail = $('#detail'), canvas = $('#gl'), hint = $('#hint'), gyroBtn = $('#gyro');
+const detail = $('#detail');
 const mv = $('#mv'), arBtn = $('#ar'), arNote = $('#arnote');
-const dimg = $('#dimg'), dph = $('#dph'), v3d = $('#v3d');
+const dimg = $('#dimg'), dph = $('#dph');
 let curM = '';
-/* el 3D (Three.js y model-viewer, ~1,5 MB) se descarga solo cuando el cliente lo pide */
+/* model-viewer (~1 MB) se descarga solo cuando el cliente pulsa el botón de realidad aumentada */
 const loaded = {};
 function loadScript(src, module){
   return loaded[src] || (loaded[src] = new Promise((ok,ko)=>{
@@ -330,121 +322,23 @@ function loadScript(src, module){
     document.head.append(el);
   }));
 }
-const loadThree = () => Promise.all([loadScript('/vendor/three.min.js'), loadScript('/dishes.js')]);
-let three = null, current = null, running = false, mvReady = false;
-let tx=0, ty=0, ax=0, ay=0, mode='auto', gyroBase=null, lastInput=0, gyroOn=false;
-
-function setupThree(){
-  if(three) return three;
-  const T = window.THREE;
-  const renderer = new T.WebGLRenderer({canvas,antialias:true,alpha:true});
-  renderer.setPixelRatio(Math.min(devicePixelRatio,2));
-  const scene = new T.Scene();
-  const camera = new T.PerspectiveCamera(36,1,0.1,60);
-  camera.position.set(0,0.4,10);
-  scene.add(new T.HemisphereLight(0xffffff,0x6b5a4a,0.95));
-  const key = new T.DirectionalLight(0xffffff,0.9); key.position.set(3,6,5); scene.add(key);
-  const glint = new T.PointLight(0xffe9c0,0.8,20); glint.position.set(0,3,5); scene.add(glint);
-  const orient = new T.Group(); scene.add(orient);
-  const dishes = window.buildDishes(T);
-  const holders = {};
-  for(const k in dishes){
-    const m = dishes[k];
-    const box = new T.Box3().setFromObject(m), size = box.getSize(new T.Vector3()), c = box.getCenter(new T.Vector3());
-    m.position.sub(c);
-    const h = new T.Group(); h.add(m); h.scale.setScalar(3.6/Math.max(size.x,size.y,size.z));
-    if(k==='tabla') h.rotation.x = 0.55;
-    holders[k] = h;
-  }
-  three = {T,renderer,scene,camera,orient,holders,glint};
-  return three;
-}
-function fit(){
-  if(!three) return;
-  const r = $('#stage').getBoundingClientRect();
-  three.renderer.setSize(r.width,r.height,false);
-  three.camera.aspect = r.width/r.height;
-  three.camera.position.z = r.width<420 ? 8 : 7.2;
-  three.camera.updateProjectionMatrix();
-}
-addEventListener('resize',fit);
-
-function loop(t=0){
-  if(!running) return;
-  const s = t/1000;
-  if(performance.now()-lastInput>4000 && !gyroOn) mode='auto';
-  if(mode==='auto'){ ty = Math.sin(s*.6)*0.9; tx = Math.sin(s*.4)*0.12; }
-  ay += (ty-ay)*.08; ax += (tx-ax)*.08;
-  three.orient.rotation.y = ay; three.orient.rotation.x = ax;
-  three.glint.position.x = Math.sin(ay)*4;
-  three.renderer.render(three.scene,three.camera);
-  requestAnimationFrame(loop);
-}
-
-function onOrient(e){
-  if(e.gamma==null) return;
-  mode='gyro'; gyroOn=true; lastInput=performance.now();
-  if(!gyroBase) gyroBase={b:e.beta,g:e.gamma};
-  const cl=(v,a)=>Math.max(-a,Math.min(a,v));
-  ty = cl(e.gamma-gyroBase.g,60)/60*1.6;
-  tx = cl(e.beta-gyroBase.b,60)/60*0.8;
-}
-const touchy = matchMedia('(pointer:coarse)').matches && 'DeviceOrientationEvent' in window;
-gyroBtn.addEventListener('click',async()=>{
-  try{
-    if(typeof DeviceOrientationEvent.requestPermission==='function'){
-      const r = await DeviceOrientationEvent.requestPermission();
-      if(r!=='granted'){ hint.textContent='Sin permiso. Arrastra con el dedo.'; return; }
-    }
-    addEventListener('deviceorientation',onOrient);
-    gyroBtn.hidden = true; hint.textContent='Inclina tu celular';
-    setTimeout(()=>{ hint.textContent = gyroOn ? '' : 'Sin giroscopio. Arrastra con el dedo.'; },2000);
-  }catch(e){ hint.textContent='Sin giroscopio. Arrastra con el dedo.'; }
-});
-let drag=false, px=0, py=0;
-canvas.addEventListener('pointerdown',e=>{drag=true;px=e.clientX;py=e.clientY;canvas.setPointerCapture(e.pointerId)});
-canvas.addEventListener('pointerup',()=>drag=false);
-canvas.addEventListener('pointermove',e=>{
-  if(e.pointerType==='mouse' && !drag){ const r=canvas.getBoundingClientRect(); ty=((e.clientX-r.left)/r.width-.5)*3; tx=((e.clientY-r.top)/r.height-.5)*.8; mode='ptr'; lastInput=performance.now(); return; }
-  if(drag){ ty+=(e.clientX-px)*.012; tx=Math.max(-.8,Math.min(.8,tx+(e.clientY-py)*.006)); px=e.clientX; py=e.clientY; mode='ptr'; lastInput=performance.now(); }
-});
-
-function show3d(){
-  const t = setupThree();
-  if(current) t.orient.remove(current);
-  current = t.holders[curM]; t.orient.add(current);
-  canvas.hidden = false; dph.hidden = true; dimg.hidden = true; v3d.hidden = true;
-  fit(); ay=ax=0; mode='auto';
-  gyroBtn.hidden = !touchy || gyroOn;
-  hint.textContent = touchy ? '' : 'Mueve el mouse sobre el plato';
-  if(!running){ running = true; requestAnimationFrame(loop); }
-  loadScript('/vendor/model-viewer.min.js', true).then(()=>{ if(mv.dataset.m!==curM){ mvReady=false; mv.dataset.m=curM; mv.src='/models/'+curM+'.glb'; } }).catch(()=>{});
-}
-v3d.addEventListener('click',async()=>{
-  v3d.disabled = true; v3d.textContent = 'Cargando…';
-  try{ await loadThree(); }catch(e){ v3d.disabled = false; v3d.textContent = 'No se pudo cargar. Reintentar'; return; }
-  v3d.disabled = false; v3d.textContent = 'Ver en 3D';
-  show3d();
-});
 let openIt = null;
 function openDetail(i, fromPop){
   const it = ITEMS[i]; if(!it) return;
   openIt = it; curM = it.m || '';
   $('#dn').textContent = it.n; $('#dp').textContent = fmt(it.p); $('#dd').textContent = it.d || '';
   const has3d = !!it.m, hasImg = !!it.img;
-  /* por defecto solo una imagen; el 3D y el giroscopio se activan con botones */
-  running = false; canvas.hidden = true; gyroBtn.hidden = true; hint.textContent = '';
+  /* el plato se ve solo con su foto; la realidad aumentada (si tiene modelo) se activa con el botón de abajo */
   if(hasImg){ dimg.src = it.img; dimg.alt = it.n; dimg.hidden = false; dph.hidden = true; }
   else { dimg.removeAttribute('src'); dimg.hidden = true; dph.hidden = false; }
-  v3d.hidden = !has3d; v3d.disabled = false; v3d.textContent = 'Ver en 3D';
-  $('#stage').hidden = !(has3d || hasImg); $('#arbar').hidden = !has3d;
+  $('#stage').hidden = !hasImg; $('#arbar').hidden = !has3d;
   arNote.className='note'; arNote.textContent='Abre la cámara y pone el plato frente a ti';
   detail.hidden = false; detail.scrollTop = 0;
   document.body.style.overflow = 'hidden';
   if(!fromPop) history.pushState({d:1},'');
 }
 function closeDetail(){
-  detail.hidden = true; running = false; document.body.style.overflow = '';
+  detail.hidden = true; document.body.style.overflow = '';
 }
 $('#back').addEventListener('click',()=>{ if(history.state && history.state.d) history.back(); else closeDetail(); });
 addEventListener('popstate',()=>{ if(!detail.hidden) closeDetail(); });
