@@ -36,7 +36,11 @@ h1{font-weight:800;font-size:44px;line-height:1;letter-spacing:-.03em;padding-to
 .subs button{flex:none;border:1px solid var(--line);background:#fff;border-radius:99px;padding:0 18px;min-height:46px;font-size:15px;font-weight:500;white-space:nowrap}
 .subs button.on{background:#fff1ee;border-color:var(--accent);color:var(--accent);font-weight:700}
 .search{padding-top:16px}
-.search input{width:100%;height:44px;border:1px solid var(--line);border-radius:12px;padding:0 14px;font:inherit;font-size:15px;background:#fff;color:var(--ink)}
+.sbox{position:relative}
+.search input::-webkit-search-cancel-button{-webkit-appearance:none;appearance:none;display:none}
+#qx{position:absolute;right:6px;top:50%;transform:translateY(-50%);width:34px;height:34px;border:0;border-radius:50%;background:var(--accent);color:#fff;font-size:22px;line-height:1;display:flex;align-items:center;justify-content:center;padding:0 0 2px}
+#qx[hidden]{display:none}
+.search input{width:100%;height:44px;border:1px solid var(--line);border-radius:12px;padding:0 48px 0 14px;font:inherit;font-size:15px;background:#fff;color:var(--ink)}
 
 section{position:relative;scroll-margin-top:calc(var(--navh,96px) + 30px);margin:38px -14px 0;padding:26px 12px 10px;border:2px solid transparent;border-radius:20px}
 section.frame{border-color:var(--accent)}
@@ -90,10 +94,10 @@ section.frame::before,.cat.on::before{content:attr(data-label);position:absolute
 </head>
 <body>
 
-<header><div class="wrap"><div class="brand" id="brand"></div><div class="open mono"><i></i>Carta</div></div></header>
+<header><div class="wrap"><div class="brand" id="brand"></div></div></header>
 <div class="wrap"><h1 id="h1">Carta</h1></div>
 
-<div class="wrap search"><input id="q" type="search" placeholder="Buscar un plato o trago" autocomplete="off" aria-label="Buscar un plato"></div>
+<div class="wrap search"><div class="sbox"><input id="q" type="search" placeholder="Buscar un plato o trago" autocomplete="off" aria-label="Buscar un plato"><button id="qx" type="button" hidden aria-label="Borrar búsqueda">&times;</button></div></div>
 
 <div class="nav" id="nav">
   <div class="tabs" id="tabs" role="navigation" aria-label="Categorías"></div>
@@ -207,7 +211,8 @@ function render(){
   if(VIEW.length) setGroup(VIEW.some(v=>v.id===prevG) ? prevG : VIEW[0].id);
   else subs.hidden = true;
 }
-$('#q').addEventListener('input',render);
+$('#q').addEventListener('input',()=>{ $('#qx').hidden = !$('#q').value; render(); });
+$('#qx').addEventListener('click',()=>{ const q = $('#q'); q.value = ''; $('#qx').hidden = true; render(); q.focus(); });
 
 /* barra fija: la sección activa se marca y sus subcategorías aparecen como botones */
 const nav = $('#nav'), subs = $('#subs'), tabsEl = $('#tabs');
