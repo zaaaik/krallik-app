@@ -33,6 +33,17 @@ function verifyPassword(pw, stored) {
   const want = Buffer.from(h, 'hex');
   return calc.length === want.length && crypto.timingSafeEqual(calc, want);
 }
+// Versión asíncrona: no congela el servidor mientras calcula (importante en equipos lentos).
+function verifyPasswordAsync(pw, stored) {
+  return new Promise(resolve => {
+    const [s, h] = String(stored).split(':');
+    if (!s || !h) return resolve(false);
+    crypto.scrypt(pw, Buffer.from(s, 'hex'), 64, (err, calc) => {
+      const want = Buffer.from(h, 'hex');
+      resolve(!err && calc.length === want.length && crypto.timingSafeEqual(calc, want));
+    });
+  });
+}
 function randomPassword() { return crypto.randomBytes(9).toString('base64url'); }
 
 // ---- secreto para firmar sesiones (se guarda, así sobreviven reinicios) ----
@@ -161,6 +172,7 @@ function setPassword(slug, pw) {
 }
 
 module.exports = {
+  verifyPasswordAsync,
   titleCase,
   db, DATA_DIR, hashPassword, verifyPassword, randomPassword, sessionSecret, clean, validSlug,
   getRestaurant, listRestaurants, createRestaurant, saveMenu, setPassword, ensureGroups,

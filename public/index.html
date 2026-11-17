@@ -74,6 +74,10 @@ section.frame::before,.cat.on::before{content:attr(data-label);position:absolute
 #detail{position:fixed;inset:0;z-index:60;background:#fff;overflow-y:auto;padding-bottom:calc(120px + env(safe-area-inset-bottom))}
 #detail .back{display:inline-flex;align-items:center;gap:6px;min-height:44px;background:none;border:0;font-weight:600;font-size:15px;padding:0;margin-top:10px}
 .stage{position:relative;height:260px;border-radius:20px;background:var(--panel);overflow:hidden;margin-top:6px}
+.ph{position:absolute;inset:0;display:grid;place-items:center;color:#cdc6ba}
+#dimg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#v3d{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);border:0;border-radius:99px;background:var(--ink);color:#fff;font-weight:600;font-size:14px;padding:10px 18px;min-height:44px}
+#gl[hidden],.ph[hidden],#dimg[hidden]{display:none}
 #gl{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:pan-y}
 #gyro{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);border:0;border-radius:99px;background:var(--ink);color:#fff;font-weight:600;font-size:13px;padding:10px 16px;min-height:40px}
 .hint{position:absolute;left:0;right:0;top:10px;text-align:center;font-size:12px;color:var(--soft);pointer-events:none}
@@ -113,9 +117,12 @@ section.frame::before,.cat.on::before{content:attr(data-label);position:absolute
   <div class="wrap">
     <button class="back" id="back"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Carta</button>
     <div class="stage" id="stage">
-      <canvas id="gl"></canvas>
+      <img id="dimg" alt="" hidden decoding="async">
+      <div class="ph" id="dph" aria-hidden="true"><svg width="84" height="84" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5.5"/></svg></div>
+      <canvas id="gl" hidden></canvas>
       <div class="hint" id="hint"></div>
-      <button id="gyro" hidden>Activar movimiento</button>
+      <button id="v3d" type="button" hidden>Ver en 3D</button>
+      <button id="gyro" type="button" hidden>Activar movimiento</button>
     </div>
     <div class="dname"><h2><span id="dn"></span></h2><div class="p mono" id="dp"></div></div>
     <div class="rule"></div>
@@ -134,9 +141,6 @@ section.frame::before,.cat.on::before{content:attr(data-label);position:absolute
 
 <model-viewer id="mv" ar ar-modes="webxr scene-viewer quick-look" ar-scale="fixed" ar-placement="floor" camera-controls alt="Plato en 3D" loading="eager"></model-viewer>
 
-<script type="module" src="/vendor/model-viewer.min.js"></script>
-<script src="/vendor/three.min.js"></script>
-<script src="/dishes.js"></script>
 <script>
 const $ = s => document.querySelector(s);
 const SLUG = location.pathname.split('/').filter(Boolean)[0] || '';
@@ -315,6 +319,18 @@ async function load(){
 /* ---------- detalle + 3D con giroscopio ---------- */
 const detail = $('#detail'), canvas = $('#gl'), hint = $('#hint'), gyroBtn = $('#gyro');
 const mv = $('#mv'), arBtn = $('#ar'), arNote = $('#arnote');
+const dimg = $('#dimg'), dph = $('#dph'), v3d = $('#v3d');
+let curM = '';
+/* el 3D (Three.js y model-viewer, ~1,5 MB) se descarga solo cuando el cliente lo pide */
+const loaded = {};
+function loadScript(src, module){
+  return loaded[src] || (loaded[src] = new Promise((ok,ko)=>{
+    const el = document.createElement('script'); if(module) el.type = 'module'; el.src = src;
+    el.onload = ok; el.onerror = ()=>{ delete loaded[src]; ko(new Error(src)); };
+    document.head.append(el);
+  }));
+}
+const loadThree = () => Promise.all([loadScript('/vendor/three.min.js'), loadScript('/dishes.js')]);
 let three = null, current = null, running = false, mvReady = false;
 let tx=0, ty=0, ax=0, ay=0, mode='auto', gyroBase=null, lastInput=0, gyroOn=false;
 
@@ -393,25 +409,39 @@ canvas.addEventListener('pointermove',e=>{
   if(drag){ ty+=(e.clientX-px)*.012; tx=Math.max(-.8,Math.min(.8,tx+(e.clientY-py)*.006)); px=e.clientX; py=e.clientY; mode='ptr'; lastInput=performance.now(); }
 });
 
+function show3d(){
+  const t = setupThree();
+  if(current) t.orient.remove(current);
+  current = t.holders[curM]; t.orient.add(current);
+  canvas.hidden = false; dph.hidden = true; dimg.hidden = true; v3d.hidden = true;
+  fit(); ay=ax=0; mode='auto';
+  gyroBtn.hidden = !touchy || gyroOn;
+  hint.textContent = touchy ? '' : 'Mueve el mouse sobre el plato';
+  if(!running){ running = true; requestAnimationFrame(loop); }
+  loadScript('/vendor/model-viewer.min.js', true).then(()=>{ if(mv.dataset.m!==curM){ mvReady=false; mv.dataset.m=curM; mv.src='/models/'+curM+'.glb'; } }).catch(()=>{});
+}
+v3d.addEventListener('click',async()=>{
+  v3d.disabled = true; v3d.textContent = 'Cargando…';
+  try{ await loadThree(); }catch(e){ v3d.disabled = false; v3d.textContent = 'No se pudo cargar. Reintentar'; return; }
+  v3d.disabled = false; v3d.textContent = 'Ver en 3D';
+  show3d();
+});
+let openIt = null;
 function openDetail(i, fromPop){
   const it = ITEMS[i]; if(!it) return;
+  openIt = it; curM = it.m || '';
   $('#dn').textContent = it.n; $('#dp').textContent = fmt(it.p); $('#dd').textContent = it.d || '';
-  const has3d = !!it.m;
-  $('#stage').hidden = !has3d; $('#arbar').hidden = !has3d;
+  const has3d = !!it.m, hasImg = !!it.img;
+  /* por defecto solo una imagen; el 3D y el giroscopio se activan con botones */
+  running = false; canvas.hidden = true; gyroBtn.hidden = true; hint.textContent = '';
+  if(hasImg){ dimg.src = it.img; dimg.alt = it.n; dimg.hidden = false; dph.hidden = true; }
+  else { dimg.removeAttribute('src'); dimg.hidden = true; dph.hidden = false; }
+  v3d.hidden = !has3d; v3d.disabled = false; v3d.textContent = 'Ver en 3D';
+  $('#stage').hidden = !(has3d || hasImg); $('#arbar').hidden = !has3d;
   arNote.className='note'; arNote.textContent='Abre la cámara y pone el plato frente a ti';
   detail.hidden = false; detail.scrollTop = 0;
   document.body.style.overflow = 'hidden';
   if(!fromPop) history.pushState({d:1},'');
-  if(has3d){
-    const t = setupThree();
-    if(current) t.orient.remove(current);
-    current = t.holders[it.m]; t.orient.add(current);
-    fit(); ay=ax=0; mode='auto'; gyroOn = gyroOn && true;
-    gyroBtn.hidden = !touchy || gyroOn;
-    hint.textContent = touchy ? '' : 'Mueve el mouse sobre el plato';
-    if(!running){ running = true; requestAnimationFrame(loop); }
-    mvReady = false; mv.src = '/models/'+it.m+'.glb';
-  }
 }
 function closeDetail(){
   detail.hidden = true; running = false; document.body.style.overflow = '';
@@ -422,14 +452,19 @@ addEventListener('keydown',e=>{ if(e.key==='Escape' && !detail.hidden) $('#back'
 
 /* ---------- cámara (realidad aumentada) ---------- */
 mv.addEventListener('load',()=>{ mvReady = true; });
-arBtn.addEventListener('click',()=>{
-  arNote.className='note';
-  if(!mvReady){ arNote.textContent='Preparando el plato… toca otra vez en un segundo.'; return; }
+arBtn.addEventListener('click',async()=>{
+  arNote.className='note'; arNote.textContent='Preparando el plato…';
+  try{
+    await loadScript('/vendor/model-viewer.min.js', true);
+    if(mv.dataset.m!==curM){ mvReady = false; mv.dataset.m = curM; mv.src = '/models/'+curM+'.glb'; }
+    if(!mvReady) await new Promise(r=>{ const f=()=>{ mv.removeEventListener('load',f); r(); }; mv.addEventListener('load',f); setTimeout(r,8000); });
+  }catch(e){ arNote.className='note warn'; arNote.textContent='No se pudo cargar. Revisa tu conexión e intenta de nuevo.'; return; }
   if(!mv.canActivateAR){
     arNote.className='note warn';
     arNote.textContent='La cámara con realidad aumentada funciona en celulares Android (Chrome) y iPhone (Safari).';
     return;
   }
+  arNote.textContent='Abre la cámara y pone el plato frente a ti';
   mv.activateAR();
 });
 

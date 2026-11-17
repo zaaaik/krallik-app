@@ -4,6 +4,7 @@ const http = require('node:http');
 const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
+const zlib = require('node:zlib');
 const store = require('./store');
 
 const PORT = Number(process.env.PORT) || 3000;
@@ -67,8 +68,20 @@ const SEC = {
   'Permissions-Policy': 'camera=(self), accelerometer=(self), gyroscope=(self), magnetometer=(self), xr-spatial-tracking=(self)',
   'Content-Security-Policy': "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' data: blob:; worker-src 'self' blob:; frame-ancestors 'none'",
 };
-function send(res, code, body, type = 'text/plain; charset=utf-8', extra = {}) {
-  res.writeHead(code, { 'Content-Type': type, ...SEC, ...extra });
+// gzip: reduce ~70% el peso de html, js, json y modelos; lo comprimido de archivos se guarda en memoria
+const gzCache = new Map();
+const COMPRESSIBLE = /^(text\/|application\/(javascript|json)|image\/svg|model\/gltf-binary)/;
+function send(res, code, body, type = 'text/plain; charset=utf-8', extra = {}, key) {
+  const h = { 'Content-Type': type, ...SEC, ...extra };
+  if (res.gzip && COMPRESSIBLE.test(type) && body.length > 1024) {
+    let z = key && gzCache.get(key);
+    if (!z) {
+      z = zlib.gzipSync(body, { level: 6 });
+      if (key) { gzCache.set(key, z); if (gzCache.size > 60) gzCache.delete(gzCache.keys().next().value); }
+    }
+    h['Content-Encoding'] = 'gzip'; h['Vary'] = 'Accept-Encoding'; body = z;
+  }
+  res.writeHead(code, h);
   res.end(body);
 }
 const json = (res, code, obj, extra) => send(res, code, JSON.stringify(obj), 'application/json; charset=utf-8', { 'Cache-Control': 'no-store', ...extra });
@@ -83,12 +96,14 @@ function readBody(req, limit = 1024 * 1024) {
 function file(res, rel, type, cache) {
   const f = path.join(PUBLIC, rel);
   if (!f.startsWith(PUBLIC + path.sep) || !fs.existsSync(f) || !fs.statSync(f).isFile()) return send(res, 404, 'No encontrado');
-  send(res, 200, fs.readFileSync(f), type, { 'Cache-Control': cache });
+  const st = fs.statSync(f);
+  send(res, 200, fs.readFileSync(f), type, { 'Cache-Control': cache }, f + ':' + st.mtimeMs);
 }
 const page404 = res => send(res, 404, '<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><body style="font-family:system-ui;background:#120d0b;color:#f6ece4;display:grid;place-items:center;height:100vh;margin:0"><p>Este menú no existe.</p>', 'text/html; charset=utf-8');
 
 // ---- rutas ----
 async function handle(req, res) {
+  res.gzip = /\bgzip\b/.test(req.headers['accept-encoding'] || '');
   const url = new URL(req.url, 'http://x');
   const parts = url.pathname.split('/').filter(Boolean);
   const method = req.method;
@@ -107,7 +122,7 @@ async function handle(req, res) {
   if (parts[0] === 'api' && parts[1] === 'menu' && parts[2] && method === 'GET') {
     const r = store.validSlug(parts[2]) && store.getRestaurant(parts[2]);
     if (!r) return json(res, 404, { error: 'not_found' });
-    return send(res, 200, r.menu, 'application/json; charset=utf-8', { 'Cache-Control': 'no-cache' });
+    return send(res, 200, r.menu, 'application/json; charset=utf-8', { 'Cache-Control': 'no-cache' }, 'menu:' + r.slug + ':' + r.updated);
   }
 
   // API del administrador: /api/:slug/...
@@ -121,7 +136,7 @@ async function handle(req, res) {
       if (blocked(ip)) return json(res, 429, { error: 'Demasiados intentos. Espera unos minutos.' });
       const body = await readBody(req, 4096);
       const r = store.getRestaurant(slug);
-      if (typeof body.password !== 'string' || !store.verifyPassword(body.password, r.pass)) { fail(ip); return json(res, 401, { error: 'Contraseña incorrecta.' }); }
+      if (typeof body.password !== 'string' || !(await store.verifyPasswordAsync(body.password, r.pass))) { fail(ip); return json(res, 401, { error: 'Contraseña incorrecta.' }); }
       fails.delete(ip);
       return json(res, 200, { ok: 1 }, { 'Set-Cookie': cookie(req, makeToken(r), SESSION_MS / 1000) });
     }
@@ -137,7 +152,7 @@ async function handle(req, res) {
     }
     if (action === 'password' && method === 'POST') {
       const body = await readBody(req, 4096);
-      if (!store.verifyPassword(String(body.old || ''), r.pass)) return json(res, 401, { error: 'La contraseña actual no coincide.' });
+      if (!(await store.verifyPasswordAsync(String(body.old || ''), r.pass))) return json(res, 401, { error: 'La contraseña actual no coincide.' });
       if (String(body.new || '').length < 8) return json(res, 400, { error: 'La nueva contraseña necesita al menos 8 caracteres.' });
       store.setPassword(slug, String(body.new));
       const r2 = store.getRestaurant(slug);
