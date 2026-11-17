@@ -29,6 +29,9 @@ h1{font-weight:800;font-size:44px;line-height:1;letter-spacing:-.03em;padding-to
 .tabs a.on{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:700}
 .subs{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding:10px max(20px,calc((100% - 560px)/2 + 20px)) 14px;background:var(--panel)}
 .subs::-webkit-scrollbar{display:none}
+#menu section,#menu .cat{display:none}
+#menu section.on,#menu section.on .cat.on{display:block}
+#menu.searching section,#menu.searching .cat{display:block}
 .subs button{flex:none;border:1px solid var(--line);background:#fff;border-radius:99px;padding:0 18px;min-height:46px;font-size:15px;font-weight:500;white-space:nowrap}
 .subs button.on{background:#fff1ee;border-color:var(--accent);color:var(--accent);font-weight:700}
 .search{padding-top:16px}
@@ -164,7 +167,8 @@ function render(){
   const q = norm($('#q').value.trim());
   const menu = $('#menu'), tabs = $('#tabs');
   menu.replaceChildren(); tabs.replaceChildren();
-  VIEW = []; activeG = null;
+  const prevG = activeG; VIEW = []; activeG = null; activeC = null;
+  menu.classList.toggle('searching', !!q);
   let any = false;
   orderedGroups().forEach(g=>{
     const blocks = g.cats.map(cat=>({cat, list: ITEMS.map((it,i)=>({it,i})).filter(x=>x.it.c===cat.id && (!q || norm(x.it.n+' '+x.it.d).includes(q)))})).filter(b=>b.list.length);
@@ -198,7 +202,9 @@ function render(){
     menu.append(sec);
   });
   $('#empty').hidden = any;
-  measure(); watch(); spy();
+  measure();
+  if(VIEW.length) setGroup(VIEW.some(v=>v.id===prevG) ? prevG : VIEW[0].id);
+  else subs.hidden = true;
 }
 $('#q').addEventListener('input',render);
 
@@ -223,12 +229,13 @@ function setGroup(id){
   if(g && g.cats.length>1){
     g.cats.forEach(c=>{
       const b = el('button',{textContent:c.name,type:'button'}); b.dataset.c = c.id;
-      b.addEventListener('click',()=>{ const t = document.getElementById('c-'+c.id); lock = Date.now()+2000; setCat(c.id); if(t) t.scrollIntoView({behavior:'smooth',block:'start'}); setTimeout(spy,2100); });
+      b.addEventListener('click',()=>{ setCat(c.id); toTop(); });
       subs.append(b);
     });
     subs.hidden = false;
   } else subs.hidden = true;
   subs.scrollLeft = 0;
+  if(g && g.cats.length) setCat(g.cats[0].id);
 }
 function setCat(id){
   if(id===activeC) return;
@@ -238,31 +245,11 @@ function setCat(id){
   updateFrame();
   subs.querySelectorAll('button').forEach(b=>{ const on = b.dataset.c===id; b.classList.toggle('on',on); if(on) keepVisible(b); });
 }
-let lock = 0;
-function spy(){
-  if(Date.now() < lock) return;
-  const secs = [...$('#menu').children]; if(!secs.length) return;
-  const line = nav.getBoundingClientRect().bottom + 44;
-  let cur = secs[0];
-  for(const s of secs){ if(s.getBoundingClientRect().top <= line) cur = s; else break; }
-  setGroup(cur.id.slice(2));
-  let hit = null;
-  for(const c of cur.querySelectorAll('.cat')){ if(c.getBoundingClientRect().top <= line) hit = c; else break; }
-  setCat(hit ? hit.id.slice(2) : null);
-}
-// además del scroll, se revisa cuando una sección o categoría entra o sale de la vista
-let io;
-function watch(){
-  if(io) io.disconnect();
-  io = new IntersectionObserver(()=>spy(),{rootMargin:'-'+(nav.offsetHeight||96)+'px 0px 0px 0px',threshold:[0,1]});
-  $('#menu').querySelectorAll('section,.cat').forEach(e=>io.observe(e));
-}
-let tick = false;
-addEventListener('scroll',()=>{ if(tick) return; tick = true; setTimeout(()=>{ tick = false; spy(); },60); },{passive:true});
+function toTop(){ const m = $('#menu'); const y = m.getBoundingClientRect().top + scrollY - nav.offsetHeight - 8; scrollTo({top:Math.max(0,y),behavior:'smooth'}); }
 tabsEl.addEventListener('click',e=>{
   const a = e.target.closest('a'); if(!a) return;
   e.preventDefault();
-  const s = document.getElementById('g-'+a.dataset.c); lock = Date.now()+2000; setGroup(a.dataset.c); if(s) s.scrollIntoView({behavior:'smooth',block:'start'}); setTimeout(spy,2100);
+  setGroup(a.dataset.c); toTop();
 });
 
 function applyPromo(p){
