@@ -1,0 +1,264 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Administrar menú</title>
+<style>
+:root{color-scheme:dark;--bg:#120d0b;--card:#231915;--line:#3a2a22;--text:#f6ece4;--mute:#b9a496;--red:#e63a2e;--amber:#ffb23e;--green:#6fcf7f}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",sans-serif;font-size:15px;padding-bottom:80px}
+[hidden]{display:none!important}
+button{font:inherit;cursor:pointer;border:1px solid var(--line);background:var(--card);color:var(--text);border-radius:10px;padding:9px 12px;min-height:40px}
+button.pri{background:var(--red);border-color:var(--red);font-weight:700;color:#fff}
+button:disabled{opacity:.45;cursor:default}
+input,select{font:inherit;background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:9px 10px;min-width:0;width:100%;min-height:40px}
+input:focus,select:focus{outline:2px solid var(--red);outline-offset:0}
+label{color:var(--mute);font-size:13px}
+
+/* login */
+#login{min-height:100vh;display:grid;place-items:center;padding:16px}
+#login form{width:100%;max-width:360px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:24px;display:grid;gap:12px}
+#login h1{margin:0;font-size:20px}
+#login p{margin:0;color:var(--mute);font-size:13px}
+.err{color:#ff8a7a;font-size:13px;min-height:1em}
+
+/* editor */
+.bar{position:sticky;top:0;z-index:5;display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:10px 16px;background:rgba(18,13,11,.95);border-bottom:1px solid var(--line)}
+.bar h1{font-size:16px;margin:0;margin-right:auto}
+.bar a{color:var(--mute);font-size:14px;padding:8px 4px}
+#st{font-size:13px;color:var(--mute)}
+#st.warn{color:var(--amber)}
+main{max-width:900px;margin:0 auto;padding:12px 16px;display:grid;gap:10px}
+details{background:var(--card);border:1px solid var(--line);border-radius:12px}
+summary{padding:13px 12px;cursor:pointer;font-weight:700;display:flex;gap:8px;justify-content:space-between;align-items:center}
+summary span{color:var(--mute);font-weight:400;font-size:13px}
+.pad{padding:0 12px 12px;display:grid;gap:8px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.days{display:flex;gap:6px;flex-wrap:wrap}
+.days label{display:flex;gap:4px;align-items:center;color:var(--text);font-size:14px;border:1px solid var(--line);border-radius:8px;padding:6px 8px}
+.days input{width:auto;min-height:0}
+.catHead{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.tools{display:flex;gap:4px;grid-column:1/-1;justify-content:flex-end}
+.row{display:grid;grid-template-columns:1.5fr .8fr;gap:6px;padding:8px;border:1px solid var(--line);border-radius:10px;background:rgba(0,0,0,.15)}
+.row.off{opacity:.5}
+.full{grid-column:1/-1}
+.opts{grid-column:1/-1;display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:14px}
+.opts label{display:flex;gap:5px;align-items:center;color:var(--text)}
+.opts input{width:auto;min-height:0}
+.opts select{width:auto}
+.opts .sp{margin-left:auto;display:flex;gap:4px}
+.hint{color:var(--mute);font-size:13px}
+@media(max-width:520px){.grid2,.catHead{grid-template-columns:1fr}.row{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+
+<section id="login" hidden>
+  <form id="loginForm">
+    <h1 id="loginTitle">Administrar menú</h1>
+    <p>Ingresa tu contraseña para editar el menú.</p>
+    <input id="pw" type="password" placeholder="Contraseña" autocomplete="current-password" required>
+    <div class="err" id="loginErr"></div>
+    <button class="pri" id="loginBtn">Entrar</button>
+  </form>
+</section>
+
+<section id="app" hidden>
+  <div class="bar">
+    <h1 id="title">Menú</h1>
+    <span id="st"></span>
+    <a id="view" href="#" target="_blank" rel="noopener">Ver menú</a>
+    <button id="logout">Salir</button>
+    <button class="pri" id="save" disabled>Guardar</button>
+  </div>
+  <main>
+    <details id="info">
+      <summary>Datos del local y promoción</summary>
+      <div class="pad">
+        <div><label for="name">Nombre del local</label><input id="name"></div>
+        <div><label for="ptext">Texto de la promoción (déjalo vacío para no mostrarla)</label><input id="ptext" placeholder="Happy Hour 50% lunes y martes de 18:00 a 23:00"></div>
+        <div><label for="plive">Texto mientras la promoción está activa</label><input id="plive" placeholder="Happy Hour activo ahora"></div>
+        <div><label>Días en que está activa</label><div class="days" id="pdays"></div></div>
+        <div class="grid2">
+          <div><label for="pfrom">Desde (hora)</label><input id="pfrom" type="number" min="0" max="24"></div>
+          <div><label for="pto">Hasta (hora)</label><input id="pto" type="number" min="0" max="24"></div>
+        </div>
+      </div>
+    </details>
+    <details id="pwbox">
+      <summary>Cambiar contraseña</summary>
+      <div class="pad">
+        <input id="pwold" type="password" placeholder="Contraseña actual" autocomplete="current-password">
+        <input id="pwnew" type="password" placeholder="Nueva contraseña (mínimo 8)" autocomplete="new-password">
+        <div class="err" id="pwmsg"></div>
+        <button id="pwbtn">Cambiar contraseña</button>
+      </div>
+    </details>
+    <details id="gbox">
+      <summary>Secciones del menú <span id="gcount"></span></summary>
+      <div class="pad">
+        <p class="hint">Las secciones agrupan las categorías en la barra de arriba del menú. Una sección con días activos aparece primera esos días y al final el resto, por ejemplo las promos.</p>
+        <div id="groups" style="display:grid;gap:8px"></div>
+        <button id="addGroup">+ Agregar sección</button>
+      </div>
+    </details>
+    <input id="q" type="search" placeholder="Buscar un plato…">
+    <div id="cats" style="display:grid;gap:10px"></div>
+    <button id="addCat">+ Agregar categoría</button>
+    <p class="hint">Los cambios se ven en el menú de los clientes cuando aprietas Guardar.</p>
+  </main>
+</section>
+
+<script>
+const SLUG = location.pathname.split('/').filter(Boolean)[0];
+const $ = s => document.querySelector(s);
+let D = {name:'',cats:[],items:[],promo:null}, dirty = false;
+const open = new Set();
+
+async function api(path, method='GET', body){
+  const r = await fetch('/api/'+SLUG+'/'+path,{method,headers:{'X-Requested-With':'fetch','Content-Type':'application/json'},body:body?JSON.stringify(body):undefined});
+  let j = {}; try{ j = await r.json(); }catch(e){}
+  if(!r.ok){ const e = new Error(j.error||('Error '+r.status)); e.status = r.status; throw e; }
+  return j;
+}
+
+/* ---- login ---- */
+function showLogin(){ $('#login').hidden=false; $('#app').hidden=true; $('#pw').focus(); }
+$('#loginForm').addEventListener('submit',async e=>{
+  e.preventDefault(); $('#loginErr').textContent=''; $('#loginBtn').disabled=true;
+  try{ await api('login','POST',{password:$('#pw').value}); $('#pw').value=''; await start(); }
+  catch(err){ $('#loginErr').textContent = err.message; }
+  $('#loginBtn').disabled=false;
+});
+$('#logout').onclick = async()=>{ if(dirty && !confirm('Tienes cambios sin guardar. ¿Salir igual?')) return; dirty=false; await api('logout','POST').catch(()=>{}); showLogin(); };
+
+/* ---- estado ---- */
+const st = $('#st'), saveBtn = $('#save');
+function mark(v, msg){ dirty=v; saveBtn.disabled=!v; st.className = v?'warn':''; st.textContent = msg || (v?'Cambios sin guardar':''); }
+addEventListener('beforeunload',e=>{ if(dirty){ e.preventDefault(); e.returnValue=''; }});
+
+function h(tag,props={},...kids){
+  const e=document.createElement(tag);
+  for(const k in props){ if(k==='on') for(const ev in props.on) e.addEventListener(ev,props.on[ev]); else if(k in e) e[k]=props[k]; else e.setAttribute(k,props[k]); }
+  kids.flat().forEach(c=>e.append(c)); return e;
+}
+const inp = (obj,key,ph) => h('input',{value:obj[key]||'',placeholder:ph,'aria-label':ph,on:{input:e=>{obj[key]=e.target.value;mark(true)}}});
+function swap(arr,i,j){ if(j<0||j>=arr.length) return false; [arr[i],arr[j]]=[arr[j],arr[i]]; return true; }
+
+/* ---- datos del local / promo ---- */
+const DAYS = ['Dom','Lun','Mar','Mié','Jue','Vie','Sáb'];
+function renderInfo(){
+  $('#name').value = D.name||''; $('#title').textContent = D.name||'Menú';
+  const p = D.promo || {text:'',liveText:'',days:[],from:18,to:23};
+  $('#ptext').value=p.text; $('#plive').value=p.liveText||''; $('#pfrom').value=p.from; $('#pto').value=p.to;
+  const box=$('#pdays'); box.replaceChildren();
+  DAYS.forEach((n,i)=>box.append(h('label',{},h('input',{type:'checkbox',checked:(p.days||[]).includes(i),on:{change:syncPromo}}),n)));
+}
+function syncPromo(){
+  D.name = $('#name').value;
+  D.promo = {text:$('#ptext').value,liveText:$('#plive').value,from:+$('#pfrom').value,to:+$('#pto').value,
+    days:[...$('#pdays').querySelectorAll('input')].map((c,i)=>c.checked?i:-1).filter(i=>i>=0)};
+  mark(true);
+}
+['#name','#ptext','#plive','#pfrom','#pto'].forEach(s=>$(s).addEventListener('input',syncPromo));
+
+/* ---- secciones ---- */
+function renderGroups(){
+  D.groups = D.groups || [];
+  const box = $('#groups'); box.replaceChildren();
+  $('#gcount').textContent = D.groups.length ? '· '+D.groups.length : '';
+  D.groups.forEach((g,gi)=>{
+    const days = h('div',{className:'days'});
+    DAYS.forEach((n,i)=>days.append(h('label',{},h('input',{type:'checkbox',checked:(g.days||[]).includes(i),on:{change:e=>{
+      const s = new Set(g.days||[]); e.target.checked ? s.add(i) : s.delete(i); g.days=[...s].sort(); mark(true);
+    }}}),n)));
+    const num = (key,def,label) => h('div',{},h('label',{},label),h('input',{type:'number',min:0,max:24,value:g[key]??def,on:{input:e=>{g[key]=+e.target.value;mark(true)}}}));
+    box.append(h('div',{className:'row',style:'grid-template-columns:1fr'},
+      h('div',{className:'full'},inp(g,'name','Nombre de la sección')),
+      h('div',{className:'full'},h('label',{},'Días en que se destaca (vacío = siempre igual)'),days),
+      h('div',{className:'grid2 full'},num('from',0,'Desde (hora)'),num('to',24,'Hasta (hora)')),
+      h('div',{className:'opts'},h('span',{className:'sp'},
+        h('button',{'aria-label':'Subir sección',on:{click:()=>{ if(swap(D.groups,gi,gi-1)){mark(true);renderGroups();render()} }}},'↑'),
+        h('button',{'aria-label':'Bajar sección',on:{click:()=>{ if(swap(D.groups,gi,gi+1)){mark(true);renderGroups();render()} }}},'↓'),
+        h('button',{'aria-label':'Borrar sección',on:{click:()=>{ if(!confirm('¿Borrar la sección? Sus categorías quedan sueltas, no se borran.')) return; D.cats.forEach(c=>{ if(c.g===g.id) c.g=''; }); D.groups.splice(gi,1); mark(true); renderGroups(); render(); }}},'✕')))));
+  });
+}
+$('#addGroup').onclick=()=>{ D.groups = D.groups||[]; D.groups.push({id:'g'+Date.now().toString(36),name:'Nueva sección',days:[],from:0,to:24}); mark(true); renderGroups(); render(); };
+
+/* ---- categorías y platos ---- */
+function render(){
+  const q = $('#q').value.toLowerCase();
+  const box = $('#cats'); box.replaceChildren();
+  D.cats.forEach((cat,ci)=>{
+    const its = D.items.filter(i=>i.c===cat.id);
+    const shown = its.filter(i=>!q || (i.n+' '+i.d).toLowerCase().includes(q));
+    if(q && !shown.length) return;
+    const det = h('details',{open: q ? true : open.has(cat.id), on:{toggle:e=>{ e.target.open?open.add(cat.id):open.delete(cat.id) }}});
+    det.append(h('summary',{},h('div',{},cat.name||'(sin nombre)'),h('span',{},its.length+' platos')));
+    const body = h('div',{className:'pad'});
+    body.append(h('div',{className:'catHead'},
+      inp(cat,'name','Nombre de la categoría'), inp(cat,'sub','Nota (opcional)'),
+      (()=>{ const s = h('select',{'aria-label':'Sección',on:{change:e=>{cat.g=e.target.value;mark(true)}}},
+          h('option',{value:''},'Sin sección (pestaña propia)'), (D.groups||[]).map(g=>h('option',{value:g.id},'Sección: '+(g.name||'(sin nombre)')))); s.value = cat.g||''; s.className='full'; return s; })(),
+      h('div',{className:'tools'},
+        h('button',{title:'Subir categoría','aria-label':'Subir categoría',on:{click:()=>{ if(swap(D.cats,ci,ci-1)){mark(true);render()} }}},'↑'),
+        h('button',{title:'Bajar categoría','aria-label':'Bajar categoría',on:{click:()=>{ if(swap(D.cats,ci,ci+1)){mark(true);render()} }}},'↓'),
+        h('button',{title:'Borrar categoría','aria-label':'Borrar categoría',on:{click:()=>{ if(its.length && !confirm('¿Borrar la categoría y sus '+its.length+' platos?')) return; D.items=D.items.filter(i=>i.c!==cat.id); D.cats.splice(ci,1); mark(true); render(); }}},'✕'))));
+    shown.forEach(it=>{
+      const row = h('div',{className:'row'+(it.off?' off':'')});
+      row.append(inp(it,'n','Nombre del plato'), inp(it,'p','Precio ($8.500)'), h('div',{className:'full'},inp(it,'d','Descripción')));
+      const sel = h('select',{'aria-label':'Modelo 3D',on:{change:e=>{it.m=e.target.value;mark(true)}}},
+        h('option',{value:''},'Sin 3D'),h('option',{value:'shawarma'},'3D shawarma'),h('option',{value:'tabla'},'3D tabla'));
+      sel.value = it.m||'';
+      const sib = () => D.items.map((x,k)=>x.c===cat.id?k:-1).filter(k=>k>=0);
+      const moveItem = d => { const s=sib(), p=s.indexOf(D.items.indexOf(it)); if(s[p+d]!==undefined && swap(D.items,s[p],s[p+d])){ mark(true); render(); } };
+      row.append(h('div',{className:'opts'},
+        h('label',{},h('input',{type:'checkbox',checked:!!it.veg,on:{change:e=>{it.veg=e.target.checked?1:0;mark(true)}}}),'Veggie'),
+        h('label',{},h('input',{type:'checkbox',checked:!!it.off,on:{change:e=>{it.off=e.target.checked?1:0;mark(true);row.classList.toggle('off',!!it.off)}}}),'Agotado (ocultar)'),
+        sel,
+        h('span',{className:'sp'},
+          h('button',{'aria-label':'Subir plato',on:{click:()=>moveItem(-1)}},'↑'),
+          h('button',{'aria-label':'Bajar plato',on:{click:()=>moveItem(1)}},'↓'),
+          h('button',{'aria-label':'Borrar plato',on:{click:()=>{ if(confirm('¿Borrar "'+(it.n||'este plato')+'"?')){ D.items.splice(D.items.indexOf(it),1); mark(true); render(); } }}},'✕'))));
+      body.append(row);
+    });
+    body.append(h('button',{on:{click:()=>{ D.items.push({c:cat.id,n:'',d:'',p:'',m:'',veg:0,off:0}); open.add(cat.id); mark(true); render(); }}},'+ Agregar plato'));
+    det.append(body); box.append(det);
+  });
+}
+$('#q').addEventListener('input',render);
+$('#addCat').onclick=()=>{ const id='c'+Date.now().toString(36); D.cats.push({id,name:'Nueva categoría',sub:''}); open.add(id); mark(true); render(); scrollTo(0,document.body.scrollHeight); };
+
+saveBtn.onclick=async()=>{
+  saveBtn.disabled=true; st.className=''; st.textContent='Guardando…';
+  try{
+    const j = await api('menu','PUT',D);
+    mark(false,'Guardado ✓ ('+j.items+' platos)');
+    const fresh = await (await fetch('/api/menu/'+SLUG,{cache:'no-store'})).json(); D = fresh; renderGroups(); render(); renderInfo();
+  }catch(e){
+    if(e.status===401){ showLogin(); return; }
+    saveBtn.disabled=false; st.className='warn'; st.textContent='No se pudo guardar: '+e.message;
+  }
+};
+
+/* ---- contraseña ---- */
+$('#pwbtn').onclick=async()=>{
+  const m=$('#pwmsg'); m.textContent='';
+  try{ await api('password','POST',{old:$('#pwold').value,new:$('#pwnew').value}); $('#pwold').value=$('#pwnew').value=''; m.style.color='var(--green)'; m.textContent='Contraseña cambiada.'; }
+  catch(e){ m.style.color=''; m.textContent=e.message; }
+};
+
+/* ---- arranque ---- */
+async function start(){
+  try{ await api('me'); }catch(e){ showLogin(); return; }
+  D = await (await fetch('/api/menu/'+SLUG,{cache:'no-store'})).json();
+  $('#login').hidden=true; $('#app').hidden=false;
+  $('#view').href='/'+SLUG;
+  renderInfo(); renderGroups(); render(); mark(false);
+}
+start();
+</script>
+</body>
+</html>
