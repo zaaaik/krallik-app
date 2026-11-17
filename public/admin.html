@@ -159,6 +159,11 @@ ul.ord ul.ord{margin:8px 0 0 10px;padding-left:8px;border-left:2px solid var(--l
 .catrow{display:grid;gap:8px;border:1px solid var(--line);border-radius:12px;padding:10px;background:#faf8f4}
 .catrow .crow>*:first-child{flex:1;min-width:0}
 h2.pane{font-size:24px;letter-spacing:-.02em;margin-bottom:16px}
+.photo{display:grid;gap:8px}
+.photo-box{width:160px;aspect-ratio:16/10;border:1.5px dashed var(--fld);border-radius:12px;display:grid;place-items:center;overflow:hidden;background:#faf8f4}
+.photo-prev{width:100%;height:100%;object-fit:cover;display:block}
+.photo-btns{display:flex;gap:8px;flex-wrap:wrap}
+.photo-st{min-height:18px}
 h3.fh{font-size:13px;letter-spacing:.08em;color:var(--mute);margin:8px 0 -4px;font-weight:700}
 
 /* ===== ESCRITORIO ===== */
@@ -336,6 +341,96 @@ function ask({ title, text, ok = 'Aceptar', danger = false }) {
     d.showModal(); cB.focus();
   });
 }
+/* ---------- fotos de los platos ---------- */
+// Reduce a 1000 px (respetando la orientación EXIF) y codifica en WebP (o JPEG); apunta a menos de 250 KB.
+async function compressImage(file) {
+  let bmp;
+  try { bmp = await createImageBitmap(file, { imageOrientation: 'from-image' }); }
+  catch (e) { throw new Error('No se pudo leer esa imagen. Prueba con otra foto.'); }
+  const sc = Math.min(1, 1000 / Math.max(bmp.width, bmp.height));
+  const w = Math.max(1, Math.round(bmp.width * sc)), hh = Math.max(1, Math.round(bmp.height * sc));
+  const cv = document.createElement('canvas'); cv.width = w; cv.height = hh;
+  const cx = cv.getContext('2d'); cx.fillStyle = '#fff'; cx.fillRect(0, 0, w, hh); cx.drawImage(bmp, 0, 0, w, hh);
+  if (bmp.close) bmp.close();
+  const enc = (type, q) => new Promise(r => cv.toBlob(r, type, q));
+  let type = 'image/webp', q = 0.8, b = await enc(type, q);
+  if (!b || b.type !== 'image/webp') { type = 'image/jpeg'; q = 0.82; b = await enc(type, q); }
+  while (b && b.size > 250 * 1024 && q > 0.35) { q -= 0.1; b = await enc(type, q); }
+  if (!b) throw new Error('No se pudo preparar la foto.');
+  return b;
+}
+async function uploadBlob(blob) {
+  const r = await fetch('/api/' + SLUG + '/upload', { method: 'POST', headers: { 'X-Requested-With': 'fetch', 'Content-Type': blob.type || 'application/octet-stream' }, body: blob });
+  let j = {}; try { j = await r.json(); } catch (e) {}
+  if (!r.ok) { const er = new Error(j.error === 'login' ? 'Tu sesión terminó.' : (j.error || ('Error ' + r.status))); er.status = r.status; throw er; }
+  return j.url;
+}
+// Campo "Foto": vista previa, subir y quitar. get() lee la foto actual, set(url) la cambia.
+function photoField(get, set, id) {
+  const prev = h('img', { class: 'photo-prev', alt: 'Foto del plato', decoding: 'async' });
+  const none = h('span', { class: 'mute' }, 'Sin foto');
+  const st = h('div', { class: 'photo-st mute', role: 'status' });
+  const inp = h('input', { type: 'file', accept: 'image/*', class: 'photo-input', hidden: true, 'aria-label': 'Foto del plato' });
+  if (id) inp.id = id;
+  const up = h('button', { type: 'button', class: 'out photo-up' }, 'Subir foto');
+  const rm = h('button', { type: 'button', class: 'out dng photo-remove' }, 'Quitar foto');
+  const draw = () => { const u = get(); prev.hidden = !u; none.hidden = !!u; rm.hidden = !u; if (u) prev.src = u; else prev.removeAttribute('src'); };
+  prev.addEventListener('error', () => { prev.hidden = true; none.hidden = false; });
+  up.addEventListener('click', () => inp.click());
+  rm.addEventListener('click', () => { set(''); draw(); st.textContent = ''; });
+  inp.addEventListener('change', async () => {
+    const f = inp.files && inp.files[0]; inp.value = ''; if (!f) return;
+    up.disabled = rm.disabled = true; st.textContent = 'Subiendo…';
+    try {
+      const url = await uploadBlob(await compressImage(f));
+      set(url); draw(); st.textContent = '';
+    } catch (e) {
+      st.textContent = '';
+      if (e.status === 401) showLogin(); else toast('No se pudo subir la foto: ' + e.message);
+    }
+    up.disabled = rm.disabled = false;
+  });
+  draw();
+  return h('div', { class: 'photo' }, h('div', { class: 'photo-box' }, prev, none), h('div', { class: 'photo-btns' }, up, rm), st, inp);
+}
+/* ---------- respaldo ---------- */
+function backupForm() {
+  const msg = h('div', { class: 'err', role: 'status' });
+  const say = (t, ok) => { msg.className = ok ? 'err msg-ok' : 'err'; msg.textContent = t; };
+  const inp = h('input', { type: 'file', accept: '.json,application/json', class: 'restore-input', hidden: true, 'aria-label': 'Archivo de respaldo' });
+  const dl = h('button', { type: 'button', id: 'bkDownload', class: 'out', on: { click: async () => {
+    say('');
+    try {
+      const r = await fetch('/api/' + SLUG + '/backup', { cache: 'no-store' });
+      if (r.status === 401) { showLogin(); return; }
+      if (!r.ok) throw new Error('Error ' + r.status);
+      const url = URL.createObjectURL(await r.blob());
+      const a = h('a', { href: url, download: 'krallik-respaldo-' + new Date().toISOString().slice(0, 10) + '.json' });
+      document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 10000);
+      say('Respaldo descargado.', true);
+    } catch (e) { say('No se pudo descargar el respaldo: ' + e.message); }
+  } } }, 'Descargar respaldo');
+  const rs = h('button', { type: 'button', id: 'bkRestore', class: 'out', on: { click: () => inp.click() } }, 'Restaurar respaldo');
+  inp.addEventListener('change', async () => {
+    const f = inp.files && inp.files[0]; inp.value = ''; if (!f) return; say('');
+    const ok = await ask({ title: '¿Restaurar este respaldo?', text: 'Reemplaza el menú actual por el del archivo "' + f.name + '".' + (S.changes ? ' Los cambios sin guardar se perderán.' : '') + ' Queda una copia del menú anterior, así que se puede deshacer.', ok: 'Restaurar', danger: true });
+    if (!ok) return;
+    rs.disabled = dl.disabled = true; say('Restaurando…');
+    try {
+      const r = await fetch('/api/' + SLUG + '/restore', { method: 'POST', headers: { 'X-Requested-With': 'fetch', 'Content-Type': 'application/json' }, body: f });
+      let j = {}; try { j = await r.json(); } catch (e) {}
+      if (!r.ok) { const er = new Error(j.error === 'login' ? 'Tu sesión terminó.' : (j.error || ('Error ' + r.status))); er.status = r.status; throw er; }
+      const m = await fetchMenu();
+      S.baseJSON = JSON.stringify(m); tag(m); setD(m); S.base = clone(m);
+      S.mob.wz = null; S.mob.hl = ''; S.mob.open = new Set(); S.desk.selK = ''; clearDraft(); S.changes = 0;
+      renderAll(true); toast('Respaldo restaurado ✓ (' + m.items.length + ' platos)');
+    } catch (e) {
+      rs.disabled = dl.disabled = false; say('');
+      if (e.status === 401) showLogin(); else toast('No se pudo restaurar: ' + e.message);
+    }
+  });
+  return h('div', { class: 'fld', style: 'display:grid;gap:10px' }, h('p', { class: 'mute' }, 'Guarda una copia del menú con sus fotos en tu equipo, o vuelve a una copia anterior.'), dl, rs, msg, inp);
+}
 const group3 = n => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
 const fmtPrice = n => '$' + group3(n);
 function parsePrice(p) { const m = /^\$?\s*([\d.]+)$/.exec(String(p == null ? '' : p).trim()); if (!m) return null; const n = Number(m[1].replace(/\./g, '')); return Number.isFinite(n) ? n : null; }
@@ -400,12 +495,12 @@ function insertAfterCat(it, cid) {
   let last = -1; D.items.forEach((x, i) => { if (x.c === cid) last = i; });
   if (last < 0) D.items.push(it); else D.items.splice(last + 1, 0, it);
 }
-function addItem(cid, data) { const it = Object.assign({ c: cid, n: '', d: '', p: '', m: '', veg: 0, off: 0 }, data || {}, { c: cid, _k: nk() }); insertAfterCat(it, cid); return it; }
+function addItem(cid, data) { const it = Object.assign({ c: cid, n: '', d: '', p: '', m: '', veg: 0, off: 0, img: '' }, data || {}, { c: cid, _k: nk() }); insertAfterCat(it, cid); return it; }
 function removeItem(it) { D.items = D.items.filter(x => x !== it); }
 function moveItemToCat(it, cid) { if (it.c === cid) return; D.items = D.items.filter(x => x !== it); it.c = cid; insertAfterCat(it, cid); }
 
 /* ---------- cambios ---------- */
-const iSig = i => [i.c, i.n, i.d, i.p, i.m || '', i.veg ? 1 : 0, i.off ? 1 : 0].join('\u0001');
+const iSig = i => [i.c, i.n, i.d, i.p, i.m || '', i.veg ? 1 : 0, i.off ? 1 : 0, i.img || ''].join('\u0001');
 const cSig = c => [c.id, c.name, c.sub || '', c.g || ''].join('\u0001');
 const gSig = g => [g.id, g.name, (g.days || []).join(','), g.from, g.to].join('\u0001');
 const pSig = p => p ? [p.text, p.liveText || '', (p.days || []).join(','), p.from, p.to].join('\u0001') : '';
@@ -691,6 +786,7 @@ function localForm() {
     h('h3', { class: 'fh' }, 'CONTRASEÑA'),
     h('div', { class: 'fld' }, h('label', { for: 'pwOld' }, 'Contraseña actual'), o),
     h('div', { class: 'fld' }, h('label', { for: 'pwNew' }, 'Nueva contraseña'), n), msg, btn,
+    h('h3', { class: 'fh' }, 'RESPALDO'), backupForm(),
     h('h3', { class: 'fh' }, 'SESIÓN'),
     h('button', { type: 'button', class: 'out', on: { click: logout } }, 'Salir'));
   return wrap;
@@ -874,6 +970,7 @@ function dishCard(it, search) {
   const m3 = selectOf([['', 'Sin 3D'], ['shawarma', '3D shawarma'], ['tabla', '3D tabla']], it.m || '', v => { it.m = v; markChanged(); }, { 'aria-label': 'Modelo 3D' });
   more.append(h('div', {}, h('label', {}, 'Nombre'), fn), h('div', {}, h('label', {}, 'Descripción'), fd),
     h('div', { class: 'crow' }, h('b', {}, 'Veggie'), sw(!!it.veg, v => { it.veg = v ? 1 : 0; markChanged(); }, 'Veggie')),
+    h('div', {}, h('label', {}, 'Foto'), photoField(() => it.img, u => { it.img = u; markChanged(); })),
     h('div', {}, h('label', {}, 'Modelo 3D'), m3),
     h('div', {}, h('label', {}, 'Subcategoría'), catSelect(it.c, cid => { moveItemToCat(it, cid); markChanged(); const c = catById(cid); toast('Movido a ' + (c ? c.name : '')); drawDishes(); }, { 'aria-label': 'Subcategoría' })));
   const btns = h('div', { class: 'btns' });
@@ -894,11 +991,11 @@ function dishCard(it, search) {
 function vWizard() {
   if (!S.mob.wz) {
     const c0 = S.mob.c && catById(S.mob.c) ? S.mob.c : (D.cats[0] ? D.cats[0].id : '');
-    S.mob.wz = { cat: c0, name: '', desc: '', price: '', off: 0, veg: 0, m: '' }; S.mob.step = 1;
+    S.mob.wz = { cat: c0, name: '', desc: '', price: '', off: 0, veg: 0, m: '', img: '' }; S.mob.step = 1;
   }
   const wz = S.mob.wz, step = S.mob.step;
   const v = h('div', { class: 'view wz', 'data-testid': 'wizard' });
-  const dirty = () => !!(wz.name.trim() || wz.desc.trim() || wz.price.trim());
+  const dirty = () => !!(wz.name.trim() || wz.desc.trim() || wz.price.trim() || wz.img);
   v.append(h('div', { class: 'wtop' },
     h('button', { type: 'button', id: 'wzCancel', class: 'lnk', style: 'padding:0;min-width:78px;text-align:left;color:var(--ink)', on: { click: async () => {
       if (dirty() && !(await ask({ title: '¿Cancelar?', text: 'Lo que escribiste de este plato se perderá.', ok: 'Cancelar plato', danger: true }))) return;
@@ -928,20 +1025,22 @@ function vWizard() {
     const stt = h('div', { class: 'crow', style: 'margin-bottom:14px' }, h('div', { class: 'grow' }, h('b', {}, 'Disponible'), h('div', { class: 'mute' }, 'Apágalo si hoy no lo tienes')), sw(!wz.off, on => { wz.off = on ? 0 : 1; }, 'Disponible', { id: 'wzOn' }));
     v.append(h('div', { class: 'fld' }, h('label', { for: 'wzName' }, 'Nombre *'), nm), h('div', { class: 'fld' }, h('label', { for: 'wzDesc' }, 'Descripción'), ds),
       h('div', { class: 'fld' }, h('label', { for: 'wzPrice' }, 'Precio'), pr), stt, pv,
-      h('div', { class: 'fld', style: 'margin-top:14px' }, h('label', { for: 'wzCopy' }, 'Copiar un plato parecido'), cp), err);
+      h('div', { class: 'fld', style: 'margin-top:14px' }, h('label', { for: 'wzCopy' }, 'Copiar un plato parecido'), cp),
+      h('div', { class: 'fld' }, h('label', {}, 'Foto (opcional)'), photoField(() => wz.img, u => { wz.img = u; }, 'wzPhoto')), err);
     upd();
   } else {
     const c = catById(wz.cat), sc = secOfCat(c);
     v.append(h('h2', {}, 'Revisa y agrega'), h('div', { class: 'card rev' },
       h('div', {}, h('span', {}, 'Dónde'), h('b', {}, sc.name + ' › ' + (c ? c.name : ''))), h('div', {}, h('span', {}, 'Nombre'), h('b', {}, wz.name)),
       h('div', {}, h('span', {}, 'Descripción'), h('b', {}, wz.desc || '—')), h('div', {}, h('span', {}, 'Precio'), h('b', {}, fmtShow(wz.price) || 'Sin precio')),
-      h('div', {}, h('span', {}, 'Estado'), h('b', {}, wz.off ? 'Agotado' : 'Disponible'))));
+      h('div', {}, h('span', {}, 'Estado'), h('b', {}, wz.off ? 'Agotado' : 'Disponible')),
+      h('div', {}, h('span', {}, 'Foto'), h('b', {}, wz.img ? 'Sí' : '—'))));
   }
   const nav = h('div', { class: 'wnav' });
   if (step > 1) nav.append(h('button', { type: 'button', class: 'out', id: 'wzBack', on: { click: () => { S.mob.step = step - 1; renderMobile(); } } }, '‹ Atrás'));
   if (step < 3) nav.append(h('button', { type: 'button', id: 'wzNext', class: 'pri grow', on: { click: next } }, 'Siguiente'));
   else nav.append(h('button', { type: 'button', id: 'wzDone', class: 'pri grow', on: { click: () => {
-    const it = addItem(wz.cat, { n: wz.name.trim(), d: wz.desc.trim(), p: wz.price.trim(), m: wz.m, veg: wz.veg, off: wz.off });
+    const it = addItem(wz.cat, { n: wz.name.trim(), d: wz.desc.trim(), p: wz.price.trim(), m: wz.m, veg: wz.veg, off: wz.off, img: wz.img || '' });
     const c = catById(wz.cat); S.mob.wz = null; S.mob.hl = it._k; S.mob.q = ''; markChanged(); toast('Plato agregado');
     go(platosHash(c ? secOfCat(c).id : '', c ? c.id : ''));
   } } }, 'Agregar plato'));
@@ -1144,6 +1243,7 @@ function editorPanel() {
     h('div', { class: 'row2' }, h('div', {}, h('label', { for: 'edPrice' }, 'Precio'), pr), h('div', {}, h('label', { for: 'edCat' }, 'Subcategoría'), cat)),
     h('div', { class: 'srow2' }, h('span', {}, 'Marcar como agotado'), off),
     h('div', { class: 'srow2' }, h('span', {}, 'Veggie'), sw(!!it.veg, v => { it.veg = v ? 1 : 0; markChanged(); }, 'Veggie', { id: 'edVeg' })),
+    h('div', {}, h('label', {}, 'Foto'), photoField(() => it.img, u => { it.img = u; markChanged(); })),
     h('div', {}, h('label', { for: 'edModel' }, 'Modelo 3D'), m3),
     h('div', { class: 'crow', style: 'gap:8px' }, h('span', { class: 'lbl', style: 'margin:0;flex:1' }, 'Mover en la lista'),
       h('button', { type: 'button', class: 'out ib', 'aria-label': 'Subir plato', on: { click: () => mv(-1) } }, '↑'), h('button', { type: 'button', class: 'out ib', 'aria-label': 'Bajar plato', on: { click: () => mv(1) } }, '↓')),

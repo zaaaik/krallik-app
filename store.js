@@ -72,6 +72,8 @@ function titleCase(s) {
     return lw.slice(0, i) + lw[i].toLocaleUpperCase('es') + lw.slice(i + 1);
   });
 }
+const IMG_RE = /^\/uploads\/[a-f0-9]{16,64}\.(webp|jpg|png)$/;
+const hooks = { afterSave: null }; // el servidor lo usa para limpiar fotos huérfanas
 const hourOf = (v, def) => { const n = Number(v); return Number.isFinite(n) ? Math.min(24, Math.max(0, Math.round(n))) : def; };
 const daysOf = v => [...new Set((Array.isArray(v) ? v : []).map(Number).filter(n => Number.isInteger(n) && n >= 0 && n <= 6))];
 function clean(d) {
@@ -97,6 +99,7 @@ function clean(d) {
       c: i.c, n: titleCase(str(i.n, 120)), d: str(i.d, 400), p: str(i.p, 40),
       m: ['shawarma', 'tabla'].includes(i.m) ? i.m : '',
       veg: i.veg ? 1 : 0, off: i.off ? 1 : 0,
+      img: IMG_RE.test(i.img) ? i.img : '',
     });
   }
   let promo = null;
@@ -165,6 +168,7 @@ function saveMenu(slug, raw) {
     db.prepare('DELETE FROM history WHERE slug = ? AND id NOT IN (SELECT id FROM history WHERE slug = ? ORDER BY id DESC LIMIT 30)').run(slug, slug);
   }
   db.prepare('UPDATE restaurants SET name = ?, menu = ?, updated = ? WHERE slug = ?').run(data.name, JSON.stringify(data), Date.now(), slug);
+  if (hooks.afterSave) { try { hooks.afterSave(); } catch (e) {} }
   return data;
 }
 function setPassword(slug, pw) {
@@ -174,6 +178,6 @@ function setPassword(slug, pw) {
 module.exports = {
   verifyPasswordAsync,
   titleCase,
-  db, DATA_DIR, hashPassword, verifyPassword, randomPassword, sessionSecret, clean, validSlug,
+  db, DATA_DIR, IMG_RE, hooks, hashPassword, verifyPassword, randomPassword, sessionSecret, clean, validSlug,
   getRestaurant, listRestaurants, createRestaurant, saveMenu, setPassword, ensureGroups,
 };

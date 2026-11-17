@@ -329,7 +329,8 @@ function openDetail(i, fromPop){
   $('#dn').textContent = it.n; $('#dp').textContent = fmt(it.p); $('#dd').textContent = it.d || '';
   const has3d = !!it.m, hasImg = !!it.img;
   /* el plato se ve solo con su foto; la realidad aumentada (si tiene modelo) se activa con el botón de abajo */
-  if(hasImg){ dimg.src = it.img; dimg.alt = it.n; dimg.hidden = false; dph.hidden = true; }
+  dimg.onerror = ()=>{ if(openIt === it){ dimg.hidden = true; dph.hidden = false; $('#stage').hidden = true; } }; /* foto rota: se oculta el recuadro */
+  if(hasImg){ dimg.loading = 'eager'; dimg.alt = it.n; dimg.src = it.img; dimg.hidden = false; dph.hidden = true; }
   else { dimg.removeAttribute('src'); dimg.hidden = true; dph.hidden = false; }
   $('#stage').hidden = !hasImg; $('#arbar').hidden = !has3d;
   arNote.className='note'; arNote.textContent='Abre la cámara y pone el plato frente a ti';

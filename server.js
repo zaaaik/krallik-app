@@ -11,6 +11,11 @@ const PORT = Number(process.env.PORT) || 3000;
 const PUBLIC = path.join(__dirname, 'public');
 const SECRET = store.sessionSecret();
 const SESSION_MS = 7 * 24 * 3600 * 1000;
+const UPLOADS = path.join(store.DATA_DIR, 'uploads');
+const MAX_IMG = 2 * 1024 * 1024;            // una foto: 2 MB como máximo
+const MAX_RESTORE = 80 * 1024 * 1024;       // un respaldo completo: 80 MB como máximo
+const IMG_NAME = /^[a-f0-9]{16,64}\.(webp|jpg|png)$/;
+const IMG_TYPE = { webp: 'image/webp', jpg: 'image/jpeg', png: 'image/png' };
 
 // ---- primer arranque: crea Krallik con el menú que ya tenían ----
 if (!store.listRestaurants().length) {
@@ -24,6 +29,39 @@ if (!store.listRestaurants().length) {
 }
 
 store.ensureGroups(); // menús antiguos sin secciones: se reparten solos la primera vez
+
+// ---- fotos de los platos ----
+// Tipo real por los primeros bytes (nunca por lo que diga el cliente).
+function sniffImage(b) {
+  if (b.length < 12) return null;
+  if (b[0] === 0xFF && b[1] === 0xD8 && b[2] === 0xFF) return 'jpg';
+  if (b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4E && b[3] === 0x47) return 'png';
+  if (b.toString('latin1', 0, 4) === 'RIFF' && b.toString('latin1', 8, 12) === 'WEBP') return 'webp';
+  return null;
+}
+// Borra de uploads lo que ningún menú (actual o en el historial) usa y tiene más de una hora.
+function cleanOrphans() {
+  let names; try { names = fs.readdirSync(UPLOADS); } catch { return; }
+  if (!names.length) return;
+  const used = new Set();
+  const scan = text => { for (const m of String(text).matchAll(/\/uploads\/([a-f0-9]{16,64}\.(?:webp|jpg|png))/g)) used.add(m[1]); };
+  for (const r of store.db.prepare('SELECT menu FROM restaurants').all()) scan(r.menu);
+  for (const r of store.db.prepare('SELECT menu FROM history').all()) scan(r.menu);
+  const limit = Date.now() - 3600 * 1000;
+  for (const n of names) {
+    if (!IMG_NAME.test(n) || used.has(n)) continue;
+    try { const f = path.join(UPLOADS, n); if (fs.statSync(f).mtimeMs < limit) fs.unlinkSync(f); } catch {}
+  }
+}
+const scheduleClean = () => setImmediate(() => { try { cleanOrphans(); } catch (e) { console.error('limpieza de fotos:', e.message); } });
+store.hooks.afterSave = scheduleClean;
+scheduleClean();
+const uploadsLog = new Map(); // ip -> instantes de subidas recientes
+function uploadAllowed(ip) {
+  const now = Date.now(), list = (uploadsLog.get(ip) || []).filter(t => t > now - 3600 * 1000);
+  if (list.length >= 60) { uploadsLog.set(ip, list); return false; }
+  list.push(now); uploadsLog.set(ip, list); return true;
+}
 
 // ---- sesiones ----
 const fingerprint = r => crypto.createHash('sha256').update(r.pass).digest('hex').slice(0, 16);
@@ -86,10 +124,13 @@ function send(res, code, body, type = 'text/plain; charset=utf-8', extra = {}, k
 }
 const json = (res, code, obj, extra) => send(res, code, JSON.stringify(obj), 'application/json; charset=utf-8', { 'Cache-Control': 'no-store', ...extra });
 function readBody(req, limit = 1024 * 1024) {
+  return readRaw(req, limit).then(b => { try { return JSON.parse(b.toString() || '{}'); } catch { throw new Error('bad_json'); } });
+}
+function readRaw(req, limit) {
   return new Promise((resolve, reject) => {
     let size = 0; const chunks = [];
     req.on('data', c => { size += c.length; if (size > limit) { reject(new Error('too_big')); req.destroy(); } else chunks.push(c); });
-    req.on('end', () => { try { resolve(JSON.parse(Buffer.concat(chunks).toString() || '{}')); } catch { reject(new Error('bad_json')); } });
+    req.on('end', () => resolve(Buffer.concat(chunks)));
     req.on('error', reject);
   });
 }
@@ -116,6 +157,14 @@ async function handle(req, res) {
     const type = { '.js': 'application/javascript; charset=utf-8', '.glb': 'model/gltf-binary' }[ext];
     if (!type) return send(res, 404, 'No encontrado');
     return file(res, url.pathname, type, 'public, max-age=86400');
+  }
+
+  // Fotos de los platos (públicas, nombre al azar, no cambian nunca)
+  if (method === 'GET' && parts[0] === 'uploads' && parts.length === 2) {
+    let name = ''; try { name = decodeURIComponent(parts[1]); } catch {}
+    if (!IMG_NAME.test(name)) return send(res, 404, 'No encontrado');
+    let data; try { data = fs.readFileSync(path.join(UPLOADS, name)); } catch { return send(res, 404, 'No encontrado'); }
+    return send(res, 200, data, IMG_TYPE[name.split('.')[1]], { 'Cache-Control': 'public, max-age=31536000, immutable' });
   }
 
   // API pública: el menú
@@ -148,6 +197,58 @@ async function handle(req, res) {
     if (action === 'me' && method === 'GET') return json(res, 200, { ok: 1, name: r.name });
     if (action === 'menu' && method === 'PUT') {
       const saved = store.saveMenu(slug, await readBody(req));
+      return json(res, 200, { ok: 1, items: saved.items.length });
+    }
+    if (action === 'upload' && method === 'POST') {
+      if (Number(req.headers['content-length']) > MAX_IMG) return json(res, 413, { error: 'La foto pesa más de 2 MB.' }, { Connection: 'close' });
+      if (!uploadAllowed(clientIp(req))) return json(res, 429, { error: 'Demasiadas fotos en poco tiempo. Intenta más tarde.' });
+      const buf = await readRaw(req, MAX_IMG);
+      const ext = sniffImage(buf);
+      if (!ext) return json(res, 415, { error: 'El archivo no es una imagen válida (JPG, PNG o WebP).' });
+      fs.mkdirSync(UPLOADS, { recursive: true });
+      const name = crypto.randomBytes(16).toString('hex') + '.' + ext;
+      fs.writeFileSync(path.join(UPLOADS, name), buf);
+      return json(res, 200, { ok: 1, url: '/uploads/' + name });
+    }
+    if (action === 'backup' && method === 'GET') {
+      const menu = JSON.parse(r.menu), images = {};
+      for (const it of menu.items) {
+        const n = String(it.img || '').slice('/uploads/'.length);
+        if (!it.img || images[n] || !IMG_NAME.test(n)) continue;
+        try { images[n] = fs.readFileSync(path.join(UPLOADS, n)).toString('base64'); } catch {}
+      }
+      const day = new Date().toISOString().slice(0, 10);
+      return json(res, 200, { version: 1, savedAt: new Date().toISOString(), menu, images },
+        { 'Content-Disposition': `attachment; filename="krallik-respaldo-${day}.json"` });
+    }
+    if (action === 'restore' && method === 'POST') {
+      let body;
+      try { body = await readBody(req, MAX_RESTORE); }
+      catch (e) { return json(res, e.message === 'too_big' ? 413 : 400, { error: e.message === 'too_big' ? 'El respaldo es demasiado grande (máximo 80 MB).' : 'El archivo no es un respaldo válido.' }); }
+      if (!body || body.version !== 1 || !body.menu || typeof body.menu !== 'object' || !Array.isArray(body.menu.cats) || !body.menu.cats.length || !Array.isArray(body.menu.items))
+        return json(res, 400, { error: 'El archivo no es un respaldo de Krallik válido.' });
+      const imgs = body.images && typeof body.images === 'object' && !Array.isArray(body.images) ? body.images : {};
+      const decoded = new Map();
+      for (const [name, b64] of Object.entries(imgs)) {
+        if (!IMG_NAME.test(name)) return json(res, 400, { error: 'El respaldo trae una imagen con nombre no permitido.' });
+        if (typeof b64 !== 'string' || b64.length > Math.ceil(MAX_IMG / 3) * 4 + 4) return json(res, 400, { error: 'Una imagen del respaldo pesa más de 2 MB.' });
+        const buf = Buffer.from(b64, 'base64');
+        if (buf.length > MAX_IMG) return json(res, 400, { error: 'Una imagen del respaldo pesa más de 2 MB.' });
+        const ext = sniffImage(buf);
+        if (!ext || ext !== name.split('.')[1]) return json(res, 400, { error: 'El respaldo trae un archivo que no es una imagen válida.' });
+        decoded.set(name, buf);
+      }
+      // fotos que el menú nombra pero ni el respaldo ni el servidor tienen: se quitan en vez de dejar enlaces rotos
+      for (const it of body.menu.items) {
+        const n = String((it && it.img) || '').slice('/uploads/'.length);
+        if (it && it.img && !decoded.has(n) && !(IMG_NAME.test(n) && fs.existsSync(path.join(UPLOADS, n)))) it.img = '';
+      }
+      let saved;
+      try {
+        fs.mkdirSync(UPLOADS, { recursive: true });
+        for (const [name, buf] of decoded) fs.writeFileSync(path.join(UPLOADS, name), buf);
+        saved = store.saveMenu(slug, body.menu);
+      } catch (e) { return json(res, 400, { error: 'No se pudo restaurar: el menú del respaldo no es válido.' }); }
       return json(res, 200, { ok: 1, items: saved.items.length });
     }
     if (action === 'password' && method === 'POST') {
