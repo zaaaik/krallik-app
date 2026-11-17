@@ -1,0 +1,9 @@
+{
+  "name": "menu-digital",
+  "version": "1.0.0",
+  "description": "Menú digital con platos en 3D y panel de administración",
+  "private": true,
+  "main": "server.js",
+  "scripts": { "start": "node server.js" },
+  "engines": { "node": ">=22.5" }
+}

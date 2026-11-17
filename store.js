@@ -1,0 +1,149 @@
+'use strict';
+// Base de datos (SQLite incluido en Node) y reglas de los datos del menú.
+const fs = require('node:fs');
+const path = require('node:path');
+const crypto = require('node:crypto');
+const { DatabaseSync } = require('node:sqlite');
+
+const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, 'data');
+fs.mkdirSync(DATA_DIR, { recursive: true });
+const db = new DatabaseSync(path.join(DATA_DIR, 'menu.db'));
+db.exec(`
+  PRAGMA journal_mode = WAL;
+  CREATE TABLE IF NOT EXISTS restaurants (
+    slug TEXT PRIMARY KEY, name TEXT NOT NULL, pass TEXT NOT NULL,
+    menu TEXT NOT NULL, updated INTEGER NOT NULL
+  );
+  CREATE TABLE IF NOT EXISTS history (
+    id INTEGER PRIMARY KEY AUTOINCREMENT, slug TEXT NOT NULL, menu TEXT NOT NULL, at INTEGER NOT NULL
+  );
+  CREATE TABLE IF NOT EXISTS secrets (k TEXT PRIMARY KEY, v TEXT NOT NULL);
+`);
+
+// ---- contraseñas ----
+function hashPassword(pw) {
+  const salt = crypto.randomBytes(16);
+  const h = crypto.scryptSync(pw, salt, 64);
+  return salt.toString('hex') + ':' + h.toString('hex');
+}
+function verifyPassword(pw, stored) {
+  const [s, h] = String(stored).split(':');
+  if (!s || !h) return false;
+  const calc = crypto.scryptSync(pw, Buffer.from(s, 'hex'), 64);
+  const want = Buffer.from(h, 'hex');
+  return calc.length === want.length && crypto.timingSafeEqual(calc, want);
+}
+function randomPassword() { return crypto.randomBytes(9).toString('base64url'); }
+
+// ---- secreto para firmar sesiones (se guarda, así sobreviven reinicios) ----
+function sessionSecret() {
+  const row = db.prepare('SELECT v FROM secrets WHERE k = ?').get('session');
+  if (row) return row.v;
+  const v = crypto.randomBytes(32).toString('hex');
+  db.prepare('INSERT INTO secrets (k, v) VALUES (?, ?)').run('session', v);
+  return v;
+}
+
+// ---- limpieza de lo que llega del panel ----
+const str = (v, n) => String(v ?? '').replace(/<[^>]*>/g, '').trim().slice(0, n);
+const hourOf = (v, def) => { const n = Number(v); return Number.isFinite(n) ? Math.min(24, Math.max(0, Math.round(n))) : def; };
+const daysOf = v => [...new Set((Array.isArray(v) ? v : []).map(Number).filter(n => Number.isInteger(n) && n >= 0 && n <= 6))];
+function clean(d) {
+  // secciones: agrupan categorías. Con días, la sección se destaca solo esos días.
+  const groups = [], gids = new Set();
+  for (const g of Array.isArray(d.groups) ? d.groups : []) {
+    const id = String(g.id ?? '').replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 40);
+    if (!id || gids.has(id)) continue;
+    gids.add(id);
+    groups.push({ id, name: str(g.name, 60), days: daysOf(g.days), from: hourOf(g.from, 0), to: hourOf(g.to, 24) });
+  }
+  const cats = [], ids = new Set();
+  for (const c of Array.isArray(d.cats) ? d.cats : []) {
+    const id = String(c.id ?? '').replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 40);
+    if (!id || ids.has(id)) continue;
+    ids.add(id);
+    cats.push({ id, name: str(c.name, 80), sub: str(c.sub, 200), g: gids.has(c.g) ? c.g : '' });
+  }
+  const items = [];
+  for (const i of Array.isArray(d.items) ? d.items.slice(0, 3000) : []) {
+    if (!ids.has(i.c)) continue;
+    items.push({
+      c: i.c, n: str(i.n, 120), d: str(i.d, 400), p: str(i.p, 40),
+      m: ['shawarma', 'tabla'].includes(i.m) ? i.m : '',
+      veg: i.veg ? 1 : 0, off: i.off ? 1 : 0,
+    });
+  }
+  let promo = null;
+  const p = d.promo;
+  if (p && typeof p === 'object' && str(p.text, 200)) {
+    promo = { text: str(p.text, 200), liveText: str(p.liveText, 200), days: daysOf(p.days), from: hourOf(p.from, 18), to: hourOf(p.to, 23) };
+  }
+  return { name: str(d.name, 80) || 'Menú', groups, cats, items, promo };
+}
+
+// Reparte las categorías existentes en secciones, según su nombre. Solo si el menú aún no tiene secciones.
+const plain = s => String(s).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+const GROUP_RULES = [
+  ['promos', 'Promos', /happy|promo|descuento/, [1, 2], 18, 23],
+  ['tablas', 'Tablas', /tabla/],
+  ['comer', 'Para comer', /shawarma|shawama|\bass\b|sandwich|hamburguesa/],
+  ['extras', 'Extras', /extra|salsa|nino/],
+  ['tragos', 'Tragos', /cocteler|cocteles|destilad|sin alcohol|mocktail/],
+  ['cervezas', 'Cervezas y vinos', /cerveza|vino/],
+  ['bebidas', 'Bebidas y postres', /bebest|bebidas|dulce|postre/],
+];
+const GROUP_ORDER = ['promos', 'comer', 'tablas', 'extras', 'tragos', 'cervezas', 'bebidas'];
+function autoGroup(menu) {
+  if (Array.isArray(menu.groups) && menu.groups.length) return null;
+  const used = new Set();
+  const cats = (menu.cats || []).map(c => {
+    const n = plain(c.name);
+    const rule = GROUP_RULES.find(r => r[2].test(n));
+    if (rule) used.add(rule[0]);
+    return { ...c, g: rule ? rule[0] : '' };
+  });
+  if (!used.size) return null;
+  const groups = GROUP_ORDER.filter(id => used.has(id)).map(id => {
+    const r = GROUP_RULES.find(x => x[0] === id);
+    return { id, name: r[1], days: r[3] || [], from: r[4] ?? 0, to: r[5] ?? 24 };
+  });
+  return { ...menu, groups, cats };
+}
+function ensureGroups() {
+  for (const { slug } of listRestaurants()) {
+    const next = autoGroup(JSON.parse(getRestaurant(slug).menu));
+    if (next) saveMenu(slug, next);
+  }
+}
+
+// ---- operaciones ----
+const validSlug = s => /^[a-z0-9][a-z0-9-]{0,40}$/.test(s);
+const getRestaurant = slug => db.prepare('SELECT * FROM restaurants WHERE slug = ?').get(slug);
+const listRestaurants = () => db.prepare('SELECT slug, name FROM restaurants ORDER BY slug').all();
+
+function createRestaurant(slug, name, menu, password) {
+  const pw = password || randomPassword();
+  const data = clean({ ...(menu || { cats: [{ id: 'c1', name: 'Platos', sub: '' }], items: [] }), name });
+  db.prepare('INSERT INTO restaurants (slug, name, pass, menu, updated) VALUES (?, ?, ?, ?, ?)')
+    .run(slug, data.name, hashPassword(pw), JSON.stringify(data), Date.now());
+  return pw;
+}
+function saveMenu(slug, raw) {
+  const data = clean(raw);
+  if (!data.cats.length) throw new Error('empty');
+  const cur = getRestaurant(slug);
+  if (cur) {
+    db.prepare('INSERT INTO history (slug, menu, at) VALUES (?, ?, ?)').run(slug, cur.menu, Date.now());
+    db.prepare('DELETE FROM history WHERE slug = ? AND id NOT IN (SELECT id FROM history WHERE slug = ? ORDER BY id DESC LIMIT 30)').run(slug, slug);
+  }
+  db.prepare('UPDATE restaurants SET name = ?, menu = ?, updated = ? WHERE slug = ?').run(data.name, JSON.stringify(data), Date.now(), slug);
+  return data;
+}
+function setPassword(slug, pw) {
+  db.prepare('UPDATE restaurants SET pass = ? WHERE slug = ?').run(hashPassword(pw), slug);
+}
+
+module.exports = {
+  db, DATA_DIR, hashPassword, verifyPassword, randomPassword, sessionSecret, clean, validSlug,
+  getRestaurant, listRestaurants, createRestaurant, saveMenu, setPassword, ensureGroups,
+};
