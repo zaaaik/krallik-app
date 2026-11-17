@@ -272,7 +272,7 @@ function spy(){
 }
 let tick = false;
 addEventListener('scroll',()=>{ if(tick) return; tick = true; setTimeout(()=>{ tick = false; spy(); },60); },{passive:true});
-function toTop(){ const m = $('#menu'); const y = Math.max(0, m.getBoundingClientRect().top + scrollY - nav.offsetHeight - 8);
+function toTop(){ const m = $('#menu section.on') || $('#menu'); const y = Math.max(0, m.getBoundingClientRect().top + scrollY - nav.offsetHeight - 30);
   scrollTo({top:y, behavior: scrollY > y ? 'instant' : 'smooth'}); }
 tabsEl.addEventListener('click',e=>{
   const a = e.target.closest('a'); if(!a) return;
