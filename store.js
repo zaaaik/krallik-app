@@ -46,6 +46,21 @@ function sessionSecret() {
 
 // ---- limpieza de lo que llega del panel ----
 const str = (v, n) => String(v ?? '').replace(/<[^>]*>/g, '').trim().slice(0, n);
+// Title Case en español: mayúscula inicial en cada palabra, salvo conectores (de, y, con...) que no abren el título.
+const SMALL = new Set(['de', 'del', 'la', 'las', 'el', 'los', 'y', 'e', 'o', 'u', 'a', 'al', 'con', 'sin', 'en', 'por', 'para', 'un', 'una', 'the', 'of', 'on', 'and', 'with']);
+const ACRONYM = new Set(['ipa', 'bbq', 'xl', 'xxl', 'pet']);
+function titleCase(s) {
+  let first = true;
+  return String(s ?? '').replace(/[^\s\-\/(]+/gu, w => {
+    const lw = w.toLocaleLowerCase('es'), core = lw.replace(/[^\p{L}]/gu, '');
+    const isFirst = first; first = false;
+    if (!core || /^\d/.test(lw)) return lw;
+    if (ACRONYM.has(core)) return lw.toLocaleUpperCase('es');
+    if (!isFirst && SMALL.has(core)) return lw;
+    const i = lw.search(/\p{L}/u);
+    return lw.slice(0, i) + lw[i].toLocaleUpperCase('es') + lw.slice(i + 1);
+  });
+}
 const hourOf = (v, def) => { const n = Number(v); return Number.isFinite(n) ? Math.min(24, Math.max(0, Math.round(n))) : def; };
 const daysOf = v => [...new Set((Array.isArray(v) ? v : []).map(Number).filter(n => Number.isInteger(n) && n >= 0 && n <= 6))];
 function clean(d) {
@@ -68,7 +83,7 @@ function clean(d) {
   for (const i of Array.isArray(d.items) ? d.items.slice(0, 3000) : []) {
     if (!ids.has(i.c)) continue;
     items.push({
-      c: i.c, n: str(i.n, 120), d: str(i.d, 400), p: str(i.p, 40),
+      c: i.c, n: titleCase(str(i.n, 120)), d: str(i.d, 400), p: str(i.p, 40),
       m: ['shawarma', 'tabla'].includes(i.m) ? i.m : '',
       veg: i.veg ? 1 : 0, off: i.off ? 1 : 0,
     });
@@ -111,8 +126,10 @@ function autoGroup(menu) {
 }
 function ensureGroups() {
   for (const { slug } of listRestaurants()) {
-    const next = autoGroup(JSON.parse(getRestaurant(slug).menu));
+    const cur = JSON.parse(getRestaurant(slug).menu);
+    const next = autoGroup(cur);
     if (next) saveMenu(slug, next);
+    else if ((cur.items || []).some(i => titleCase(i.n) !== i.n)) saveMenu(slug, cur); // pasa los nombres existentes a Title Case
   }
 }
 
@@ -144,6 +161,7 @@ function setPassword(slug, pw) {
 }
 
 module.exports = {
+  titleCase,
   db, DATA_DIR, hashPassword, verifyPassword, randomPassword, sessionSecret, clean, validSlug,
   getRestaurant, listRestaurants, createRestaurant, saveMenu, setPassword, ensureGroups,
 };
