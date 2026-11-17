@@ -32,6 +32,7 @@ h1{font-weight:800;font-size:44px;line-height:1;letter-spacing:-.03em;padding-to
 #menu section,#menu .cat{display:none}
 #menu section.on,#menu section.on .cat{display:block}
 #menu.searching section,#menu.searching .cat{display:block}
+#menu.searching section.frame,#menu.searching .cat.on{border-color:transparent}#menu.searching section.frame::before,#menu.searching .cat.on::before{display:none}
 .subs button{flex:none;border:1px solid var(--line);background:#fff;border-radius:99px;padding:0 18px;min-height:46px;font-size:15px;font-weight:500;white-space:nowrap}
 .subs button.on{background:#fff1ee;border-color:var(--accent);color:var(--accent);font-weight:700}
 .search{padding-top:16px}
@@ -212,10 +213,25 @@ $('#q').addEventListener('input',render);
 const nav = $('#nav'), subs = $('#subs'), tabsEl = $('#tabs');
 function measure(){ document.documentElement.style.setProperty('--navh', nav.offsetHeight+'px'); }
 new ResizeObserver(measure).observe(nav);
-function keepVisible(btn){
-  const c = btn.parentElement, l = btn.offsetLeft, r = l + btn.offsetWidth;
-  if(l < c.scrollLeft + 20 || r > c.scrollLeft + c.clientWidth - 20) c.scrollTo({left:Math.max(0,l-20),behavior:'smooth'});
+let kvT = 0, kvBtn = null;
+const kvArm = () => { clearTimeout(kvT); kvT = setTimeout(()=>{ const b = kvBtn; kvBtn = null; if(b) keepVisible(b); },180); };
+addEventListener('scroll',()=>{ if(kvBtn) kvArm(); },{passive:true});
+function keepVisible(btn, later){
+  if(later){ kvBtn = btn; kvArm(); return; }
+  kvBtn = null; clearTimeout(kvT);
+  const c = btn.parentElement; if(!c) return; const l = btn.offsetLeft, r = l + btn.offsetWidth;
+  if(l < c.scrollLeft + 20 || r > c.scrollLeft + c.clientWidth - 20) c.scrollTo({left:Math.max(0,l-(c.clientWidth-btn.offsetWidth)/2),behavior:'smooth'});
 }
+let VH = innerHeight, VW = innerWidth;
+function fitEnd(){
+  const s = $('#menu section.on'); if(!s) return; s.style.paddingBottom = '';
+  if($('#menu').classList.contains('searching')) return;
+  const cats = s.querySelectorAll('.cat'), last = cats[cats.length-1]; if(!last) return;
+  const tail = document.documentElement.scrollHeight - (last.getBoundingClientRect().top + scrollY);
+  const need = VH - nav.offsetHeight - 30 - tail;
+  if(need > 0) s.style.paddingBottom = (10 + need) + 'px';
+}
+addEventListener('resize',()=>{ if(innerWidth!==VW){ VW=innerWidth; VH=innerHeight; fitEnd(); } else if(innerHeight>VH){ VH=innerHeight; fitEnd(); } });
 function updateFrame(){ const s = $('#menu section.on'); if(s) s.classList.toggle('frame', !s.querySelector('.cat.on')); }
 function setGroup(id){
   if(id===activeG) return;
@@ -226,7 +242,7 @@ function setGroup(id){
   tabsEl.querySelectorAll('a').forEach(a=>{ const on = a.dataset.c===id; a.classList.toggle('on',on); if(on) keepVisible(a); });
   const g = VIEW.find(v=>v.id===id);
   subs.replaceChildren();
-  if(g && g.cats.length>1){
+  if(g && g.cats.length>1 && !$('#menu').classList.contains('searching')){
     g.cats.forEach(c=>{
       const b = el('button',{textContent:c.name,type:'button'}); b.dataset.c = c.id;
       b.addEventListener('click',()=>{ const t = document.getElementById('c-'+c.id); lock = Date.now()+1200; setCat(c.id); if(t) t.scrollIntoView({behavior:'smooth',block:'start'}); setTimeout(spy,1300); });
@@ -235,14 +251,15 @@ function setGroup(id){
     subs.hidden = false;
   } else subs.hidden = true;
   subs.scrollLeft = 0;
+  fitEnd();
 }
-function setCat(id){
+function setCat(id, fromSpy){
   if(id===activeC) return;
   activeC = id;
   $('#menu').querySelectorAll('.cat.on').forEach(c=>c.classList.remove('on'));
   const cat = id && document.getElementById('c-'+id); if(cat) cat.classList.add('on');
   updateFrame();
-  subs.querySelectorAll('button').forEach(b=>{ const on = b.dataset.c===id; b.classList.toggle('on',on); if(on) keepVisible(b); });
+  subs.querySelectorAll('button').forEach(b=>{ const on = b.dataset.c===id; b.classList.toggle('on',on); if(on) keepVisible(b, fromSpy); });
 }
 let lock = 0;
 function spy(){
@@ -251,15 +268,18 @@ function spy(){
   const line = nav.getBoundingClientRect().bottom + 44;
   let hit = null;
   for(const c of cur.querySelectorAll('.cat')){ if(c.getBoundingClientRect().top <= line) hit = c; else break; }
-  setCat(hit ? hit.id.slice(2) : null);
+  setCat(hit ? hit.id.slice(2) : null, true);
 }
 let tick = false;
 addEventListener('scroll',()=>{ if(tick) return; tick = true; setTimeout(()=>{ tick = false; spy(); },60); },{passive:true});
-function toTop(){ const m = $('#menu'); const y = m.getBoundingClientRect().top + scrollY - nav.offsetHeight - 8; scrollTo({top:Math.max(0,y),behavior:'smooth'}); }
+function toTop(){ const m = $('#menu'); const y = Math.max(0, m.getBoundingClientRect().top + scrollY - nav.offsetHeight - 8);
+  scrollTo({top:y, behavior: scrollY > y ? 'instant' : 'smooth'}); }
 tabsEl.addEventListener('click',e=>{
   const a = e.target.closest('a'); if(!a) return;
   e.preventDefault();
-  setGroup(a.dataset.c); toTop();
+  setGroup(a.dataset.c);
+  if($('#menu').classList.contains('searching')){ const s = document.getElementById('g-'+a.dataset.c); if(s) s.scrollIntoView({block:'start'}); }
+  else toTop();
 });
 
 function applyPromo(p){
