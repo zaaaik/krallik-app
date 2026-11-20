@@ -171,6 +171,19 @@ function saveMenu(slug, raw) {
   if (hooks.afterSave) { try { hooks.afterSave(); } catch (e) {} }
   return data;
 }
+// Versiones anteriores: las copias guardadas en history (30 como máximo), las más recientes primero.
+function listVersions(slug) {
+  return db.prepare('SELECT id, at, menu FROM history WHERE slug = ? ORDER BY id DESC LIMIT 30').all(slug).map(r => {
+    let n = 0; try { n = (JSON.parse(r.menu).items || []).length; } catch {}
+    return { id: r.id, at: r.at, items: n };
+  });
+}
+// Aplica una copia del historial. El estado actual queda en history, así que se puede deshacer.
+function restoreVersion(slug, id) {
+  const row = db.prepare('SELECT menu FROM history WHERE slug = ? AND id = ?').get(slug, id);
+  if (!row) return null;
+  return saveMenu(slug, JSON.parse(row.menu));
+}
 function setPassword(slug, pw) {
   db.prepare('UPDATE restaurants SET pass = ? WHERE slug = ?').run(hashPassword(pw), slug);
 }
@@ -179,5 +192,5 @@ module.exports = {
   verifyPasswordAsync,
   titleCase,
   db, DATA_DIR, IMG_RE, hooks, hashPassword, verifyPassword, randomPassword, sessionSecret, clean, validSlug,
-  getRestaurant, listRestaurants, createRestaurant, saveMenu, setPassword, ensureGroups,
+  getRestaurant, listRestaurants, createRestaurant, saveMenu, setPassword, ensureGroups, listVersions, restoreVersion,
 };

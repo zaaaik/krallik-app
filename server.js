@@ -251,6 +251,15 @@ async function handle(req, res) {
       } catch (e) { return json(res, 400, { error: 'No se pudo restaurar: el menú del respaldo no es válido.' }); }
       return json(res, 200, { ok: 1, items: saved.items.length });
     }
+    if (action === 'versions' && method === 'GET' && parts.length === 3) return json(res, 200, store.listVersions(slug));
+    if (action === 'versions' && method === 'POST' && parts.length === 5 && parts[4] === 'restore') {
+      if (!/^[0-9]{1,12}$/.test(parts[3])) return json(res, 400, { error: 'Versión no válida.' });
+      let saved;
+      try { saved = store.restoreVersion(slug, Number(parts[3])); }
+      catch (e) { return json(res, 400, { error: 'No se pudo restaurar esa versión.' }); }
+      if (!saved) return json(res, 404, { error: 'Esa versión ya no existe.' });
+      return json(res, 200, { ok: 1, items: saved.items.length });
+    }
     if (action === 'password' && method === 'POST') {
       const body = await readBody(req, 4096);
       if (!(await store.verifyPasswordAsync(String(body.old || ''), r.pass))) return json(res, 401, { error: 'La contraseña actual no coincide.' });
