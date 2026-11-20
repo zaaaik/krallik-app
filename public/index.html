@@ -58,9 +58,15 @@ section.frame::before,.cat.on::before{content:attr(data-label);position:absolute
 .row:active{background:var(--panel);transform:scale(.99)}
 .row .chev{flex:none;align-self:center;margin-left:2px;color:var(--soft);display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--panel)}
 .row:hover .chev{background:var(--accent);color:#fff}
-.row .l{display:flex;align-items:baseline;gap:8px}
+.row .l{display:flex;align-items:flex-end;gap:8px}
 .row .n{font-weight:800;font-size:18px;letter-spacing:-.01em}
-.row .dots{flex:1;border-bottom:2px dotted var(--dot);transform:translateY(-4px);min-width:12px}
+.row{--rb:#fff}
+.row:hover{--rb:#faf9f6}
+.row:active{--rb:var(--panel)}
+/* puntos guía: línea punteada al pie del nombre; el texto (con fondo) la tapa, así solo se ve en el espacio libre de la última línea */
+.row .nm{flex:1;min-width:0;line-height:1.25;background:linear-gradient(to right,var(--dot) 50%,transparent 0) 0 calc(100% - 5px)/6px 2px repeat-x}
+.row .nm .n{background:var(--rb);padding-right:8px;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+.row .p,.row .chev{flex:none;line-height:1.25}
 .row .p{font-weight:600;font-size:16px;white-space:nowrap}
 .row .d{font-size:13px;color:var(--mute);margin-top:3px}
 .tag{font-size:10px;font-weight:600;border:1px solid var(--ink);border-radius:5px;padding:0 4px;margin-left:6px;vertical-align:middle;letter-spacing:.04em}
@@ -212,8 +218,8 @@ function render(){
         if(modelUrl(it)) name.append(el('span',{className:'tag mono',textContent:'3D'}));
         if(it.veg) name.append(el('span',{className:'veg',textContent:'Veggie'}));
         const row = el('button',{className:'row'},
-          el('div',{className:'l'}, name, el('span',{className:'dots'}), el('span',{className:'p mono',textContent:fmt(it.p)}), chev()),
-          it.d ? el('div',{className:'d',textContent:it.d}) : '');
+          el('div',{className:'l'}, el('span',{className:'nm'}, name), el('span',{className:'p mono',textContent:fmt(it.p)}), chev()),
+          it.d ? el('div',{className:'d',textContent:it.d.replace(/\s*\n+\s*/g,' · ')}) : '');
         row.addEventListener('click',()=>openDetail(i));
         box.append(row);
       });
