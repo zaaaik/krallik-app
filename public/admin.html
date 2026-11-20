@@ -182,6 +182,10 @@ h1.h1{font-size:26px;font-weight:700;line-height:1.15}
 .mfit{display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap}
 .mfit .field{flex:1 1 150px}
 .mfit .btn{flex:none}
+.mfit{flex-direction:column;align-items:stretch}
+.mfit .field{flex:none}
+.mchips{display:flex;flex-wrap:wrap;gap:8px}
+.mfit .model-fit{align-self:flex-start}
 .g2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:12px}
 .srow{display:flex;align-items:center;gap:12px;padding:6px 8px 6px 16px;min-height:56px}
 .srow select{width:auto;min-width:130px;min-height:44px}
@@ -558,10 +562,13 @@ function modelField(it, touch) {
   const meta = h('div', { class: 'mmeta model-meta' }), warn = h('div', { class: 'mwarn model-warn', role: 'status', hidden: true });
   const wIn = h('input', { id: 'edModelW', inputmode: 'decimal', autocomplete: 'off', placeholder: 'Ej.: 28' });
   wIn.addEventListener('focus', () => { try { wIn.select(); } catch (e) {} });
-  const fit = h('button', { type: 'button', class: 'btn ghost model-fit' }, 'Ajustar tamaño');
-  const fitBox = h('div', { class: 'mfit' }, h('div', { class: 'field' }, h('label', { for: 'edModelW' }, 'Ancho real del plato (cm)'), wIn), fit);
+  const fit = h('button', { type: 'button', class: 'btn ghost model-fit' }, 'Aplicar medida');
+  const chips = h('div', { class: 'mchips', role: 'group', 'aria-label': 'Tamaño del modelo' }, ...[100, 115, 125, 140, 150].map(c => h('button', { type: 'button', class: 'chip model-pct', 'data-p': String(c), 'aria-pressed': 'false' }, c + ' %')));
+  const fitBox = h('div', { class: 'mfit' },
+    h('div', { class: 'field' }, h('label', {}, 'Tamaño del modelo'), chips, h('div', { class: 'help' }, '100 % es el tamaño original. Se aplica al tocar.')),
+    h('div', { class: 'field' }, h('label', { for: 'edModelW' }, 'O un ancho exacto (cm)'), wIn), fit);
   const prev = h('div', { class: 'mprev model-prev', 'data-testid': 'model-prev' });
-  let pv = null, pvSrc = '', busy = false;
+  let pv = null, pvSrc = '', busy = false, base = null, pct = 100;
   const el = h('div', { class: 'card cardp mcard model-card', 'data-testid': 'model-card' },
     h('p', { class: 'help', style: 'line-height:1.45' }, 'Sube el modelo 3D del plato en formato .glb (hasta 20 MB, sin compresión Draco ni Meshopt). El cliente lo verá con "Ver en tu mesa".'),
     h('div', { class: 'mbtns' }, up, rm), prog, st, meta, warn, fitBox, prev, inp);
@@ -585,6 +592,8 @@ function modelField(it, touch) {
     const on = !!(it.glb || it._gm);
     el.hidden = !on; if (!on) return;
     const has = !!it.glb, md = has && Array.isArray(it.md) && it.md.length === 3 ? it.md : null, info = has ? GLB_INFO[it.glb] : null;
+    if (!has) base = null; else if (!base && md) { base = { url: it.glb, md: md.slice() }; pct = 100; }
+    markPct();
     rm.hidden = !has; fitBox.hidden = !md; prev.hidden = !has;
     const parts = [];
     if (has) parts.push(h('b', {}, info ? info.name : 'Modelo 3D cargado'), info ? ' · ' + bytesTxt(info.bytes) : '');
@@ -592,6 +601,7 @@ function modelField(it, touch) {
     if (md) {
       meta.append(h('div', { class: 'model-dims' }, 'Tamaño detectado: ', h('b', {}, dimsTxt(md))));
       if (document.activeElement !== wIn) wIn.value = cmTxt(md[0]).replace(/\./g, '');
+      chips.querySelectorAll('.model-chip').forEach(c => c.classList.toggle('on', Number(c.dataset.w) === Math.round(md[0] * 100)));
     }
     const ws = [];
     if (info && info.bytes > 10 * 1048576) ws.push('El modelo es pesado (' + bytesTxt(info.bytes) + '): puede tardar en cargar en el celular.');
@@ -608,11 +618,11 @@ function modelField(it, touch) {
     try {
       const j = await uploadModel(f, p => { const v = Math.round(p * 100); bar.style.width = v + '%'; prog.setAttribute('aria-valuenow', String(v)); st.textContent = v < 100 ? 'Subiendo… ' + v + ' %' : 'Revisando el modelo…'; });
       GLB_INFO[j.url] = { name: f.name, bytes: j.bytes };
-      it.glb = j.url; it.md = j.dims; it.m = ''; it._gm = 1; touch(); st.textContent = '';
+      it.glb = j.url; it.md = j.dims; it.m = ''; it._gm = 1; base = { url: j.url, md: j.dims.slice() }; pct = 100; touch(); st.textContent = '';
     } catch (e) { st.textContent = ''; if (e.status === 401) showLogin(); else toast(e.message); }
     prog.hidden = true; setBusy(false); draw();
   });
-  rm.addEventListener('click', () => { if (busy) return; it.glb = ''; delete it.md; touch(); st.textContent = ''; draw(); });
+  rm.addEventListener('click', () => { if (busy) return; it.glb = ''; delete it.md; base = null; pct = 100; touch(); st.textContent = ''; draw(); });
   fit.addEventListener('click', async () => {
     if (busy || !it.glb || !Array.isArray(it.md)) return;
     const say = (t, bad) => { st.textContent = t; st.classList.toggle('err', !!bad); if (bad) toast(t); };
@@ -626,9 +636,27 @@ function modelField(it, touch) {
     try {
       const j = await api('model-rescale', 'POST', { url: it.glb, factor });
       GLB_INFO[j.url] = { name: (GLB_INFO[it.glb] || {}).name || 'Modelo 3D', bytes: j.bytes };
-      it.glb = j.url; it.md = j.dims; touch(); wIn.value = '';
+      it.glb = j.url; it.md = j.dims; base = { url: j.url, md: j.dims.slice() }; pct = 100; touch(); wIn.value = '';
       st.classList.remove('err'); st.textContent = 'Listo ✓ Ahora mide ' + dimsTxt(j.dims) + '. Guarda los cambios para publicarlo.'; toast('Tamaño ajustado: ' + dimsTxt(j.dims));
     } catch (e) { st.textContent = ''; if (e.status === 401) showLogin(); else { st.textContent = e.message; st.classList.add('err'); toast(e.message); } }
+    setBusy(false); draw();
+  });
+  /* tamaño por porcentaje: siempre relativo al modelo base (el recién subido, o el guardado al abrir); 100 % lo restaura sin pedirle nada al servidor */
+  const markPct = () => chips.querySelectorAll('.model-pct').forEach(c => { const on = Number(c.dataset.p) === pct; c.classList.toggle('on', on); c.setAttribute('aria-pressed', String(on)); });
+  chips.addEventListener('click', async e => {
+    const b = e.target.closest('.model-pct'); if (!b || busy || !it.glb || !base) return;
+    const pc = Number(b.dataset.p); if (pc === pct) { st.classList.remove('err'); st.textContent = 'Ya está en ' + pc + ' %.'; return; }
+    const say = (t, bad) => { st.textContent = t; st.classList.toggle('err', !!bad); if (bad) toast(t); };
+    if (pc === 100) {
+      it.glb = base.url; it.md = base.md.slice(); pct = 100; touch(); say('Listo ✓ Tamaño original: ' + dimsTxt(it.md) + '. Guarda los cambios para publicarlo.'); draw(); return;
+    }
+    setBusy(true); st.classList.remove('err'); st.textContent = 'Aplicando ' + pc + ' %…';
+    try {
+      const j = await api('model-rescale', 'POST', { url: base.url, factor: pc / 100 });
+      GLB_INFO[j.url] = { name: (GLB_INFO[base.url] || GLB_INFO[it.glb] || {}).name || 'Modelo 3D', bytes: j.bytes };
+      it.glb = j.url; it.md = j.dims; pct = pc; touch();
+      say('Listo ✓ ' + pc + ' %: ahora mide ' + dimsTxt(j.dims) + '. Guarda los cambios para publicarlo.'); toast('Tamaño ' + pc + ' % aplicado');
+    } catch (er) { st.textContent = ''; if (er.status === 401) showLogin(); else say(er.status === 404 ? 'El modelo base ya no está en el servidor. Vuelve a subir el archivo.' : er.message, true); }
     setBusy(false); draw();
   });
   draw();
