@@ -6,6 +6,7 @@ const path = require('node:path');
 const crypto = require('node:crypto');
 const zlib = require('node:zlib');
 const store = require('./store');
+const glb = require('./glb');
 
 const PORT = Number(process.env.PORT) || 3000;
 const PUBLIC = path.join(__dirname, 'public');
@@ -13,7 +14,12 @@ const SECRET = store.sessionSecret();
 const SESSION_MS = 7 * 24 * 3600 * 1000;
 const UPLOADS = path.join(store.DATA_DIR, 'uploads');
 const MAX_IMG = 2 * 1024 * 1024;            // una foto: 2 MB como máximo
-const MAX_RESTORE = 80 * 1024 * 1024;       // un respaldo completo: 80 MB como máximo
+const MAX_MODEL = 20 * 1024 * 1024;         // un modelo 3D (.glb): 20 MB como máximo
+const MODELS_BACKUP_MAX = 40 * 1024 * 1024; // el respaldo incluye los modelos solo si pesan 40 MB o menos en total
+const MAX_RESTORE = 128 * 1024 * 1024;      // un respaldo completo: 128 MB como máximo
+const MODELS = path.join(store.DATA_DIR, 'models');
+const MODEL_NAME = /^[a-f0-9]{16,64}\.glb$/;
+const MODEL_URL = /^\/mu\/([a-f0-9]{16,64}\.glb)$/;
 const IMG_NAME = /^[a-f0-9]{16,64}\.(webp|jpg|png)$/;
 const IMG_TYPE = { webp: 'image/webp', jpg: 'image/jpeg', png: 'image/png' };
 
@@ -39,21 +45,30 @@ function sniffImage(b) {
   if (b.toString('latin1', 0, 4) === 'RIFF' && b.toString('latin1', 8, 12) === 'WEBP') return 'webp';
   return null;
 }
-// Borra de uploads lo que ningún menú (actual o en el historial) usa y tiene más de una hora.
+// Borra de uploads y models lo que ningún menú (actual o en el historial) usa y tiene más de una hora.
 function cleanOrphans() {
-  let names; try { names = fs.readdirSync(UPLOADS); } catch { return; }
-  if (!names.length) return;
   const used = new Set();
-  const scan = text => { for (const m of String(text).matchAll(/\/uploads\/([a-f0-9]{16,64}\.(?:webp|jpg|png))/g)) used.add(m[1]); };
-  for (const r of store.db.prepare('SELECT menu FROM restaurants').all()) scan(r.menu);
-  for (const r of store.db.prepare('SELECT menu FROM history').all()) scan(r.menu);
+  const scan = text => {
+    for (const m of String(text).matchAll(/\/uploads\/([a-f0-9]{16,64}\.(?:webp|jpg|png))/g)) used.add(m[1]);
+    for (const m of String(text).matchAll(/\/mu\/([a-f0-9]{16,64}\.glb)/g)) used.add(m[1]);
+  };
+  let scanned = false;
   const limit = Date.now() - 3600 * 1000;
-  for (const n of names) {
-    if (!IMG_NAME.test(n) || used.has(n)) continue;
-    try { const f = path.join(UPLOADS, n); if (fs.statSync(f).mtimeMs < limit) fs.unlinkSync(f); } catch {}
+  for (const [dir, re] of [[UPLOADS, IMG_NAME], [MODELS, MODEL_NAME]]) {
+    let names; try { names = fs.readdirSync(dir); } catch { continue; }
+    if (!names.length) continue;
+    if (!scanned) {
+      scanned = true;
+      for (const r of store.db.prepare('SELECT menu FROM restaurants').all()) scan(r.menu);
+      for (const r of store.db.prepare('SELECT menu FROM history').all()) scan(r.menu);
+    }
+    for (const n of names) {
+      if (!re.test(n) || used.has(n)) continue;
+      try { const f = path.join(dir, n); if (fs.statSync(f).mtimeMs < limit) fs.unlinkSync(f); } catch {}
+    }
   }
 }
-const scheduleClean = () => setImmediate(() => { try { cleanOrphans(); } catch (e) { console.error('limpieza de fotos:', e.message); } });
+const scheduleClean = () => setImmediate(() => { try { cleanOrphans(); } catch (e) { console.error('limpieza de archivos:', e.message); } });
 store.hooks.afterSave = scheduleClean;
 scheduleClean();
 const uploadsLog = new Map(); // ip -> instantes de subidas recientes
@@ -61,6 +76,13 @@ function uploadAllowed(ip) {
   const now = Date.now(), list = (uploadsLog.get(ip) || []).filter(t => t > now - 3600 * 1000);
   if (list.length >= 60) { uploadsLog.set(ip, list); return false; }
   list.push(now); uploadsLog.set(ip, list); return true;
+}
+
+function saveModel(buf) {
+  fs.mkdirSync(MODELS, { recursive: true });
+  const name = crypto.randomBytes(16).toString('hex') + '.glb';
+  fs.writeFileSync(path.join(MODELS, name), buf);
+  return '/mu/' + name;
 }
 
 // ---- sesiones ----
@@ -115,7 +137,7 @@ function send(res, code, body, type = 'text/plain; charset=utf-8', extra = {}, k
     let z = key && gzCache.get(key);
     if (!z) {
       z = zlib.gzipSync(body, { level: 6 });
-      if (key) { gzCache.set(key, z); if (gzCache.size > 60) gzCache.delete(gzCache.keys().next().value); }
+      if (key && z.length <= 4 * 1024 * 1024) { gzCache.set(key, z); if (gzCache.size > 60) gzCache.delete(gzCache.keys().next().value); }
     }
     h['Content-Encoding'] = 'gzip'; h['Vary'] = 'Accept-Encoding'; body = z;
   }
@@ -167,6 +189,14 @@ async function handle(req, res) {
     return send(res, 200, data, IMG_TYPE[name.split('.')[1]], { 'Cache-Control': 'public, max-age=31536000, immutable' });
   }
 
+  // Modelos 3D propios de los platos (públicos, nombre al azar, no cambian nunca)
+  if (method === 'GET' && parts[0] === 'mu' && parts.length === 2) {
+    let name = ''; try { name = decodeURIComponent(parts[1]); } catch {}
+    if (!MODEL_NAME.test(name)) return send(res, 404, 'No encontrado');
+    let data; try { data = fs.readFileSync(path.join(MODELS, name)); } catch { return send(res, 404, 'No encontrado'); }
+    return send(res, 200, data, 'model/gltf-binary', { 'Cache-Control': 'public, max-age=31536000, immutable' }, 'mu:' + name);
+  }
+
   // API pública: el menú
   if (parts[0] === 'api' && parts[1] === 'menu' && parts[2] && method === 'GET') {
     const r = store.validSlug(parts[2]) && store.getRestaurant(parts[2]);
@@ -210,6 +240,33 @@ async function handle(req, res) {
       fs.writeFileSync(path.join(UPLOADS, name), buf);
       return json(res, 200, { ok: 1, url: '/uploads/' + name });
     }
+    if (action === 'upload-model' && method === 'POST') {
+      if (Number(req.headers['content-length']) > MAX_MODEL) return json(res, 413, { error: 'El modelo pesa más de 20 MB. Reduce las texturas o la cantidad de polígonos y vuelve a exportarlo.' }, { Connection: 'close' });
+      if (!uploadAllowed(clientIp(req))) return json(res, 429, { error: 'Demasiadas subidas en poco tiempo. Intenta más tarde.' });
+      let buf;
+      try { buf = await readRaw(req, MAX_MODEL); }
+      catch (e) { return json(res, 413, { error: 'El modelo pesa más de 20 MB. Reduce las texturas o la cantidad de polígonos y vuelve a exportarlo.' }, { Connection: 'close' }); }
+      let info;
+      try { info = glb.inspect(buf); } catch (e) { if (e instanceof glb.GlbError) return json(res, e.status, { error: e.message }); throw e; }
+      const url = saveModel(buf);
+      return json(res, 200, { ok: 1, url, dims: info.dims, bytes: buf.length });
+    }
+    if (action === 'model-rescale' && method === 'POST') {
+      if (Number(req.headers['content-length']) > 4096) return json(res, 413, { error: 'Solicitud demasiado grande.' }, { Connection: 'close' });
+      let body;
+      try { body = await readBody(req, 4096); } catch (e) { return json(res, 400, { error: 'Solicitud no válida.' }); }
+      const m = MODEL_URL.exec(typeof body.url === 'string' ? body.url : '');
+      if (!m) return json(res, 400, { error: 'El modelo indicado no es válido.' });
+      const factor = body.factor;
+      if (typeof factor !== 'number' || !Number.isFinite(factor) || factor < 0.01 || factor > 100) return json(res, 400, { error: 'El factor de tamaño debe estar entre 0,01 y 100.' });
+      let src; try { src = fs.readFileSync(path.join(MODELS, m[1])); } catch { return json(res, 404, { error: 'No se encontró ese modelo en el servidor.' }); }
+      if (!uploadAllowed(clientIp(req))) return json(res, 429, { error: 'Demasiadas subidas en poco tiempo. Intenta más tarde.' });
+      let out, info;
+      try { out = glb.rescale(src, factor); if (out.length > MAX_MODEL) return json(res, 413, { error: 'El modelo ajustado pesa más de 20 MB.' }); info = glb.inspect(out); }
+      catch (e) { if (e instanceof glb.GlbError) return json(res, e.status, { error: e.message }); throw e; }
+      if (info.dims.some(v => v > 100)) return json(res, 400, { error: 'Con ese factor el modelo mediría más de 100 metros.' });
+      return json(res, 200, { ok: 1, url: saveModel(out), dims: info.dims, bytes: out.length });
+    }
     if (action === 'backup' && method === 'GET') {
       const menu = JSON.parse(r.menu), images = {};
       for (const it of menu.items) {
@@ -217,14 +274,25 @@ async function handle(req, res) {
         if (!it.img || images[n] || !IMG_NAME.test(n)) continue;
         try { images[n] = fs.readFileSync(path.join(UPLOADS, n)).toString('base64'); } catch {}
       }
+      // modelos 3D: se incluyen solo si todos juntos pesan 40 MB o menos
+      const mfiles = new Map(); let mtotal = 0;
+      for (const it of menu.items) {
+        const mm = MODEL_URL.exec(String(it.glb || ''));
+        if (!mm || mfiles.has(mm[1])) continue;
+        try { const sz = fs.statSync(path.join(MODELS, mm[1])).size; mfiles.set(mm[1], sz); mtotal += sz; } catch {}
+      }
+      const out = { version: 1 };
+      if (mtotal > MODELS_BACKUP_MAX) out.modelsOmitted = true; // va al principio: el panel lo lee sin procesar todo el archivo
+      Object.assign(out, { savedAt: new Date().toISOString(), menu, images });
+      if (mtotal <= MODELS_BACKUP_MAX && mfiles.size) { out.models = {}; for (const n of mfiles.keys()) out.models[n] = fs.readFileSync(path.join(MODELS, n)).toString('base64'); }
       const day = new Date().toISOString().slice(0, 10);
-      return json(res, 200, { version: 1, savedAt: new Date().toISOString(), menu, images },
+      return json(res, 200, out,
         { 'Content-Disposition': `attachment; filename="krallik-respaldo-${day}.json"` });
     }
     if (action === 'restore' && method === 'POST') {
       let body;
       try { body = await readBody(req, MAX_RESTORE); }
-      catch (e) { return json(res, e.message === 'too_big' ? 413 : 400, { error: e.message === 'too_big' ? 'El respaldo es demasiado grande (máximo 80 MB).' : 'El archivo no es un respaldo válido.' }); }
+      catch (e) { return json(res, e.message === 'too_big' ? 413 : 400, { error: e.message === 'too_big' ? 'El respaldo es demasiado grande (máximo 128 MB).' : 'El archivo no es un respaldo válido.' }); }
       if (!body || body.version !== 1 || !body.menu || typeof body.menu !== 'object' || !Array.isArray(body.menu.cats) || !body.menu.cats.length || !Array.isArray(body.menu.items))
         return json(res, 400, { error: 'El archivo no es un respaldo de Krallik válido.' });
       const imgs = body.images && typeof body.images === 'object' && !Array.isArray(body.images) ? body.images : {};
@@ -238,6 +306,22 @@ async function handle(req, res) {
         if (!ext || ext !== name.split('.')[1]) return json(res, 400, { error: 'El respaldo trae un archivo que no es una imagen válida.' });
         decoded.set(name, buf);
       }
+      const mods = body.models && typeof body.models === 'object' && !Array.isArray(body.models) ? body.models : {};
+      const decodedM = new Map();
+      for (const [name, b64] of Object.entries(mods)) {
+        if (!MODEL_NAME.test(name)) return json(res, 400, { error: 'El respaldo trae un modelo 3D con nombre no permitido.' });
+        if (typeof b64 !== 'string' || b64.length > Math.ceil(MAX_MODEL / 3) * 4 + 4) return json(res, 400, { error: 'Un modelo 3D del respaldo pesa más de 20 MB.' });
+        const buf = Buffer.from(b64, 'base64');
+        if (buf.length > MAX_MODEL) return json(res, 400, { error: 'Un modelo 3D del respaldo pesa más de 20 MB.' });
+        try { glb.inspect(buf); } catch (e) { if (e instanceof glb.GlbError) return json(res, 400, { error: 'El respaldo trae un modelo 3D no válido (' + name + '): ' + e.message }); throw e; }
+        decodedM.set(name, buf);
+      }
+      // modelos que el menú nombra pero ni el respaldo ni el servidor tienen: se quitan
+      for (const it of body.menu.items) {
+        if (!it || !it.glb) continue;
+        const mm = MODEL_URL.exec(String(it.glb));
+        if (!mm || !(decodedM.has(mm[1]) || fs.existsSync(path.join(MODELS, mm[1])))) { it.glb = ''; delete it.md; }
+      }
       // fotos que el menú nombra pero ni el respaldo ni el servidor tienen: se quitan en vez de dejar enlaces rotos
       for (const it of body.menu.items) {
         const n = String((it && it.img) || '').slice('/uploads/'.length);
@@ -247,6 +331,8 @@ async function handle(req, res) {
       try {
         fs.mkdirSync(UPLOADS, { recursive: true });
         for (const [name, buf] of decoded) fs.writeFileSync(path.join(UPLOADS, name), buf);
+        if (decodedM.size) fs.mkdirSync(MODELS, { recursive: true });
+        for (const [name, buf] of decodedM) fs.writeFileSync(path.join(MODELS, name), buf);
         saved = store.saveMenu(slug, body.menu);
       } catch (e) { return json(res, 400, { error: 'No se pudo restaurar: el menú del respaldo no es válido.' }); }
       return json(res, 200, { ok: 1, items: saved.items.length });

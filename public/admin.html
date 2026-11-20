@@ -168,6 +168,19 @@ h1.h1{font-size:26px;font-weight:700;line-height:1.15}
 .pbox.over{border-color:var(--ember);background:var(--ember-soft)}
 .pbox img{width:100%;height:100%;object-fit:cover;display:block}
 .pbox b{color:var(--ink)}
+.mcard{padding:14px;gap:12px}
+.mbtns{display:flex;gap:10px;flex-wrap:wrap}
+.mbtns .btn{flex:1 1 140px;min-width:0}
+.mprog{height:10px;border-radius:99px;background:var(--fill);overflow:hidden}
+.mprog i{display:block;height:100%;width:0;background:var(--ember);transition:width .15s}
+.mmeta{font-size:13px;color:var(--mute);overflow-wrap:anywhere}
+.mmeta b{color:var(--ink)}
+.mwarn{font-size:13px;font-weight:600;color:var(--saffron);background:var(--saffron-soft);border-radius:var(--r-s);padding:8px 12px;overflow-wrap:anywhere}
+.mprev{height:200px;border-radius:var(--r-s);background:#eef0f1;overflow:hidden;position:relative;display:grid;place-items:center;color:var(--mute);font-size:13px;text-align:center;padding:8px}
+.mprev model-viewer{position:absolute;inset:0;width:100%;height:100%;display:block;--poster-color:transparent}
+.mfit{display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap}
+.mfit .field{flex:1 1 150px}
+.mfit .btn{flex:none}
 .g2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:12px}
 .srow{display:flex;align-items:center;gap:12px;padding:6px 8px 6px 16px;min-height:56px}
 .srow select{width:auto;min-width:130px;min-height:44px}
@@ -368,7 +381,7 @@ const DAYL = ['D', 'L', 'M', 'X', 'J', 'V', 'S'];
 const DAYORD = [1, 2, 3, 4, 5, 6, 0];
 const norm = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 const clone = o => JSON.parse(JSON.stringify(o));
-const strip = o => JSON.parse(JSON.stringify(o, (k, v) => k === '_k' ? undefined : v));
+const strip = o => JSON.parse(JSON.stringify(o, (k, v) => (k === '_k' || k === '_gm') ? undefined : v));
 
 /* ---------- estado ---------- */
 const S = {
@@ -505,6 +518,117 @@ function photoField(get, set, hintTxt) {
   draw();
   return h('div', { class: 'field pfield' }, h('label', {}, 'Foto del plato'), box, h('div', { class: 'row', style: 'gap:10px' }, up, rm), st, inp);
 }
+/* ---------- modelo 3D propio (.glb) ---------- */
+const GLB_INFO = {}; // url -> { name, bytes }: lo que se sabe del archivo en esta sesión
+let mvLoading = null;
+function loadModelViewer() {
+  if (window.customElements && customElements.get('model-viewer')) return Promise.resolve();
+  return mvLoading || (mvLoading = new Promise((ok, ko) => {
+    const sc = document.createElement('script'); sc.type = 'module'; sc.src = '/vendor/model-viewer.min.js';
+    sc.onload = ok; sc.onerror = () => { mvLoading = null; ko(new Error('model-viewer')); };
+    document.head.append(sc);
+  }));
+}
+const cmTxt = m => (Math.round(m * 1000) / 10).toLocaleString('es-CL', { maximumFractionDigits: 1 });
+const dimsTxt = md => md.map(cmTxt).join(' × ') + ' cm';
+const bytesTxt = b => b >= 1048576 ? (b / 1048576).toLocaleString('es-CL', { maximumFractionDigits: 1 }) + ' MB' : Math.max(1, Math.round(b / 1024)) + ' KB';
+function uploadModel(file, onProgress) {
+  return new Promise((resolve, reject) => {
+    const x = new XMLHttpRequest();
+    x.open('POST', '/api/' + SLUG + '/upload-model');
+    x.setRequestHeader('X-Requested-With', 'fetch'); x.setRequestHeader('Content-Type', 'model/gltf-binary');
+    x.upload.onprogress = e => { if (e.lengthComputable) onProgress(e.loaded / e.total); };
+    x.onerror = () => reject(Object.assign(new Error('Sin conexión con el servidor.'), { status: 0 }));
+    x.onload = () => {
+      let j = {}; try { j = JSON.parse(x.responseText); } catch (e) {}
+      if (x.status >= 200 && x.status < 300 && j.url) return resolve(j);
+      reject(Object.assign(new Error(j.error === 'login' ? 'Tu sesión terminó.' : (j.error || ('Error ' + x.status))), { status: x.status }));
+    };
+    x.send(file);
+  });
+}
+// Tarjeta "Mi modelo 3D": subir .glb, ver tamaño real, ajustarlo y previsualizarlo. Trabaja sobre it.glb y it.md (metros).
+function modelField(it, touch) {
+  const inp = h('input', { type: 'file', accept: '.glb,model/gltf-binary', class: 'model-input', hidden: true, 'aria-label': 'Archivo del modelo 3D' });
+  const up = h('button', { type: 'button', class: 'btn dark model-up' }, 'Subir modelo (.glb)');
+  const rm = h('button', { type: 'button', class: 'btn ghost model-remove' }, 'Quitar modelo');
+  const bar = h('i'), prog = h('div', { class: 'mprog', role: 'progressbar', 'aria-valuemin': '0', 'aria-valuemax': '100', 'aria-label': 'Progreso de la subida', hidden: true }, bar);
+  const st = h('div', { class: 'help model-st', role: 'status' });
+  const meta = h('div', { class: 'mmeta model-meta' }), warn = h('div', { class: 'mwarn model-warn', role: 'status', hidden: true });
+  const wIn = h('input', { id: 'edModelW', inputmode: 'decimal', autocomplete: 'off', placeholder: 'Ej.: 28' });
+  const fit = h('button', { type: 'button', class: 'btn ghost model-fit' }, 'Ajustar tamaño');
+  const fitBox = h('div', { class: 'mfit' }, h('div', { class: 'field' }, h('label', { for: 'edModelW' }, 'Ancho real del plato (cm)'), wIn), fit);
+  const prev = h('div', { class: 'mprev model-prev', 'data-testid': 'model-prev' });
+  let pv = null, pvSrc = '', busy = false;
+  const el = h('div', { class: 'card cardp mcard model-card', 'data-testid': 'model-card' },
+    h('p', { class: 'help', style: 'line-height:1.45' }, 'Sube el modelo 3D del plato en formato .glb (hasta 20 MB, sin compresión Draco ni Meshopt). El cliente lo verá con "Ver en tu mesa".'),
+    h('div', { class: 'mbtns' }, up, rm), prog, st, meta, warn, fitBox, prev, inp);
+  const setBusy = b => { busy = b; up.disabled = rm.disabled = fit.disabled = b; };
+  function showPreview() {
+    if (!it.glb) { prev.replaceChildren(); pv = null; pvSrc = ''; return; }
+    if (pv && pvSrc === it.glb) return;
+    pvSrc = it.glb; const want = it.glb;
+    prev.replaceChildren('Cargando vista previa…'); pv = null;
+    loadModelViewer().then(() => {
+      if (it.glb !== want) return;
+      const m = document.createElement('model-viewer');
+      m.setAttribute('camera-controls', ''); m.setAttribute('auto-rotate', ''); m.setAttribute('alt', 'Vista previa del modelo 3D');
+      m.setAttribute('shadow-intensity', '1'); m.setAttribute('interaction-prompt', 'none'); m.setAttribute('src', want);
+      m.addEventListener('load', () => { const t = prev.firstChild; if (t && t.nodeType === 3) prev.removeChild(t); });
+      m.addEventListener('error', () => { if (pv === m) { prev.replaceChildren('No se pudo mostrar la vista previa (el modelo se guardó igual).'); pv = null; } });
+      prev.replaceChildren('Cargando vista previa…', m); pv = m;
+    }).catch(() => { prev.replaceChildren('No se pudo cargar la vista previa.'); });
+  }
+  function draw() {
+    const on = !!(it.glb || it._gm);
+    el.hidden = !on; if (!on) return;
+    const has = !!it.glb, md = has && Array.isArray(it.md) && it.md.length === 3 ? it.md : null, info = has ? GLB_INFO[it.glb] : null;
+    rm.hidden = !has; fitBox.hidden = !md; prev.hidden = !has;
+    const parts = [];
+    if (has) parts.push(h('b', {}, info ? info.name : 'Modelo 3D cargado'), info ? ' · ' + bytesTxt(info.bytes) : '');
+    meta.replaceChildren(...parts); meta.hidden = !has;
+    if (md) {
+      meta.append(h('div', { class: 'model-dims' }, 'Tamaño detectado: ', h('b', {}, dimsTxt(md))));
+      if (document.activeElement !== wIn) wIn.value = cmTxt(md[0]).replace(/\./g, '');
+    }
+    const ws = [];
+    if (info && info.bytes > 10 * 1048576) ws.push('El modelo es pesado (' + bytesTxt(info.bytes) + '): puede tardar en cargar en el celular.');
+    if (md) { const mx = Math.max(...md) * 100; if (mx < 3) ws.push('El tamaño no parece real (el modelo mide menos de 3 cm). Usa "Ancho real del plato" para ajustarlo.'); else if (mx > 150) ws.push('El tamaño no parece real (el modelo mide más de 150 cm). Usa "Ancho real del plato" para ajustarlo.'); }
+    warn.replaceChildren(ws.join(' ')); warn.hidden = !ws.length;
+    showPreview();
+  }
+  up.addEventListener('click', () => inp.click());
+  inp.addEventListener('change', async () => {
+    const f = inp.files && inp.files[0]; inp.value = ''; if (!f || busy) return;
+    if (!/\.glb$/i.test(f.name)) { toast('Elige un archivo .glb (modelo 3D binario).'); return; }
+    if (f.size > 20 * 1048576) { toast('El modelo pesa más de 20 MB. Reduce las texturas y vuelve a exportarlo.'); return; }
+    setBusy(true); prog.hidden = false; bar.style.width = '0%'; st.textContent = 'Subiendo… 0 %';
+    try {
+      const j = await uploadModel(f, p => { const v = Math.round(p * 100); bar.style.width = v + '%'; prog.setAttribute('aria-valuenow', String(v)); st.textContent = v < 100 ? 'Subiendo… ' + v + ' %' : 'Revisando el modelo…'; });
+      GLB_INFO[j.url] = { name: f.name, bytes: j.bytes };
+      it.glb = j.url; it.md = j.dims; it.m = ''; it._gm = 1; touch(); st.textContent = '';
+    } catch (e) { st.textContent = ''; if (e.status === 401) showLogin(); else toast(e.message); }
+    prog.hidden = true; setBusy(false); draw();
+  });
+  rm.addEventListener('click', () => { if (busy) return; it.glb = ''; delete it.md; touch(); st.textContent = ''; draw(); });
+  fit.addEventListener('click', async () => {
+    if (busy || !it.glb || !Array.isArray(it.md)) return;
+    const want = parseFloat(String(wIn.value).replace(',', '.'));
+    if (!(want > 0)) { toast('Escribe el ancho real del plato en centímetros.'); return; }
+    const factor = (want / 100) / it.md[0];
+    if (!(factor >= 0.01 && factor <= 100)) { toast('Ese ancho está muy lejos del modelo (entre 0,01 y 100 veces).'); return; }
+    if (Math.abs(factor - 1) < 0.001) { toast('El modelo ya mide ese ancho.'); return; }
+    setBusy(true); st.textContent = 'Ajustando tamaño…';
+    try {
+      const j = await api('model-rescale', 'POST', { url: it.glb, factor });
+      GLB_INFO[j.url] = { name: (GLB_INFO[it.glb] || {}).name || 'Modelo 3D', bytes: j.bytes };
+      it.glb = j.url; it.md = j.dims; touch(); st.textContent = ''; wIn.value = '';
+    } catch (e) { st.textContent = ''; if (e.status === 401) showLogin(); else toast(e.message); }
+    setBusy(false); draw();
+  });
+  draw();
+  return { el, draw };
+}
 /* ---------- respaldo ---------- */
 const bkKey = () => 'krallik-backup:' + SLUG;
 function lastBackup() { try { const t = Number(localStorage.getItem(bkKey())); return t > 0 ? t : 0; } catch (e) { return 0; } }
@@ -522,11 +646,14 @@ function backupCard() {
       const r = await fetch('/api/' + SLUG + '/backup', { cache: 'no-store' });
       if (r.status === 401) { showLogin(); return; }
       if (!r.ok) throw new Error('Error ' + r.status);
-      const url = URL.createObjectURL(await r.blob());
+      const blob = await r.blob();
+      const omitted = /"modelsOmitted"\s*:\s*true/.test(await blob.slice(0, 200).text());
+      const url = URL.createObjectURL(blob);
       const a = h('a', { href: url, download: 'krallik-respaldo-' + new Date().toISOString().slice(0, 10) + '.json' });
       document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 10000);
       try { localStorage.setItem(bkKey(), String(Date.now())); } catch (e) {}
-      paint(); say('Respaldo descargado.', true);
+      paint(); say(omitted ? 'Respaldo descargado. Los modelos 3D no se incluyen porque pesan mucho; guarda tus archivos .glb originales.' : 'Respaldo descargado.', true);
+      if (omitted) toast('Los modelos 3D no se incluyen porque pesan mucho; guarda tus archivos .glb originales.');
     } catch (e) { say('No se pudo descargar el respaldo: ' + e.message); }
   } } }, 'Descargar respaldo');
   const rs = h('button', { type: 'button', id: 'bkRestore', class: 'btn ghost grow', on: { click: () => inp.click() } }, 'Restaurar');
@@ -546,7 +673,7 @@ function backupCard() {
       if (e.status === 401) showLogin(); else toast('No se pudo restaurar: ' + e.message);
     }
   });
-  return h('div', { class: 'card cardp', 'data-testid': 'backup' }, h('p', { class: 'help', style: 'line-height:1.45' }, 'Un archivo con tu menú y tus fotos. Guárdalo en un lugar seguro: sirve para recuperar todo si algo falla.'),
+  return h('div', { class: 'card cardp', 'data-testid': 'backup' }, h('p', { class: 'help', style: 'line-height:1.45' }, 'Un archivo con tu menú, tus fotos y tus modelos 3D (si no pesan demasiado). Guárdalo en un lugar seguro: sirve para recuperar todo si algo falla.'),
     h('div', { class: 'row', style: 'gap:10px' }, dl, rs), h('div', { class: 'row', style: 'gap:8px;color:var(--mute);font-size:13px;flex-wrap:wrap' }, badge, lastEl), msg, inp);
 }
 /* ---------- versiones anteriores ---------- */
@@ -649,12 +776,12 @@ function insertAfterCat(it, cid) {
   let last = -1; D.items.forEach((x, i) => { if (x.c === cid) last = i; });
   if (last < 0) D.items.push(it); else D.items.splice(last + 1, 0, it);
 }
-function addItem(cid, data) { const it = Object.assign({ c: cid, n: '', d: '', p: '', m: '', veg: 0, off: 0, img: '' }, data || {}, { c: cid, _k: nk() }); insertAfterCat(it, cid); return it; }
+function addItem(cid, data) { const it = Object.assign({ c: cid, n: '', d: '', p: '', m: '', veg: 0, off: 0, img: '', glb: '' }, data || {}, { c: cid, _k: nk() }); insertAfterCat(it, cid); return it; }
 function removeItem(it) { D.items = D.items.filter(x => x !== it); }
 function moveItemToCat(it, cid) { if (it.c === cid) return; D.items = D.items.filter(x => x !== it); it.c = cid; insertAfterCat(it, cid); }
 
 /* ---------- cambios ---------- */
-const iSig = i => [i.c, i.n, i.d, i.p, i.m || '', i.veg ? 1 : 0, i.off ? 1 : 0, i.img || ''].join('\u0001');
+const iSig = i => [i.c, i.n, i.d, i.p, i.m || '', i.veg ? 1 : 0, i.off ? 1 : 0, i.img || '', i.glb || '', Array.isArray(i.md) ? i.md.join(',') : ''].join('\u0001');
 const cSig = c => [c.id, c.name, c.sub || '', c.g || ''].join('\u0001');
 const gSig = g => [g.id, g.name, (g.days || []).join(','), g.from, g.to].join('\u0001');
 const pSig = p => p ? [p.text, p.liveText || '', (p.days || []).join(','), p.from, p.to].join('\u0001') : '';
@@ -697,7 +824,7 @@ function saveDraft() {
 }
 function clearDraft() { try { localStorage.removeItem(draftKey()); } catch (e) {} }
 function saveStash() { try { if (S.promoStash) localStorage.setItem(stashKey(), JSON.stringify(S.promoStash)); } catch (e) {} }
-const nwDirty = () => !!(S.nw && (S.nw.n.trim() || S.nw.d.trim() || S.nw.p.trim() || S.nw.img));
+const nwDirty = () => !!(S.nw && (S.nw.n.trim() || S.nw.d.trim() || S.nw.p.trim() || S.nw.img || S.nw.glb));
 addEventListener('beforeunload', e => { if (S.changes || nwDirty()) { e.preventDefault(); e.returnValue = ''; } });
 
 function updateSaveUI() {
@@ -1076,7 +1203,7 @@ function render(o) {
 }
 function newDraft() {
   const cs = catsOf(S.g), c = cs.find(x => x.id === S.c) || cs[0] || D.cats[0];
-  S.nw = { c: c ? c.id : '', n: '', d: '', p: '', m: '', veg: 0, off: 0, img: '' };
+  S.nw = { c: c ? c.id : '', n: '', d: '', p: '', m: '', veg: 0, off: 0, img: '', glb: '' };
 }
 
 /* ---------- piezas de pantalla ---------- */
@@ -1266,14 +1393,18 @@ function editorFields(it, o) {
   const cat = catSelect(it.c, cid => { if (o.isNew) it.c = cid; else moveItemToCat(it, cid); touch(); if (o.recat) o.recat(it); }, { id: 'edCat', 'aria-label': 'Subcategoría' });
   const off = sw(!it.off, v => { it.off = v ? 0 : 1; touch(); }, 'Disponible', { id: 'edOn' });
   const veg = sw(!!it.veg, v => { it.veg = v ? 1 : 0; touch(); }, 'Etiqueta Veggie', { id: 'edVeg' });
-  const m3 = selectOf([['', 'Sin modelo'], ['shawarma', 'Shawarma'], ['tabla', 'Tabla']], it.m || '', v => { it.m = v; touch(); }, { id: 'edModel', 'aria-label': 'Modelo para AR' });
+  const mf = modelField(it, touch);
+  const m3 = selectOf([['', 'Sin modelo'], ['shawarma', 'Shawarma (ejemplo)'], ['tabla', 'Tabla (ejemplo)'], ['glb', 'Mi modelo 3D (.glb)']], it.glb || it._gm ? 'glb' : (it.m || ''), v => {
+    if (v === 'glb') { it._gm = 1; it.m = ''; } else { delete it._gm; it.m = v; it.glb = ''; delete it.md; }
+    mf.draw(); touch();
+  }, { id: 'edModel', 'aria-label': 'Modelo para AR' });
   const sr = (t, hp, ctl) => h('div', { class: 'srow' }, h('div', { class: 'grow' }, h('b', {}, t), hp ? h('div', { class: 'help' }, hp) : null), ctl);
   w.append(photo,
     h('div', { class: 'field' }, h('label', { for: 'edName' }, 'Nombre'), nm),
     h('div', { class: 'field' }, h('label', { for: 'edDesc' }, 'Descripción'), ds,
       h('div', { class: 'help' }, 'Escribe un ingrediente por línea. Una línea que termina en punto aparece como nota (ej.: Incluye papas fritas.).'), dpv),
     h('div', { class: 'g2' }, h('div', { class: 'field' }, h('label', { for: 'edPrice' }, 'Precio'), pr), h('div', { class: 'field' }, h('label', { for: 'edCat' }, 'Subcategoría'), cat)),
-    h('div', { class: 'card' }, sr('Disponible', 'Si lo apagas, el cliente no lo ve', off), h('div', { class: 'sep' }), sr('Etiqueta Veggie', '', veg), h('div', { class: 'sep' }), sr('Modelo para AR', 'Botón "Ver en tu mesa"', m3)));
+    h('div', { class: 'card' }, sr('Disponible', 'Si lo apagas, el cliente no lo ve', off), h('div', { class: 'sep' }), sr('Etiqueta Veggie', '', veg), h('div', { class: 'sep' }), sr('Modelo para AR', 'Botón "Ver en tu mesa"', m3)), mf.el);
   return w;
 }
 async function removeCurrent(it, after) {
@@ -1288,7 +1419,7 @@ async function commitNew(err) {
   const nw = S.nw;
   if (!nw.n.trim()) { err.textContent = 'El nombre es obligatorio.'; const e = $('#edName'); if (e) e.focus(); return false; }
   if (!catById(nw.c)) { err.textContent = 'Elige una subcategoría.'; return false; }
-  const it = addItem(nw.c, { n: nw.n.trim(), d: nw.d.trim(), p: nw.p.trim(), m: nw.m, veg: nw.veg, off: nw.off, img: nw.img || '' });
+  const it = addItem(nw.c, { n: nw.n.trim(), d: nw.d.trim(), p: nw.p.trim(), m: nw.m, veg: nw.veg, off: nw.off, img: nw.img || '', glb: nw.glb || '', md: nw.glb && nw.md ? nw.md : undefined });
   const c = catById(it.c); S.nw = null; S.selK = it._k; S.hl = it._k; S.q = ''; S.g = secOfCat(c).id; S.c = MODE() === 'm' ? c.id : (S.c && S.c !== c.id ? '' : S.c);
   markChanged(); go(platosHash(S.g, S.c));
   await save();

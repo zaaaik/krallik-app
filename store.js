@@ -73,6 +73,9 @@ function titleCase(s) {
   });
 }
 const IMG_RE = /^\/uploads\/[a-f0-9]{16,64}\.(webp|jpg|png)$/;
+const GLB_RE = /^\/mu\/[a-f0-9]{16,64}\.glb$/;
+// medidas reales del modelo en metros [ancho, alto, fondo]
+const dimsOf = v => Array.isArray(v) && v.length === 3 && v.every(n => typeof n === 'number' && Number.isFinite(n) && n > 0 && n <= 100) ? v.map(n => Math.round(n * 1e5) / 1e5) : null;
 const hooks = { afterSave: null }; // el servidor lo usa para limpiar fotos huérfanas
 const hourOf = (v, def) => { const n = Number(v); return Number.isFinite(n) ? Math.min(24, Math.max(0, Math.round(n))) : def; };
 const daysOf = v => [...new Set((Array.isArray(v) ? v : []).map(Number).filter(n => Number.isInteger(n) && n >= 0 && n <= 6))];
@@ -100,6 +103,8 @@ function clean(d) {
       m: ['shawarma', 'tabla'].includes(i.m) ? i.m : '',
       veg: i.veg ? 1 : 0, off: i.off ? 1 : 0,
       img: IMG_RE.test(i.img) ? i.img : '',
+      glb: GLB_RE.test(i.glb) ? i.glb : '',
+      ...(dimsOf(i.md) ? { md: dimsOf(i.md) } : {}),
     });
   }
   let promo = null;
@@ -191,6 +196,6 @@ function setPassword(slug, pw) {
 module.exports = {
   verifyPasswordAsync,
   titleCase,
-  db, DATA_DIR, IMG_RE, hooks, hashPassword, verifyPassword, randomPassword, sessionSecret, clean, validSlug,
+  db, DATA_DIR, IMG_RE, GLB_RE, hooks, hashPassword, verifyPassword, randomPassword, sessionSecret, clean, validSlug,
   getRestaurant, listRestaurants, createRestaurant, saveMenu, setPassword, ensureGroups, listVersions, restoreVersion,
 };

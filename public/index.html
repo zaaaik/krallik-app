@@ -209,7 +209,7 @@ function render(){
       if(cat.sub) box.append(el('div',{className:'sub',textContent:cat.sub}));
       list.forEach(({it,i})=>{
         const name = el('span',{className:'n',textContent:it.n});
-        if(it.m) name.append(el('span',{className:'tag mono',textContent:'3D'}));
+        if(modelUrl(it)) name.append(el('span',{className:'tag mono',textContent:'3D'}));
         if(it.veg) name.append(el('span',{className:'veg',textContent:'Veggie'}));
         const row = el('button',{className:'row'},
           el('div',{className:'l'}, name, el('span',{className:'dots'}), el('span',{className:'p mono',textContent:fmt(it.p)}), chev()),
@@ -369,16 +369,18 @@ function renderDesc(text){
   });
 }
 let openIt = null;
+/* URL del modelo 3D: el propio del plato (.glb subido) manda sobre los de ejemplo */
+const modelUrl = it => it.glb || (it.m ? '/models/' + it.m + '.glb' : '');
 function openDetail(i, fromPop){
   const it = ITEMS[i]; if(!it) return;
-  openIt = it; curM = it.m || '';
+  openIt = it; curM = modelUrl(it);
   $('#dn').textContent = it.n; $('#dp').textContent = fmt(it.p); renderDesc(it.d);
   const cat = CATS.find(c=>c.id===it.c), grp = cat && GROUPS.find(g=>g.id===cat.g);
   $('#dcrumb').textContent = [grp && grp.name, cat && cat.name].filter((x,i,a)=>x && a.indexOf(x)===i).join(' › ');
   const tg = $('#dtags'); tg.replaceChildren();
   if(it.veg) tg.append(el('span',{className:'v',textContent:'Veggie'}));
-  if(it.m) tg.append(el('span',{textContent:'Realidad aumentada'}));
-  const has3d = !!it.m, hasImg = !!it.img;
+  if(curM) tg.append(el('span',{textContent:'Realidad aumentada'}));
+  const has3d = !!curM, hasImg = !!it.img;
   /* el plato se ve solo con su foto; la realidad aumentada (si tiene modelo) se activa con el botón de abajo */
   dimg.onerror = ()=>{ if(openIt === it){ dimg.hidden = true; dph.hidden = false; $('#stage').hidden = true; } }; /* foto rota: se oculta el recuadro */
   if(hasImg){ dimg.loading = 'eager'; dimg.alt = it.n; dimg.src = it.img; dimg.hidden = false; dph.hidden = true; }
@@ -443,17 +445,17 @@ async function arGyro(){
     t = setTimeout(() => fin('none'), 1500);
   });
 }
-function arModel(m){
+function arModel(url){
   return new Promise((ok, ko) => {
-    if(mv.dataset.m === m && mvReady) return ok();
-    mvReady = false; mv.dataset.m = m;
+    if(mv.dataset.m === url && mvReady) return ok();
+    mvReady = false; mv.dataset.m = url;
     let t = 0;
     const clean = () => { clearTimeout(t); mv.removeEventListener('load', onL); mv.removeEventListener('error', onE); };
     const onL = () => { mvReady = true; clean(); ok(); };
     const onE = () => { clean(); ko(new Error('modelo')); };
     t = setTimeout(() => { clean(); ko(new Error('tiempo')); }, 15000);
     mv.addEventListener('load', onL); mv.addEventListener('error', onE);
-    mv.src = '/models/' + m + '.glb';
+    mv.src = url;
   });
 }
 function arReset(){
