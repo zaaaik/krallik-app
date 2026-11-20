@@ -556,7 +556,7 @@ function uploadModel(file, onProgress) {
 // Tarjeta "Mi modelo 3D": subir .glb, ver tamaño real, ajustarlo y previsualizarlo. Trabaja sobre it.glb y it.md (metros).
 function modelField(it, touch) {
   const inp = h('input', { type: 'file', accept: '.glb,model/gltf-binary', class: 'model-input', hidden: true, 'aria-label': 'Archivo del modelo 3D' });
-  const up = h('button', { type: 'button', class: 'btn dark model-up' }, 'Subir modelo (.glb)');
+  const up = h('button', { type: 'button', class: 'btn dark model-up' }, 'Subir Modelo (.glb)');
   const rm = h('button', { type: 'button', class: 'btn ghost model-remove' }, 'Quitar modelo');
   const bar = h('i'), prog = h('div', { class: 'mprog', role: 'progressbar', 'aria-valuemin': '0', 'aria-valuemax': '100', 'aria-label': 'Progreso de la subida', hidden: true }, bar);
   const st = h('div', { class: 'help model-st', role: 'status' });
@@ -589,13 +589,12 @@ function modelField(it, touch) {
     }).catch(() => { prev.replaceChildren('No se pudo cargar la vista previa.'); });
   }
   function draw() {
-    const on = !!(it.glb || it._gm);
-    el.hidden = !on; if (!on) return;
-    const has = !!it.glb, md = has && Array.isArray(it.md) && it.md.length === 3 ? it.md : null, info = has ? GLB_INFO[it.glb] : null;
-    rm.hidden = !has; fitBox.hidden = !md; prev.hidden = !has;
+    const has = !!it.glb, ex = !has && !!it.m, md = has && Array.isArray(it.md) && it.md.length === 3 ? it.md : null, info = has ? GLB_INFO[it.glb] : null;
+    rm.hidden = !(has || ex); fitBox.hidden = !md; prev.hidden = !has;
     const parts = [];
     if (has) parts.push(h('b', {}, info ? info.name : 'Modelo 3D cargado'), info ? ' · ' + bytesTxt(info.bytes) : '');
-    meta.replaceChildren(...parts); meta.hidden = !has;
+    if (ex) parts.push(h('b', {}, 'Modelo de ejemplo'), ' · ' + (it.m === 'tabla' ? 'tabla' : 'shawarma'));
+    meta.replaceChildren(...parts); meta.hidden = !(has || ex);
     if (md) {
       meta.append(h('div', { class: 'model-dims' }, 'Tamaño detectado: ', h('b', {}, dimsTxt(md))));
       if (document.activeElement !== wIn || !wIn.value) wIn.value = cmTxt(md[0]).replace(/\./g, '');
@@ -619,7 +618,7 @@ function modelField(it, touch) {
     } catch (e) { st.textContent = ''; if (e.status === 401) showLogin(); else toast(e.message); }
     prog.hidden = true; setBusy(false); draw();
   });
-  rm.addEventListener('click', () => { if (busy) return; it.glb = ''; delete it.md; touch(); st.textContent = ''; draw(); });
+  rm.addEventListener('click', () => { if (busy) return; it.glb = ''; it.m = ''; delete it.md; touch(); st.textContent = ''; draw(); });
   /* lee "16,4", "16.4", "16,4 cm"…; devuelve NaN si no hay un número */
   const readCm = t => { const r = String(t || '').replace(/[^\d.,]/g, ''); if (!r) return NaN; return parseFloat(r.indexOf(',') >= 0 ? r.replace(/\./g, '').replace(',', '.') : r); };
   fit.addEventListener('click', async () => {
@@ -1414,17 +1413,14 @@ function editorFields(it, o) {
   const off = sw(!it.off, v => { it.off = v ? 0 : 1; touch(); }, 'Disponible', { id: 'edOn' });
   const veg = sw(!!it.veg, v => { it.veg = v ? 1 : 0; touch(); }, 'Etiqueta Veggie', { id: 'edVeg' });
   const mf = modelField(it, touch);
-  const m3 = selectOf([['', 'Sin modelo'], ['shawarma', 'Shawarma (ejemplo)'], ['tabla', 'Tabla (ejemplo)'], ['glb', 'Mi modelo 3D (.glb)']], it.glb || it._gm ? 'glb' : (it.m || ''), v => {
-    if (v === 'glb') { it._gm = 1; it.m = ''; } else { delete it._gm; it.m = v; it.glb = ''; delete it.md; }
-    mf.draw(); touch();
-  }, { id: 'edModel', 'aria-label': 'Modelo para AR' });
   const sr = (t, hp, ctl, cls) => h('div', { class: 'srow' + (cls ? ' ' + cls : '') }, h('div', { class: 'grow' }, h('b', {}, t), hp ? h('div', { class: 'help' }, hp) : null), ctl);
   w.append(photo,
     h('div', { class: 'field' }, h('label', { for: 'edName' }, 'Nombre'), nm),
     h('div', { class: 'field' }, h('label', { for: 'edDesc' }, 'Descripción'), ds, h('div', { class: 'help' }, 'Un ingrediente por línea.')),
     h('div', { class: 'field' }, h('label', { for: 'edNote' }, 'Notas'), ntx, h('div', { class: 'help' }, 'Una nota por línea.'), dpv),
     h('div', { class: 'g2' }, h('div', { class: 'field' }, h('label', { for: 'edPrice' }, 'Precio'), pr), h('div', { class: 'field' }, h('label', { for: 'edCat' }, 'Subcategoría'), cat)),
-    h('div', { class: 'card' }, sr('Disponible', 'Si lo apagas, el cliente no lo ve', off), h('div', { class: 'sep' }), sr('Etiqueta Veggie', '', veg), h('div', { class: 'sep' }), sr('Modelo para AR', 'Botón "Ver en tu mesa"', m3, 'stack')), mf.el);
+    h('div', { class: 'card' }, sr('Disponible', 'Si lo apagas, el cliente no lo ve', off), h('div', { class: 'sep' }), sr('Etiqueta Veggie', '', veg)),
+    h('div', { class: 'field' }, h('label', {}, 'Modelo para AR'), mf.el));
   return w;
 }
 async function removeCurrent(it, after) {
