@@ -83,6 +83,18 @@ section.frame::before,.cat.on::before{content:attr(data-label);position:absolute
 .dname .p{font-weight:600;font-size:24px;white-space:nowrap}
 .rule{height:1px;background:var(--line);margin:12px 0}
 .ddesc{font-size:15px;line-height:1.5;color:#33332f}
+.dcrumb{font-size:12px;font-weight:600;letter-spacing:.04em;color:var(--soft);margin-top:14px}
+.dtags{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.dtags:empty{display:none}
+.dtags span{font-size:12px;font-weight:600;border-radius:99px;padding:5px 10px;background:var(--panel)}
+.dtags .v{background:#dff3d6}
+.dsec{font-size:11px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--soft);margin:18px 0 8px}
+.dlist{list-style:none;margin:0;padding:6px 16px;background:var(--panel);border-radius:14px}
+.dlist li{display:flex;gap:12px;align-items:baseline;padding:11px 0;font-size:16px;font-weight:500;border-bottom:1px solid var(--line)}
+.dlist li:last-child{border-bottom:0}
+.dlist li::before{content:"";flex:none;width:7px;height:7px;border-radius:50%;background:var(--accent);transform:translateY(-2px)}
+.dnote{display:flex;gap:10px;align-items:flex-start;margin-top:10px;padding:12px 14px;border:1px solid var(--line);border-radius:14px;font-size:14px;line-height:1.45;color:#33332f}
+.dnote svg{flex:none;margin-top:2px;color:var(--accent)}
 .bar{position:fixed;left:0;right:0;bottom:0;z-index:70;background:#fff;border-top:1px solid var(--line);padding:12px 20px calc(16px + env(safe-area-inset-bottom))}
 .bar .in{max-width:560px;margin:0 auto;display:grid;gap:8px}
 .cta{width:100%;min-height:58px;border:0;border-radius:14px;background:var(--ink);color:#fff;font-weight:800;font-size:17px;display:flex;align-items:center;justify-content:center;gap:12px}
@@ -116,9 +128,10 @@ section.frame::before,.cat.on::before{content:attr(data-label);position:absolute
       <img id="dimg" alt="" hidden decoding="async">
       <div class="ph" id="dph" aria-hidden="true"><svg width="84" height="84" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5.5"/></svg></div>
     </div>
+    <div class="dcrumb" id="dcrumb"></div>
     <div class="dname"><h2><span id="dn"></span></h2><div class="p mono" id="dp"></div></div>
-    <div class="rule"></div>
-    <p class="ddesc" id="dd"></p>
+    <div class="dtags" id="dtags"></div>
+    <div class="ddesc" id="dd"></div>
   </div>
   <div class="bar" id="arbar">
     <div class="in">
@@ -322,11 +335,43 @@ function loadScript(src, module){
     document.head.append(el);
   }));
 }
+/* descripción como lista: cada ingrediente en su línea; las frases siguientes ("Incluye…") como notas */
+const cap1 = t => t.charAt(0).toUpperCase() + t.slice(1);
+function parseDesc(text){
+  const t = String(text||'').trim(); if(!t) return {items:[],notes:[]};
+  if(/\n/.test(t)){ // el dueño escribió una línea por ingrediente
+    const lines = t.split(/\n+/).map(x=>x.replace(/^[-•*\s]+/,'').trim()).filter(Boolean);
+    return {items:lines.map(cap1),notes:[]};
+  }
+  const sent = t.split(/(?<=\.)\s+/).map(x=>x.trim()).filter(Boolean);
+  const first = sent[0].replace(/\.$/,'');
+  const parts = first.split(/\s*,\s*|\s+y\s+/).map(x=>x.trim()).filter(Boolean);
+  if(parts.length < 2) return {items:[],notes:sent};
+  return {items:parts.map(cap1),notes:sent.slice(1)};
+}
+function renderDesc(text){
+  const box = $('#dd'); box.replaceChildren();
+  const {items,notes} = parseDesc(text);
+  if(items.length){
+    box.append(el('div',{className:'dsec',textContent:'Ingredientes'}));
+    const ul = el('ul',{className:'dlist'}); items.forEach(i=>ul.append(el('li',{textContent:i}))); box.append(ul);
+  }
+  notes.forEach(n=>{
+    const d = el('div',{className:'dnote'});
+    d.insertAdjacentHTML('afterbegin','<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>');
+    d.append(el('span',{textContent:n})); box.append(d);
+  });
+}
 let openIt = null;
 function openDetail(i, fromPop){
   const it = ITEMS[i]; if(!it) return;
   openIt = it; curM = it.m || '';
-  $('#dn').textContent = it.n; $('#dp').textContent = fmt(it.p); $('#dd').textContent = it.d || '';
+  $('#dn').textContent = it.n; $('#dp').textContent = fmt(it.p); renderDesc(it.d);
+  const cat = CATS.find(c=>c.id===it.c), grp = cat && GROUPS.find(g=>g.id===cat.g);
+  $('#dcrumb').textContent = [grp && grp.name, cat && cat.name].filter((x,i,a)=>x && a.indexOf(x)===i).join(' › ');
+  const tg = $('#dtags'); tg.replaceChildren();
+  if(it.veg) tg.append(el('span',{className:'v',textContent:'Veggie'}));
+  if(it.m) tg.append(el('span',{textContent:'Realidad aumentada'}));
   const has3d = !!it.m, hasImg = !!it.img;
   /* el plato se ve solo con su foto; la realidad aumentada (si tiene modelo) se activa con el botón de abajo */
   dimg.onerror = ()=>{ if(openIt === it){ dimg.hidden = true; dph.hidden = false; $('#stage').hidden = true; } }; /* foto rota: se oculta el recuadro */
