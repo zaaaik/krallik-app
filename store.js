@@ -98,8 +98,9 @@ function clean(d) {
   const items = [];
   for (const i of Array.isArray(d.items) ? d.items.slice(0, 3000) : []) {
     if (!ids.has(i.c)) continue;
+    const sp = i.nt === undefined ? splitNotes(str(i.d, 700)) : null;   // datos antiguos: las notas salen de la descripción
     items.push({
-      c: i.c, n: titleCase(str(i.n, 120)), d: str(i.d, 400), p: str(i.p, 40),
+      c: i.c, n: titleCase(str(i.n, 120)), d: sp ? str(sp.d, 400) : str(i.d, 400), nt: sp ? str(sp.nt, 300) : str(i.nt, 300), p: str(i.p, 40),
       m: ['shawarma', 'tabla'].includes(i.m) ? i.m : '',
       veg: i.veg ? 1 : 0, off: i.off ? 1 : 0,
       img: IMG_RE.test(i.img) ? i.img : '',
@@ -143,12 +144,28 @@ function autoGroup(menu) {
   });
   return { ...menu, groups, cats };
 }
+// Notas aparte de la descripción: separa las que antes iban dentro del mismo texto
+// (líneas que terminan en punto, o las frases que siguen a la primera).
+function splitNotes(d) {
+  const t = String(d || '').trim(); if (!t) return { d: '', nt: '' };
+  if (/\n/.test(t)) {
+    const lines = t.split(/\n+/).map(x => x.trim()).filter(Boolean);
+    const notes = lines.filter(l => /\.$/.test(l)), keep = lines.filter(l => !/\.$/.test(l));
+    return notes.length ? { d: keep.join('\n'), nt: notes.join('\n') } : { d: t, nt: '' };
+  }
+  const sent = t.split(/(?<=\.)\s+/).map(x => x.trim()).filter(Boolean);
+  return sent.length < 2 ? { d: t, nt: '' } : { d: sent[0], nt: sent.slice(1).join('\n') };
+}
 function ensureGroups() {
   for (const { slug } of listRestaurants()) {
     const cur = JSON.parse(getRestaurant(slug).menu);
     const next = autoGroup(cur);
     if (next) saveMenu(slug, next);
-    else if ((cur.items || []).some(i => titleCase(i.n) !== i.n)) saveMenu(slug, cur); // pasa los nombres existentes a Title Case
+    else {
+      const items = cur.items || [];
+      const needNotes = items.some(i => i.nt === undefined && splitNotes(i.d).nt);
+      if (needNotes || items.some(i => titleCase(i.n) !== i.n)) saveMenu(slug, cur);   // y nombres a Title Case
+    }
   }
 }
 
@@ -194,6 +211,7 @@ function setPassword(slug, pw) {
 }
 
 module.exports = {
+  splitNotes,
   verifyPasswordAsync,
   titleCase,
   db, DATA_DIR, IMG_RE, GLB_RE, hooks, hashPassword, verifyPassword, randomPassword, sessionSecret, clean, validSlug,

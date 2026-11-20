@@ -100,6 +100,7 @@ section.frame::before,.cat.on::before{content:attr(data-label);position:absolute
 .dlist li:last-child{border-bottom:0}
 .dlist li::before{content:"";flex:none;width:7px;height:7px;border-radius:50%;background:var(--accent);transform:translateY(-2px)}
 .dnote{display:flex;gap:10px;align-items:flex-start;margin-top:10px;padding:12px 14px;border:1px solid var(--line);border-radius:14px;font-size:14px;line-height:1.45;color:#33332f}
+.dplain{font-size:16px;line-height:1.5;margin:18px 0 0}
 .dnote svg{flex:none;margin-top:2px;color:var(--accent)}
 .bar{position:fixed;left:0;right:0;bottom:0;z-index:70;background:#fff;border-top:1px solid var(--line);padding:12px 20px calc(16px + env(safe-area-inset-bottom))}
 .bar .in{max-width:560px;margin:0 auto;display:grid;gap:8px}
@@ -350,25 +351,26 @@ function loadScript(src, module){
 /* descripción como lista: cada ingrediente en su línea; las frases siguientes ("Incluye…") como notas */
 const cap1 = t => t.charAt(0).toUpperCase() + t.slice(1);
 function parseDesc(text){
-  const t = String(text||'').trim(); if(!t) return {items:[],notes:[]};
-  if(/\n/.test(t)){ // el dueño escribió una línea por ingrediente
+  const t = String(text||'').trim(); if(!t) return {items:[],notes:[],plain:''};
+  if(/\n/.test(t)){ // una línea por ingrediente (las que terminan en punto, de textos antiguos, son notas)
     const lines = t.split(/\n+/).map(x=>x.replace(/^[-•*\s]+/,'').trim()).filter(Boolean);
-    return {items:lines.filter(l=>!/\.$/.test(l)).map(cap1),notes:lines.filter(l=>/\.$/.test(l))};
+    return {items:lines.filter(l=>!/\.$/.test(l)).map(cap1),notes:lines.filter(l=>/\.$/.test(l)),plain:''};
   }
   const sent = t.split(/(?<=\.)\s+/).map(x=>x.trim()).filter(Boolean);
   const first = sent[0].replace(/\.$/,'');
   const parts = first.split(/\s*,\s*|\s+y\s+/).map(x=>x.trim()).filter(Boolean);
-  if(parts.length < 2) return {items:[],notes:sent};
-  return {items:parts.map(cap1),notes:sent.slice(1)};
+  if(parts.length < 2) return {items:[],notes:sent.slice(1),plain:sent[0]};
+  return {items:parts.map(cap1),notes:sent.slice(1),plain:''};
 }
-function renderDesc(text){
+function renderDesc(text, nt){
   const box = $('#dd'); box.replaceChildren();
-  const {items,notes} = parseDesc(text);
+  const {items,notes,plain} = parseDesc(text);
+  const extra = String(nt||'').split(/\n+/).map(x=>x.replace(/^[-•*\s]+/,'').trim()).filter(Boolean);
   if(items.length){
     box.append(el('div',{className:'dsec',textContent:'Ingredientes'}));
     const ul = el('ul',{className:'dlist'}); items.forEach(i=>ul.append(el('li',{textContent:i}))); box.append(ul);
   }
-  notes.forEach(n=>{
+  (plain ? [plain] : []).concat(notes, extra).forEach(n=>{
     const d = el('div',{className:'dnote'});
     d.insertAdjacentHTML('afterbegin','<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>');
     d.append(el('span',{textContent:n})); box.append(d);
@@ -380,7 +382,7 @@ const modelUrl = it => it.glb || (it.m ? '/models/' + it.m + '.glb' : '');
 function openDetail(i, fromPop){
   const it = ITEMS[i]; if(!it) return;
   openIt = it; curM = modelUrl(it);
-  $('#dn').textContent = it.n; $('#dp').textContent = fmt(it.p); renderDesc(it.d);
+  $('#dn').textContent = it.n; $('#dp').textContent = fmt(it.p); renderDesc(it.d, it.nt);
   const cat = CATS.find(c=>c.id===it.c), grp = cat && GROUPS.find(g=>g.id===cat.g);
   $('#dcrumb').textContent = [grp && grp.name, cat && cat.name].filter((x,i,a)=>x && a.indexOf(x)===i).join(' › ');
   const tg = $('#dtags'); tg.replaceChildren();

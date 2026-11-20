@@ -785,12 +785,12 @@ function insertAfterCat(it, cid) {
   let last = -1; D.items.forEach((x, i) => { if (x.c === cid) last = i; });
   if (last < 0) D.items.push(it); else D.items.splice(last + 1, 0, it);
 }
-function addItem(cid, data) { const it = Object.assign({ c: cid, n: '', d: '', p: '', m: '', veg: 0, off: 0, img: '', glb: '' }, data || {}, { c: cid, _k: nk() }); insertAfterCat(it, cid); return it; }
+function addItem(cid, data) { const it = Object.assign({ c: cid, n: '', d: '', nt: '', p: '', m: '', veg: 0, off: 0, img: '', glb: '' }, data || {}, { c: cid, _k: nk() }); insertAfterCat(it, cid); return it; }
 function removeItem(it) { D.items = D.items.filter(x => x !== it); }
 function moveItemToCat(it, cid) { if (it.c === cid) return; D.items = D.items.filter(x => x !== it); it.c = cid; insertAfterCat(it, cid); }
 
 /* ---------- cambios ---------- */
-const iSig = i => [i.c, i.n, i.d, i.p, i.m || '', i.veg ? 1 : 0, i.off ? 1 : 0, i.img || '', i.glb || '', Array.isArray(i.md) ? i.md.join(',') : ''].join('\u0001');
+const iSig = i => [i.c, i.n, i.d, i.nt || '', i.p, i.m || '', i.veg ? 1 : 0, i.off ? 1 : 0, i.img || '', i.glb || '', Array.isArray(i.md) ? i.md.join(',') : ''].join('\u0001');
 const cSig = c => [c.id, c.name, c.sub || '', c.g || ''].join('\u0001');
 const gSig = g => [g.id, g.name, (g.days || []).join(','), g.from, g.to].join('\u0001');
 const pSig = p => p ? [p.text, p.liveText || '', (p.days || []).join(','), p.from, p.to].join('\u0001') : '';
@@ -1212,7 +1212,7 @@ function render(o) {
 }
 function newDraft() {
   const cs = catsOf(S.g), c = cs.find(x => x.id === S.c) || cs[0] || D.cats[0];
-  S.nw = { c: c ? c.id : '', n: '', d: '', p: '', m: '', veg: 0, off: 0, img: '', glb: '' };
+  S.nw = { c: c ? c.id : '', n: '', d: '', nt: '', p: '', m: '', veg: 0, off: 0, img: '', glb: '' };
 }
 
 /* ---------- piezas de pantalla ---------- */
@@ -1368,24 +1368,28 @@ function dishCard(it, search) {
 /* mismo criterio que el menú del cliente: una línea por ingrediente; las líneas que terminan en punto son notas.
    Si es una sola frase con comas, se separa sola en ingredientes. */
 function parseDesc(text) {
-  const t = String(text || '').trim(); if (!t) return { items: [], notes: [] };
+  const t = String(text || '').trim(); if (!t) return { items: [], notes: [], plain: '' };
   const cap1 = x => x.charAt(0).toUpperCase() + x.slice(1);
   if (/\n/.test(t)) {
     const lines = t.split(/\n+/).map(x => x.replace(/^[-•*\s]+/, '').trim()).filter(Boolean);
-    return { items: lines.filter(l => !/\.$/.test(l)).map(cap1), notes: lines.filter(l => /\.$/.test(l)) };
+    return { items: lines.filter(l => !/\.$/.test(l)).map(cap1), notes: lines.filter(l => /\.$/.test(l)), plain: '' };
   }
   const sent = t.split(/(?<=\.)\s+/).map(x => x.trim()).filter(Boolean);
-  const parts = sent[0].replace(/\.$/, '').split(/\s*,\s*|\s+y\s+/).map(x => x.trim()).filter(Boolean);
-  if (parts.length < 2) return { items: [], notes: sent };
-  return { items: parts.map(cap1), notes: sent.slice(1) };
+  const first = sent[0].replace(/\.$/, '');
+  const parts = first.split(/\s*,\s*|\s+y\s+/).map(x => x.trim()).filter(Boolean);
+  if (parts.length < 2) return { items: [], notes: sent.slice(1), plain: sent[0] };
+  return { items: parts.map(cap1), notes: sent.slice(1), plain: '' };
 }
-function descPreview(box, text) {
+function descPreview(box, text, nt) {
   box.replaceChildren();
-  const { items, notes } = parseDesc(text);
-  if (!items.length && !notes.length) return;
+  const { items, notes, plain } = parseDesc(text);
+  const extra = String(nt || '').split(/\n+/).map(x => x.replace(/^[-•*\s]+/, '').trim()).filter(Boolean);
+  const all = notes.concat(extra);
+  if (!items.length && !all.length && !plain) return;
+  if (plain) all.unshift(plain);
   box.append(h('span', { class: 'cap' }, 'Así se verá'));
   if (items.length) box.append(h('ul', {}, ...items.map(i => h('li', {}, i))));
-  notes.forEach(n => box.append(h('div', { class: 'nt' }, '✓ ' + n)));
+  all.forEach(n => box.append(h('div', { class: 'nt' }, '✓ ' + n)));
 }
 function editorFields(it, o) {
   const touch = () => { if (!o.isNew) markChanged(); if (o.sync) o.sync(it); };
@@ -1393,10 +1397,12 @@ function editorFields(it, o) {
   const photo = photoField(() => it.img, u => { it.img = u; touch(); }, o.photoHint);
   const nm = h('input', { id: 'edName', value: it.n, maxlength: 120, autocomplete: 'off', placeholder: 'Ej.: Mojito de maracuyá' });
   nm.addEventListener('input', () => { it.n = nm.value; if (o.err) o.err.textContent = ''; touch(); });
-  const ds = h('textarea', { id: 'edDesc', rows: 4, maxlength: 400, placeholder: 'Un ingrediente por línea\nVacuno\nCebollín\nIncluye papas fritas.', style: o.compact ? 'min-height:96px' : '' }); ds.value = it.d || '';
+  const ds = h('textarea', { id: 'edDesc', rows: 4, maxlength: 400, placeholder: 'Vacuno\nCebollín\nQueso de cabra', style: o.compact ? 'min-height:96px' : '' }); ds.value = it.d || '';
+  const ntx = h('textarea', { id: 'edNote', rows: 2, maxlength: 300, placeholder: 'Incluye papas fritas.', style: 'min-height:64px' }); ntx.value = it.nt || '';
   const dpv = h('div', { class: 'dpv', id: 'edDescPv' });
-  const paintDesc = () => descPreview(dpv, ds.value);
+  const paintDesc = () => descPreview(dpv, ds.value, ntx.value);
   ds.addEventListener('input', () => { it.d = ds.value; paintDesc(); touch(); });
+  ntx.addEventListener('input', () => { it.nt = ntx.value; paintDesc(); touch(); });
   paintDesc();
   const pr = priceInput(it, 'p', { id: 'edPrice', placeholder: '$0', class: 'num' }, touch);
   const cat = catSelect(it.c, cid => { if (o.isNew) it.c = cid; else moveItemToCat(it, cid); touch(); if (o.recat) o.recat(it); }, { id: 'edCat', 'aria-label': 'Subcategoría' });
@@ -1410,8 +1416,8 @@ function editorFields(it, o) {
   const sr = (t, hp, ctl) => h('div', { class: 'srow' }, h('div', { class: 'grow' }, h('b', {}, t), hp ? h('div', { class: 'help' }, hp) : null), ctl);
   w.append(photo,
     h('div', { class: 'field' }, h('label', { for: 'edName' }, 'Nombre'), nm),
-    h('div', { class: 'field' }, h('label', { for: 'edDesc' }, 'Descripción'), ds,
-      h('div', { class: 'help' }, 'Un ingrediente por línea. Si termina en punto, es una nota.'), dpv),
+    h('div', { class: 'field' }, h('label', { for: 'edDesc' }, 'Descripción'), ds, h('div', { class: 'help' }, 'Un ingrediente por línea.')),
+    h('div', { class: 'field' }, h('label', { for: 'edNote' }, 'Notas'), ntx, h('div', { class: 'help' }, 'Una nota por línea.'), dpv),
     h('div', { class: 'g2' }, h('div', { class: 'field' }, h('label', { for: 'edPrice' }, 'Precio'), pr), h('div', { class: 'field' }, h('label', { for: 'edCat' }, 'Subcategoría'), cat)),
     h('div', { class: 'card' }, sr('Disponible', 'Si lo apagas, el cliente no lo ve', off), h('div', { class: 'sep' }), sr('Etiqueta Veggie', '', veg), h('div', { class: 'sep' }), sr('Modelo para AR', 'Botón "Ver en tu mesa"', m3)), mf.el);
   return w;
@@ -1428,7 +1434,7 @@ async function commitNew(err) {
   const nw = S.nw;
   if (!nw.n.trim()) { err.textContent = 'El nombre es obligatorio.'; const e = $('#edName'); if (e) e.focus(); return false; }
   if (!catById(nw.c)) { err.textContent = 'Elige una subcategoría.'; return false; }
-  const it = addItem(nw.c, { n: nw.n.trim(), d: nw.d.trim(), p: nw.p.trim(), m: nw.m, veg: nw.veg, off: nw.off, img: nw.img || '', glb: nw.glb || '', md: nw.glb && nw.md ? nw.md : undefined });
+  const it = addItem(nw.c, { n: nw.n.trim(), d: nw.d.trim(), nt: (nw.nt || '').trim(), p: nw.p.trim(), m: nw.m, veg: nw.veg, off: nw.off, img: nw.img || '', glb: nw.glb || '', md: nw.glb && nw.md ? nw.md : undefined });
   const c = catById(it.c); S.nw = null; S.selK = it._k; S.hl = it._k; S.q = ''; S.g = secOfCat(c).id; S.c = MODE() === 'm' ? c.id : (S.c && S.c !== c.id ? '' : S.c);
   markChanged(); go(platosHash(S.g, S.c));
   await save();
