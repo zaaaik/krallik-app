@@ -99,6 +99,9 @@ section.frame::before,.cat.on::before{content:attr(data-label);position:absolute
 .bar .in{max-width:560px;margin:0 auto;display:grid;gap:8px}
 .cta{width:100%;min-height:58px;border:0;border-radius:14px;background:var(--ink);color:#fff;font-weight:800;font-size:17px;display:flex;align-items:center;justify-content:center;gap:12px}
 .cta svg{flex:none}
+.cta.off{opacity:.55}
+.cta:disabled{opacity:.7}
+.linkbtn{border:0;background:none;font-weight:700;font-size:13px;color:var(--accent);min-height:44px;padding:0 8px;text-decoration:underline}
 .note{font-size:12px;color:var(--soft);text-align:center;min-height:1.4em}
 .note.warn{color:var(--accent);font-weight:600}
 #mv{position:absolute;width:2px;height:2px;opacity:0;pointer-events:none;left:-10px;top:-10px}
@@ -139,7 +142,8 @@ section.frame::before,.cat.on::before{content:attr(data-label);position:absolute
         <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#ffe45c" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8a2 2 0 0 1 2-2h2l1.5-2h7L17 6h2a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><circle cx="12" cy="13" r="4"/></svg>
         Ver en tu mesa
       </button>
-      <div class="note" id="arnote">Abre la cámara y pone el plato frente a ti</div>
+      <div class="note" id="arnote" role="status" aria-live="polite">Abre la cámara y pone el plato frente a ti</div>
+      <button class="linkbtn" id="arcopy" type="button" hidden>Copiar enlace para abrirlo en tu celular</button>
     </div>
   </div>
 </div>
@@ -378,7 +382,7 @@ function openDetail(i, fromPop){
   if(hasImg){ dimg.loading = 'eager'; dimg.alt = it.n; dimg.src = it.img; dimg.hidden = false; dph.hidden = true; }
   else { dimg.removeAttribute('src'); dimg.hidden = true; dph.hidden = false; }
   $('#stage').hidden = !hasImg; $('#arbar').hidden = !has3d;
-  arNote.className='note'; arNote.textContent='Abre la cámara y pone el plato frente a ti';
+  arReset();
   detail.hidden = false; detail.scrollTop = 0;
   document.body.style.overflow = 'hidden';
   if(!fromPop) history.pushState({d:1},'');
@@ -390,22 +394,94 @@ $('#back').addEventListener('click',()=>{ if(history.state && history.state.d) h
 addEventListener('popstate',()=>{ if(!detail.hidden) closeDetail(); });
 addEventListener('keydown',e=>{ if(e.key==='Escape' && !detail.hidden) $('#back').click(); });
 
-/* ---------- cámara (realidad aumentada) ---------- */
-mv.addEventListener('load',()=>{ mvReady = true; });
-arBtn.addEventListener('click',async()=>{
-  arNote.className='note'; arNote.textContent='Preparando el plato…';
-  try{
-    await loadScript('/vendor/model-viewer.min.js', true);
-    if(mv.dataset.m!==curM){ mvReady = false; mv.dataset.m = curM; mv.src = '/models/'+curM+'.glb'; }
-    if(!mvReady) await new Promise(r=>{ const f=()=>{ mv.removeEventListener('load',f); r(); }; mv.addEventListener('load',f); setTimeout(r,8000); });
-  }catch(e){ arNote.className='note warn'; arNote.textContent='No se pudo cargar. Revisa tu conexión e intenta de nuevo.'; return; }
-  if(!mv.canActivateAR){
-    arNote.className='note warn';
-    arNote.textContent='La cámara con realidad aumentada funciona en celulares Android (Chrome) y iPhone (Safari).';
-    return;
+/* ---------- cámara (realidad aumentada) ----------
+   Se valida antes de abrir nada: conexión segura, tipo de dispositivo, navegador y giroscopio real.
+   Cada paso tiene tiempo máximo y un mensaje claro, para que el botón nunca quede colgado. */
+const UA = navigator.userAgent || '';
+const IS_IOS = /iPad|iPhone|iPod/.test(UA) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const IS_ANDROID = /Android/i.test(UA);
+const AR_HINT = 'Abre la cámara y pone el plato frente a ti';
+const arCopy = $('#arcopy');
+let arBusy = false, arArmed = false, mvReady = false;
+function arMsg(t, warn){ arNote.className = 'note' + (warn ? ' warn' : ''); arNote.textContent = t; }
+const timeout = (p, ms, why) => Promise.race([p, new Promise((_, ko) => setTimeout(() => ko(new Error(why)), ms))]);
+
+/* revisa el dispositivo sin descargar nada; devuelve '' si todo bien o el mensaje a mostrar */
+function arEnv(){
+  if(!window.isSecureContext) return 'La realidad aumentada necesita una conexión segura (https).';
+  if(!IS_IOS && !IS_ANDROID) return 'La realidad aumentada funciona solo en celulares. Abre este menú en tu Android o iPhone.';
+  if(IS_IOS){
+    const a = document.createElement('a');
+    if(!(a.relList && a.relList.supports && a.relList.supports('ar'))) return 'En iPhone, abre este menú con Safari para ver el plato en tu mesa.';
   }
-  arNote.textContent='Abre la cámara y pone el plato frente a ti';
-  mv.activateAR();
+  return '';
+}
+/* giroscopio: pide permiso si el sistema lo exige y espera un dato real del sensor.
+   Devuelve 'ok' | 'denied' | 'none'. En iPhone la vista nativa maneja el movimiento: solo se comprueba que exista. */
+async function arGyro(){
+  if(IS_IOS) return ('DeviceOrientationEvent' in window) ? 'ok' : 'none';
+  if(!('DeviceOrientationEvent' in window)) return 'none';
+  if(typeof DeviceOrientationEvent.requestPermission === 'function'){
+    try{ if(await DeviceOrientationEvent.requestPermission() !== 'granted') return 'denied'; }catch(e){ return 'denied'; }
+  }
+  return new Promise(res => {
+    let done = false, t = 0;
+    const fin = v => { if(done) return; done = true; clearTimeout(t); removeEventListener('deviceorientation', on); res(v); };
+    const on = e => { if(e.alpha != null || e.beta != null || e.gamma != null) fin('ok'); };
+    addEventListener('deviceorientation', on);
+    t = setTimeout(() => fin('none'), 1500);
+  });
+}
+function arModel(m){
+  return new Promise((ok, ko) => {
+    if(mv.dataset.m === m && mvReady) return ok();
+    mvReady = false; mv.dataset.m = m;
+    let t = 0;
+    const clean = () => { clearTimeout(t); mv.removeEventListener('load', onL); mv.removeEventListener('error', onE); };
+    const onL = () => { mvReady = true; clean(); ok(); };
+    const onE = () => { clean(); ko(new Error('modelo')); };
+    t = setTimeout(() => { clean(); ko(new Error('tiempo')); }, 15000);
+    mv.addEventListener('load', onL); mv.addEventListener('error', onE);
+    mv.src = '/models/' + m + '.glb';
+  });
+}
+function arReset(){
+  arBusy = false; arArmed = false; arBtn.disabled = false; arCopy.hidden = true;
+  const env = arEnv();
+  arBtn.classList.toggle('off', !!env);
+  arMsg(env || AR_HINT, !!env);
+  arCopy.hidden = !(env && !IS_IOS && !IS_ANDROID);
+}
+arCopy.addEventListener('click', async () => {
+  try{ await navigator.clipboard.writeText(location.origin + location.pathname); arCopy.textContent = '¡Enlace copiado!'; }
+  catch(e){ arCopy.textContent = location.origin + location.pathname; }
+});
+mv.addEventListener('ar-status', e => {
+  const st = e.detail && e.detail.status;
+  if(st === 'failed') arMsg('No se pudo abrir la cámara. Revisa que el navegador tenga permiso de cámara e inténtalo de nuevo.', true);
+  else if(st === 'session-started') arMsg(AR_HINT);
+});
+arBtn.addEventListener('click', async () => {
+  if(arBusy) return;
+  const env = arEnv(); if(env){ arMsg(env, true); return; }
+  if(arArmed){ arArmed = false; arMsg(AR_HINT); try{ mv.activateAR(); }catch(e){ arMsg('No se pudo abrir la cámara. Inténtalo de nuevo.', true); } return; }
+  arBusy = true; arBtn.disabled = true;
+  const t0 = Date.now(), m = curM;
+  try{
+    arMsg('Revisando tu dispositivo…');
+    const g = await arGyro();   // el permiso del sistema se pide aquí, dentro del toque del usuario
+    if(g === 'denied'){ arMsg('Permite el acceso al movimiento del celular para usar la realidad aumentada.', true); return; }
+    if(g === 'none'){ arMsg('Tu dispositivo no tiene giroscopio, necesario para la realidad aumentada.', true); return; }
+    arMsg('Preparando el plato…');
+    await timeout(loadScript('/vendor/model-viewer.min.js', true), 15000, 'tiempo');
+    await arModel(m);
+    if(m !== curM || detail.hidden) return;   // cerró o cambió de plato mientras cargaba
+    if(!mv.canActivateAR){ arMsg('Este navegador no admite realidad aumentada. Prueba con Chrome en Android o Safari en iPhone.', true); return; }
+    if(Date.now() - t0 > 4000){ arArmed = true; arMsg('Listo. Toca otra vez para abrir la cámara.'); return; }   // el navegador exige un toque reciente
+    arMsg(AR_HINT); mv.activateAR();
+  }catch(e){
+    arMsg(e && e.message === 'tiempo' ? 'La conexión está lenta. Inténtalo de nuevo en un momento.' : 'No se pudo cargar el plato en 3D. Revisa tu conexión e inténtalo de nuevo.', true);
+  }finally{ arBusy = false; arBtn.disabled = false; }
 });
 
 load();
