@@ -411,7 +411,7 @@ const chromeLink = () => 'intent://' + location.host + location.pathname + locat
 function arAlt(kind){
   arChrome.hidden = arCopy.hidden = true;
   if(kind === 'chrome'){ arChrome.href = chromeLink(); arChrome.hidden = false; }
-  else if(kind === 'copy'){ arCopy.textContent = IS_IOS ? 'Copiar enlace y pegarlo en Safari' : 'Copiar enlace para abrirlo en tu celular'; arCopy.hidden = false; }
+  else if(kind === 'copy' && !IS_IOS){ arCopy.textContent = 'Copiar enlace para abrirlo en tu celular'; arCopy.hidden = false; }   // en iPhone solo se muestra el aviso
 }
 let arBusy = false, arArmed = false, mvReady = false;
 function arMsg(t, warn){ arNote.className = 'note' + (warn ? ' warn' : ''); arNote.textContent = t; }
@@ -465,7 +465,7 @@ function arReset(){
   if(!env && IS_ANDROID && WEAK_UA) arMsg('Este navegador puede no admitir realidad aumentada. Si no abre, usa Chrome.', false);
 }
 arCopy.addEventListener('click', async () => {
-  try{ await navigator.clipboard.writeText(location.origin + location.pathname); arCopy.textContent = IS_IOS ? '¡Copiado! Pégalo en Safari' : '¡Enlace copiado!'; }
+  try{ await navigator.clipboard.writeText(location.origin + location.pathname); arCopy.textContent = '¡Enlace copiado!'; }
   catch(e){ arCopy.textContent = location.origin + location.pathname; }
 });
 mv.addEventListener('ar-status', e => {
