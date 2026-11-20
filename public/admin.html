@@ -24,6 +24,7 @@ a{color:inherit}
 .mark{font-family:var(--disp);font-weight:700;letter-spacing:.18em;font-size:14px}
 .help{font-size:13px;color:var(--mute)}
 .err{font-size:13px;font-weight:600;color:var(--ember)}
+.model-st.err{color:var(--ember);font-weight:600}
 .err.ok{color:var(--tile)}
 .grow{flex:1;min-width:0}
 .row{display:flex;align-items:center;gap:12px}
@@ -556,6 +557,7 @@ function modelField(it, touch) {
   const st = h('div', { class: 'help model-st', role: 'status' });
   const meta = h('div', { class: 'mmeta model-meta' }), warn = h('div', { class: 'mwarn model-warn', role: 'status', hidden: true });
   const wIn = h('input', { id: 'edModelW', inputmode: 'decimal', autocomplete: 'off', placeholder: 'Ej.: 28' });
+  wIn.addEventListener('focus', () => { try { wIn.select(); } catch (e) {} });
   const fit = h('button', { type: 'button', class: 'btn ghost model-fit' }, 'Ajustar tamaño');
   const fitBox = h('div', { class: 'mfit' }, h('div', { class: 'field' }, h('label', { for: 'edModelW' }, 'Ancho real del plato (cm)'), wIn), fit);
   const prev = h('div', { class: 'mprev model-prev', 'data-testid': 'model-prev' });
@@ -613,17 +615,20 @@ function modelField(it, touch) {
   rm.addEventListener('click', () => { if (busy) return; it.glb = ''; delete it.md; touch(); st.textContent = ''; draw(); });
   fit.addEventListener('click', async () => {
     if (busy || !it.glb || !Array.isArray(it.md)) return;
+    const say = (t, bad) => { st.textContent = t; st.classList.toggle('err', !!bad); if (bad) toast(t); };
     const want = parseFloat(String(wIn.value).replace(',', '.'));
-    if (!(want > 0)) { toast('Escribe el ancho real del plato en centímetros.'); return; }
+    const cur = cmTxt(it.md[0]);
+    if (!(want > 0)) { say('Escribe el ancho real del plato en centímetros (por ejemplo 25).', true); wIn.focus(); return; }
     const factor = (want / 100) / it.md[0];
-    if (!(factor >= 0.01 && factor <= 100)) { toast('Ese ancho está muy lejos del modelo (entre 0,01 y 100 veces).'); return; }
-    if (Math.abs(factor - 1) < 0.001) { toast('El modelo ya mide ese ancho.'); return; }
-    setBusy(true); st.textContent = 'Ajustando tamaño…';
+    if (!(factor >= 0.01 && factor <= 100)) { say('El modelo mide ' + cur + ' cm de ancho y ' + want + ' cm está demasiado lejos (el ajuste máximo es de 100 veces). Revisa la medida.', true); return; }
+    if (Math.abs(factor - 1) < 0.001) { say('El modelo ya mide ' + cur + ' cm de ancho. Escribe una medida distinta si quieres cambiarlo.', true); return; }
+    setBusy(true); st.classList.remove('err'); st.textContent = 'Ajustando tamaño…';
     try {
       const j = await api('model-rescale', 'POST', { url: it.glb, factor });
       GLB_INFO[j.url] = { name: (GLB_INFO[it.glb] || {}).name || 'Modelo 3D', bytes: j.bytes };
-      it.glb = j.url; it.md = j.dims; touch(); st.textContent = ''; wIn.value = '';
-    } catch (e) { st.textContent = ''; if (e.status === 401) showLogin(); else toast(e.message); }
+      it.glb = j.url; it.md = j.dims; touch(); wIn.value = '';
+      st.classList.remove('err'); st.textContent = 'Listo ✓ Ahora mide ' + dimsTxt(j.dims) + '. Guarda los cambios para publicarlo.'; toast('Tamaño ajustado: ' + dimsTxt(j.dims));
+    } catch (e) { st.textContent = ''; if (e.status === 401) showLogin(); else { st.textContent = e.message; st.classList.add('err'); toast(e.message); } }
     setBusy(false); draw();
   });
   draw();
