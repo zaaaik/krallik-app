@@ -101,6 +101,7 @@ section.frame::before,.cat.on::before{content:attr(data-label);position:absolute
 .cta svg{flex:none}
 .cta.off{opacity:.55}
 .cta:disabled{opacity:.7}
+.linkbtn[hidden]{display:none!important}
 .linkbtn{border:0;background:none;font-weight:700;font-size:13px;color:var(--accent);min-height:44px;padding:0 8px;text-decoration:underline}
 .note{font-size:12px;color:var(--soft);text-align:center;min-height:1.4em}
 .note.warn{color:var(--accent);font-weight:600}
@@ -143,7 +144,8 @@ section.frame::before,.cat.on::before{content:attr(data-label);position:absolute
         Ver en tu mesa
       </button>
       <div class="note" id="arnote" role="status" aria-live="polite">Abre la cámara y pone el plato frente a ti</div>
-      <button class="linkbtn" id="arcopy" type="button" hidden>Copiar enlace para abrirlo en tu celular</button>
+      <button class="linkbtn" id="arcopy" type="button" hidden>Copiar enlace</button>
+      <a class="linkbtn" id="archrome" href="#" hidden style="display:block;text-align:center">Abrir en Chrome</a>
     </div>
   </div>
 </div>
@@ -401,7 +403,16 @@ const UA = navigator.userAgent || '';
 const IS_IOS = /iPad|iPhone|iPod/.test(UA) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 const IS_ANDROID = /Android/i.test(UA);
 const AR_HINT = 'Abre la cámara y pone el plato frente a ti';
-const arCopy = $('#arcopy');
+const arCopy = $('#arcopy'), arChrome = $('#archrome');
+/* navegadores de Android que no se conectan a la realidad aumentada, y las vistas internas de apps (Instagram, Facebook, etc.) */
+const WEAK_UA = /Firefox|OPR\/|Opera|UCBrowser|MiuiBrowser|FBAN|FBAV|Instagram|Line\/|Snapchat|; wv\)/i.test(UA);
+const chromeLink = () => 'intent://' + location.host + location.pathname + location.search + '#Intent;scheme=' + location.protocol.replace(':', '') + ';package=com.android.chrome;S.browser_fallback_url=' + encodeURIComponent(location.href) + ';end';
+/* alternativa cuando el navegador no sirve: en Android un botón que abre Chrome; en iPhone y computador, copiar el enlace */
+function arAlt(kind){
+  arChrome.hidden = arCopy.hidden = true;
+  if(kind === 'chrome'){ arChrome.href = chromeLink(); arChrome.hidden = false; }
+  else if(kind === 'copy'){ arCopy.textContent = IS_IOS ? 'Copiar enlace y pegarlo en Safari' : 'Copiar enlace para abrirlo en tu celular'; arCopy.hidden = false; }
+}
 let arBusy = false, arArmed = false, mvReady = false;
 function arMsg(t, warn){ arNote.className = 'note' + (warn ? ' warn' : ''); arNote.textContent = t; }
 const timeout = (p, ms, why) => Promise.race([p, new Promise((_, ko) => setTimeout(() => ko(new Error(why)), ms))]);
@@ -446,14 +457,15 @@ function arModel(m){
   });
 }
 function arReset(){
-  arBusy = false; arArmed = false; arBtn.disabled = false; arCopy.hidden = true;
+  arBusy = false; arArmed = false; arBtn.disabled = false;
   const env = arEnv();
   arBtn.classList.toggle('off', !!env);
   arMsg(env || AR_HINT, !!env);
-  arCopy.hidden = !(env && !IS_IOS && !IS_ANDROID);
+  arAlt(env ? 'copy' : (IS_ANDROID && WEAK_UA ? 'chrome' : ''));
+  if(!env && IS_ANDROID && WEAK_UA) arMsg('Este navegador puede no admitir realidad aumentada. Si no abre, usa Chrome.', false);
 }
 arCopy.addEventListener('click', async () => {
-  try{ await navigator.clipboard.writeText(location.origin + location.pathname); arCopy.textContent = '¡Enlace copiado!'; }
+  try{ await navigator.clipboard.writeText(location.origin + location.pathname); arCopy.textContent = IS_IOS ? '¡Copiado! Pégalo en Safari' : '¡Enlace copiado!'; }
   catch(e){ arCopy.textContent = location.origin + location.pathname; }
 });
 mv.addEventListener('ar-status', e => {
@@ -476,7 +488,7 @@ arBtn.addEventListener('click', async () => {
     await timeout(loadScript('/vendor/model-viewer.min.js', true), 15000, 'tiempo');
     await arModel(m);
     if(m !== curM || detail.hidden) return;   // cerró o cambió de plato mientras cargaba
-    if(!mv.canActivateAR){ arMsg('Este navegador no admite realidad aumentada. Prueba con Chrome en Android o Safari en iPhone.', true); return; }
+    if(!mv.canActivateAR){ arMsg('Este navegador no admite realidad aumentada. ' + (IS_ANDROID ? 'Ábrelo en Chrome.' : 'Prueba con Safari.'), true); arAlt(IS_ANDROID ? 'chrome' : 'copy'); return; }
     if(Date.now() - t0 > 4000){ arArmed = true; arMsg('Listo. Toca otra vez para abrir la cámara.'); return; }   // el navegador exige un toque reciente
     arMsg(AR_HINT); mv.activateAR();
   }catch(e){
