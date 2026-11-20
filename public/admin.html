@@ -561,11 +561,11 @@ function modelField(it, touch) {
   const fit = h('button', { type: 'button', class: 'btn ghost model-fit' }, 'Aplicar medida');
   const fitBox = h('div', { class: 'mfit' },
     h('div', { class: 'field' }, h('label', { for: 'edModelW' }, 'Ancho real del plato (cm)'), wIn,
-      h('div', { class: 'help' }, 'Cambia el tamaño completo, con las mismas proporciones. Escribe la medida que quieres (por ejemplo, de 14,4 a 16,4) y toca "Aplicar medida".')), fit);
+      h('div', { class: 'help' }, 'Escribe la medida y toca "Aplicar medida".')), fit);
   const prev = h('div', { class: 'mprev model-prev', 'data-testid': 'model-prev' });
   let pv = null, pvSrc = '', busy = false;
   const el = h('div', { class: 'card cardp mcard model-card', 'data-testid': 'model-card' },
-    h('p', { class: 'help', style: 'line-height:1.45' }, 'Sube el modelo 3D del plato en formato .glb (hasta 20 MB, sin compresión Draco ni Meshopt). El cliente lo verá con "Ver en tu mesa".'),
+    h('p', { class: 'help', style: 'line-height:1.45' }, 'Archivo .glb, hasta 20 MB.'),
     h('div', { class: 'mbtns' }, up, rm), prog, st, meta, warn, fitBox, prev, inp);
   const setBusy = b => { busy = b; up.disabled = rm.disabled = fit.disabled = b; };
   function showPreview() {
@@ -597,7 +597,7 @@ function modelField(it, touch) {
     }
     const ws = [];
     if (info && info.bytes > 10 * 1048576) ws.push('El modelo es pesado (' + bytesTxt(info.bytes) + '): puede tardar en cargar en el celular.');
-    if (md) { const mx = Math.max(...md) * 100; if (mx < 3) ws.push('El tamaño no parece real (el modelo mide menos de 3 cm). Usa "Ancho real del plato" para ajustarlo.'); else if (mx > 150) ws.push('El tamaño no parece real (el modelo mide más de 150 cm). Usa "Ancho real del plato" para ajustarlo.'); }
+    if (md) { const mx = Math.max(...md) * 100; if (mx < 3) ws.push('Tamaño poco real: mide menos de 3 cm.'); else if (mx > 150) ws.push('Tamaño poco real: mide más de 150 cm.'); }
     warn.replaceChildren(ws.join(' ')); warn.hidden = !ws.length;
     showPreview();
   }
@@ -621,16 +621,16 @@ function modelField(it, touch) {
     if (busy || !it.glb || !Array.isArray(it.md)) return;
     const say = (t, bad) => { st.textContent = t; st.classList.toggle('err', !!bad); if (bad) toast(t); };
     const want = readCm(wIn.value), curCm = it.md[0] * 100, cur = cmTxt(it.md[0]);
-    if (!(want > 0)) { say('Escribe la medida del ancho en centímetros (por ejemplo ' + cur + ').', true); wIn.focus(); return; }
-    if (Math.abs(want - Math.round(curCm * 10) / 10) < 0.05) { say('El modelo ya mide ' + cur + ' cm de ancho. Cambia el número (por ejemplo, súmale 2 cm) y toca "Aplicar medida".', true); return; }
+    if (!(want > 0)) { say('Escribe el ancho en centímetros.', true); wIn.focus(); return; }
+    if (Math.abs(want - Math.round(curCm * 10) / 10) < 0.05) { say('El modelo ya mide ' + cur + ' cm.', true); return; }
     const factor = (want / 100) / it.md[0];
-    if (!(factor >= 0.01 && factor <= 100)) { say('El modelo mide ' + cur + ' cm de ancho y ' + want + ' cm está demasiado lejos (el máximo es 100 veces). Revisa la medida.', true); return; }
+    if (!(factor >= 0.01 && factor <= 100)) { say('Medida demasiado lejos del modelo.', true); return; }
     setBusy(true); st.classList.remove('err'); st.textContent = 'Aplicando medida…';
     try {
       const j = await api('model-rescale', 'POST', { url: it.glb, factor });
       GLB_INFO[j.url] = { name: (GLB_INFO[it.glb] || {}).name || 'Modelo 3D', bytes: j.bytes };
       it.glb = j.url; it.md = j.dims; touch();
-      st.classList.remove('err'); st.textContent = 'Listo ✓ Ahora mide ' + dimsTxt(j.dims) + '. Guarda los cambios para publicarlo.'; toast('Medida aplicada: ' + cmTxt(j.dims[0]) + ' cm de ancho');
+      st.classList.remove('err'); st.textContent = 'Listo ✓ Mide ' + dimsTxt(j.dims) + '.'; toast('Medida aplicada: ' + cmTxt(j.dims[0]) + ' cm de ancho');
     } catch (er) { st.textContent = ''; if (er.status === 401) showLogin(); else { st.textContent = er.message; st.classList.add('err'); toast(er.message); } }
     setBusy(false); wIn.value = ''; draw();
   });
@@ -661,14 +661,14 @@ function backupCard() {
       const a = h('a', { href: url, download: 'krallik-respaldo-' + new Date().toISOString().slice(0, 10) + '.json' });
       document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 10000);
       try { localStorage.setItem(bkKey(), String(Date.now())); } catch (e) {}
-      paint(); say(omitted ? 'Respaldo descargado. Los modelos 3D no se incluyen porque pesan mucho; guarda tus archivos .glb originales.' : 'Respaldo descargado.', true);
-      if (omitted) toast('Los modelos 3D no se incluyen porque pesan mucho; guarda tus archivos .glb originales.');
+      paint(); say(omitted ? 'Respaldo descargado. Modelos 3D no incluidos (pesan mucho): guarda tus .glb.' : 'Respaldo descargado.', true);
+      if (omitted) toast('Modelos 3D no incluidos (pesan mucho): guarda tus .glb.');
     } catch (e) { say('No se pudo descargar el respaldo: ' + e.message); }
   } } }, 'Descargar respaldo');
   const rs = h('button', { type: 'button', id: 'bkRestore', class: 'btn ghost grow', on: { click: () => inp.click() } }, 'Restaurar');
   inp.addEventListener('change', async () => {
     const f = inp.files && inp.files[0]; inp.value = ''; if (!f) return; say('');
-    const ok = await ask({ title: '¿Restaurar este respaldo?', text: 'Reemplaza el menú actual por el del archivo "' + f.name + '".' + (S.changes ? ' Los cambios sin guardar se perderán.' : '') + ' Queda una copia del menú anterior, así que se puede deshacer.', ok: 'Restaurar', danger: true });
+    const ok = await ask({ title: '¿Restaurar este respaldo?', text: 'Reemplaza el menú actual.' + (S.changes ? ' Se pierden los cambios sin guardar.' : '') + ' Queda una copia anterior.', ok: 'Restaurar', danger: true });
     if (!ok) return;
     rs.disabled = dl.disabled = true; say('Restaurando…');
     try {
@@ -682,7 +682,7 @@ function backupCard() {
       if (e.status === 401) showLogin(); else toast('No se pudo restaurar: ' + e.message);
     }
   });
-  return h('div', { class: 'card cardp', 'data-testid': 'backup' }, h('p', { class: 'help', style: 'line-height:1.45' }, 'Un archivo con tu menú, tus fotos y tus modelos 3D (si no pesan demasiado). Guárdalo en un lugar seguro: sirve para recuperar todo si algo falla.'),
+  return h('div', { class: 'card cardp', 'data-testid': 'backup' }, h('p', { class: 'help', style: 'line-height:1.45' }, 'Menú, fotos y modelos 3D en un archivo. Guárdalo en un lugar seguro.'),
     h('div', { class: 'row', style: 'gap:10px' }, dl, rs), h('div', { class: 'row', style: 'gap:8px;color:var(--mute);font-size:13px;flex-wrap:wrap' }, badge, lastEl), msg, inp);
 }
 /* ---------- versiones anteriores ---------- */
@@ -703,10 +703,10 @@ function versionsCard() {
       h('button', { type: 'button', class: 'btn ghost sm v-restore', 'aria-label': 'Restaurar la versión del ' + fmtDate(v.at), on: { click: () => restoreVersion(v) } }, 'Restaurar'))));
   }
   load();
-  return h('div', { class: 'col', style: 'gap:12px' }, h('p', { class: 'help', style: 'line-height:1.45' }, 'Cada vez que guardas se conserva la versión anterior del menú (las últimas 30). Puedes volver a cualquiera; el estado actual también queda guardado, así que se puede deshacer.'), box);
+  return h('div', { class: 'col', style: 'gap:12px' }, h('p', { class: 'help', style: 'line-height:1.45' }, 'Se guardan las últimas 30 versiones. Puedes volver a cualquiera.'), box);
 }
 async function restoreVersion(v) {
-  const ok = await ask({ title: '¿Restaurar esta versión?', text: 'El menú volverá a como estaba el ' + fmtDate(v.at) + ' (' + plural(v.items, 'plato', 'platos') + ').' + (S.changes ? ' Los cambios sin guardar se perderán.' : '') + ' El estado actual queda guardado en versiones anteriores.', ok: 'Restaurar', danger: true });
+  const ok = await ask({ title: '¿Restaurar esta versión?', text: 'Vuelve al ' + fmtDate(v.at) + ' (' + plural(v.items, 'plato', 'platos') + ').' + (S.changes ? ' Se pierden los cambios sin guardar.' : '') + ' El estado actual queda guardado.', ok: 'Restaurar', danger: true });
   if (!ok) return;
   try {
     const j = await api('versions/' + v.id + '/restore', 'POST', {});
@@ -856,7 +856,7 @@ async function save() {
   try {
     let fresh = null; try { fresh = await fetchMenu(); } catch (e) {}
     if (fresh && JSON.stringify(fresh) !== S.baseJSON) {
-      const ok = await ask({ title: 'Hay una versión más nueva', text: 'El menú cambió mientras editabas. ¿Quieres sobrescribirlo con tu versión?', ok: 'Sobrescribir', danger: true });
+      const ok = await ask({ title: 'Hay una versión más nueva', text: 'El menú cambió mientras editabas. ¿Sobrescribir?', ok: 'Sobrescribir', danger: true });
       if (!ok) { S.saving = false; updateSaveUI(); return false; }
     }
     await api('menu', 'PUT', strip(D));
@@ -882,7 +882,7 @@ async function discard() {
   setD(clone(S.base)); S.open = ''; S.hl = ''; S.nw = null; clearDraft(); S.changes = 0; render({ keep: true }); toast('Cambios descartados');
 }
 async function leaveGuard(title, text, ok) { return !(S.changes || nwDirty()) || ask({ title, text, ok, danger: true }); }
-async function viewClient() { if (await leaveGuard('Tienes cambios sin guardar', 'Si sales ahora los clientes no los verán. Quedan guardados como borrador en este equipo.', 'Ver menú igual')) location.href = '/' + SLUG; }
+async function viewClient() { if (await leaveGuard('Tienes cambios sin guardar', 'Los clientes no verán tus cambios. Quedan como borrador en este equipo.', 'Ver menú igual')) location.href = '/' + SLUG; }
 async function logout() {
   if (!(await leaveGuard('Tienes cambios sin guardar', 'Si sales ahora no se publicarán. Quedan como borrador en este equipo.', 'Salir igual'))) return;
   await api('logout', 'POST').catch(() => {}); S.D = D = null; S.changes = 0; S.nw = null; $('#root').replaceChildren(); $('#recover').hidden = true; location.hash = ''; showLogin();
@@ -1008,9 +1008,9 @@ function promoForm(o) {
     const dis = !on;
     wrap.append(h('div', { class: 'card row', style: 'padding:14px 16px;min-height:64px' }, h('div', { class: 'grow' }, h('b', {}, o.wide ? 'Mostrar promoción en el menú' : 'Mostrar en el menú'), h('div', { class: 'help' }, o.wide ? 'La barra aparece fija abajo en el celular del cliente' : 'Barra visible abajo en el celular del cliente')),
       sw(on, v => { setPromoOn(v); draw(); renderPreview(); }, 'Mostrar la promoción', { id: 'prToggle' })));
-    if (dis) wrap.append(h('p', { class: 'help' }, 'La promoción está apagada. Enciéndela para editarla; lo que escribiste antes se conserva.'));
+    if (dis) wrap.append(h('p', { class: 'help' }, 'Promoción apagada. Enciéndela para editar.'));
     const warn = h('div', { class: 'warn', role: 'status' });
-    const chk = () => { warn.textContent = D.promo && D.promo.from >= D.promo.to ? 'La hora de inicio es igual o posterior al fin. La promoción no cruza la medianoche, así que nunca se activaría.' : ''; };
+    const chk = () => { warn.textContent = D.promo && D.promo.from >= D.promo.to ? 'La hora de inicio debe ser anterior al fin.' : ''; };
     const rows = o.wide ? 2 : 2;
     const t1 = h('textarea', { id: 'prText', rows, disabled: dis, placeholder: 'Happy Hour 50% lunes y martes de 18:00 a 23:00', maxlength: 200, style: 'min-height:' + (o.wide ? 64 : 76) + 'px' }); t1.value = q.text || '';
     t1.addEventListener('input', () => { D.promo.text = t1.value; markChanged(); });
@@ -1033,7 +1033,7 @@ function sectionsForm() {
   const wrap = h('div', { class: 'col', style: 'gap:14px' });
   function draw() {
     wrap.replaceChildren();
-    wrap.append(h('p', { class: 'help', style: 'line-height:1.45' }, 'Las secciones agrupan las subcategorías en la barra de arriba del menú. Una sección con días sube al inicio esos días y baja al final el resto (por ejemplo, las promos).'));
+    wrap.append(h('p', { class: 'help', style: 'line-height:1.45' }, 'Agrupan las subcategorías en la barra del menú.'));
     sections().forEach((s, si) => wrap.append(secCard(s, si)));
     wrap.append(h('button', { type: 'button', id: 'addSection', class: 'btn ghost', on: { click: () => { addGroup(); markChanged(); draw(); } } }, '+ Agregar sección'));
   }
@@ -1357,7 +1357,7 @@ function dishCard(it, search) {
     card.append(h('div', { class: 'dpanel' }, h('div', { class: 'dctl' }, h('div', { class: 'stepper' }, minus, val, plus), h('div', { class: 'row', style: 'gap:4px' }, al, av)),
       h('div', { class: 'dacts' }, h('a', { href: '#editar/' + encodeURIComponent(it._k), class: 'more' }, 'Más opciones'),
         h('button', { type: 'button', class: 'rm', on: { click: async () => {
-          if (!(await ask({ title: '¿Quitar este plato?', text: '"' + (it.n || 'Sin nombre') + '" se quitará del menú cuando guardes.', ok: 'Quitar', danger: true }))) return;
+          if (!(await ask({ title: '¿Quitar este plato?', text: '"' + (it.n || 'Sin nombre') + '" se quitará al guardar.', ok: 'Quitar', danger: true }))) return;
           removeItem(it); S.open = ''; markChanged(); drawDishes();
         } } }, 'Quitar'))));
   }
@@ -1411,17 +1411,17 @@ function editorFields(it, o) {
   w.append(photo,
     h('div', { class: 'field' }, h('label', { for: 'edName' }, 'Nombre'), nm),
     h('div', { class: 'field' }, h('label', { for: 'edDesc' }, 'Descripción'), ds,
-      h('div', { class: 'help' }, 'Escribe un ingrediente por línea. Una línea que termina en punto aparece como nota (ej.: Incluye papas fritas.).'), dpv),
+      h('div', { class: 'help' }, 'Un ingrediente por línea. Si termina en punto, es una nota.'), dpv),
     h('div', { class: 'g2' }, h('div', { class: 'field' }, h('label', { for: 'edPrice' }, 'Precio'), pr), h('div', { class: 'field' }, h('label', { for: 'edCat' }, 'Subcategoría'), cat)),
     h('div', { class: 'card' }, sr('Disponible', 'Si lo apagas, el cliente no lo ve', off), h('div', { class: 'sep' }), sr('Etiqueta Veggie', '', veg), h('div', { class: 'sep' }), sr('Modelo para AR', 'Botón "Ver en tu mesa"', m3)), mf.el);
   return w;
 }
 async function removeCurrent(it, after) {
-  if (!(await ask({ title: '¿Quitar este plato?', text: '"' + (it.n || 'Sin nombre') + '" se quitará del menú cuando guardes.', ok: 'Quitar', danger: true }))) return;
+  if (!(await ask({ title: '¿Quitar este plato?', text: '"' + (it.n || 'Sin nombre') + '" se quitará al guardar.', ok: 'Quitar', danger: true }))) return;
   removeItem(it); if (S.open === it._k) S.open = ''; if (S.selK === it._k) S.selK = ''; markChanged(); after();
 }
 async function cancelNew(after) {
-  if (nwDirty() && !(await ask({ title: '¿Cancelar?', text: 'Lo que escribiste de este plato se perderá.', ok: 'Cancelar plato', danger: true }))) return;
+  if (nwDirty() && !(await ask({ title: '¿Cancelar?', text: 'Se perderá lo que escribiste.', ok: 'Cancelar plato', danger: true }))) return;
   S.nw = null; after();
 }
 async function commitNew(err) {
