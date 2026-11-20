@@ -52,6 +52,11 @@ a{color:inherit}
 .field>label,.field>.lbl{font-size:13px;font-weight:600;color:var(--mute)}
 input:not([type=file]):not([type=checkbox]),select,textarea{width:100%;min-width:0;min-height:48px;padding:0 14px;border:1.5px solid var(--line);border-radius:var(--r-s);background:var(--surface);font-size:16px}
 textarea{padding:12px 14px;line-height:1.45;resize:vertical;min-height:88px}
+.dpv{margin-top:8px;padding:10px 14px;border:1px dashed var(--line);border-radius:var(--r-s);background:var(--surface);font-size:13px;color:var(--ink)}
+.dpv:empty{display:none}
+.dpv .cap{display:block;margin-bottom:4px}
+.dpv ul{margin:0;padding-left:18px}.dpv li{margin:2px 0}
+.dpv .nt{margin-top:6px;color:var(--mute)}
 select{appearance:none;-webkit-appearance:none;padding-right:38px;background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='18' height='18' viewBox='0 0 24 24' fill='none' stroke='%235b646d' stroke-width='2' stroke-linecap='round'><path d='M6 9l6 6 6-6'/></svg>");background-repeat:no-repeat;background-position:right 12px center}
 input:focus,select:focus,textarea:focus{outline:none;border-color:var(--ink);box-shadow:0 0 0 3px rgba(21,24,28,.1)}
 input::placeholder,textarea::placeholder{color:#7b848c}
@@ -1224,14 +1229,39 @@ function dishCard(it, search) {
 }
 
 /* ---------- EDITOR DE PLATO (compartido) ---------- */
+/* mismo criterio que el menú del cliente: una línea por ingrediente; las líneas que terminan en punto son notas.
+   Si es una sola frase con comas, se separa sola en ingredientes. */
+function parseDesc(text) {
+  const t = String(text || '').trim(); if (!t) return { items: [], notes: [] };
+  const cap1 = x => x.charAt(0).toUpperCase() + x.slice(1);
+  if (/\n/.test(t)) {
+    const lines = t.split(/\n+/).map(x => x.replace(/^[-•*\s]+/, '').trim()).filter(Boolean);
+    return { items: lines.filter(l => !/\.$/.test(l)).map(cap1), notes: lines.filter(l => /\.$/.test(l)) };
+  }
+  const sent = t.split(/(?<=\.)\s+/).map(x => x.trim()).filter(Boolean);
+  const parts = sent[0].replace(/\.$/, '').split(/\s*,\s*|\s+y\s+/).map(x => x.trim()).filter(Boolean);
+  if (parts.length < 2) return { items: [], notes: sent };
+  return { items: parts.map(cap1), notes: sent.slice(1) };
+}
+function descPreview(box, text) {
+  box.replaceChildren();
+  const { items, notes } = parseDesc(text);
+  if (!items.length && !notes.length) return;
+  box.append(h('span', { class: 'cap' }, 'Así se verá'));
+  if (items.length) box.append(h('ul', {}, ...items.map(i => h('li', {}, i))));
+  notes.forEach(n => box.append(h('div', { class: 'nt' }, '✓ ' + n)));
+}
 function editorFields(it, o) {
   const touch = () => { if (!o.isNew) markChanged(); if (o.sync) o.sync(it); };
   const w = h('div', { class: 'edf' });
   const photo = photoField(() => it.img, u => { it.img = u; touch(); }, o.photoHint);
   const nm = h('input', { id: 'edName', value: it.n, maxlength: 120, autocomplete: 'off', placeholder: 'Ej.: Mojito de maracuyá' });
   nm.addEventListener('input', () => { it.n = nm.value; if (o.err) o.err.textContent = ''; touch(); });
-  const ds = h('textarea', { id: 'edDesc', rows: 2, maxlength: 400, placeholder: 'Ingredientes o detalle (opcional)', style: o.compact ? 'min-height:72px' : '' }); ds.value = it.d || '';
-  ds.addEventListener('input', () => { it.d = ds.value; touch(); });
+  const ds = h('textarea', { id: 'edDesc', rows: 4, maxlength: 400, placeholder: 'Un ingrediente por línea\nVacuno\nCebollín\nIncluye papas fritas.', style: o.compact ? 'min-height:96px' : '' }); ds.value = it.d || '';
+  const dpv = h('div', { class: 'dpv', id: 'edDescPv' });
+  const paintDesc = () => descPreview(dpv, ds.value);
+  ds.addEventListener('input', () => { it.d = ds.value; paintDesc(); touch(); });
+  paintDesc();
   const pr = priceInput(it, 'p', { id: 'edPrice', placeholder: '$0', class: 'num' }, touch);
   const cat = catSelect(it.c, cid => { if (o.isNew) it.c = cid; else moveItemToCat(it, cid); touch(); if (o.recat) o.recat(it); }, { id: 'edCat', 'aria-label': 'Subcategoría' });
   const off = sw(!it.off, v => { it.off = v ? 0 : 1; touch(); }, 'Disponible', { id: 'edOn' });
@@ -1240,7 +1270,8 @@ function editorFields(it, o) {
   const sr = (t, hp, ctl) => h('div', { class: 'srow' }, h('div', { class: 'grow' }, h('b', {}, t), hp ? h('div', { class: 'help' }, hp) : null), ctl);
   w.append(photo,
     h('div', { class: 'field' }, h('label', { for: 'edName' }, 'Nombre'), nm),
-    h('div', { class: 'field' }, h('label', { for: 'edDesc' }, 'Descripción'), ds),
+    h('div', { class: 'field' }, h('label', { for: 'edDesc' }, 'Descripción'), ds,
+      h('div', { class: 'help' }, 'Escribe un ingrediente por línea. Una línea que termina en punto aparece como nota (ej.: Incluye papas fritas.).'), dpv),
     h('div', { class: 'g2' }, h('div', { class: 'field' }, h('label', { for: 'edPrice' }, 'Precio'), pr), h('div', { class: 'field' }, h('label', { for: 'edCat' }, 'Subcategoría'), cat)),
     h('div', { class: 'card' }, sr('Disponible', 'Si lo apagas, el cliente no lo ve', off), h('div', { class: 'sep' }), sr('Etiqueta Veggie', '', veg), h('div', { class: 'sep' }), sr('Modelo para AR', 'Botón "Ver en tu mesa"', m3)));
   return w;

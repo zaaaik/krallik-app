@@ -341,7 +341,7 @@ function parseDesc(text){
   const t = String(text||'').trim(); if(!t) return {items:[],notes:[]};
   if(/\n/.test(t)){ // el dueño escribió una línea por ingrediente
     const lines = t.split(/\n+/).map(x=>x.replace(/^[-•*\s]+/,'').trim()).filter(Boolean);
-    return {items:lines.map(cap1),notes:[]};
+    return {items:lines.filter(l=>!/\.$/.test(l)).map(cap1),notes:lines.filter(l=>/\.$/.test(l))};
   }
   const sent = t.split(/(?<=\.)\s+/).map(x=>x.trim()).filter(Boolean);
   const first = sent[0].replace(/\.$/,'');
