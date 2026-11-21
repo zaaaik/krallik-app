@@ -226,7 +226,7 @@ async function handle(req, res) {
 
     if (action === 'me' && method === 'GET') return json(res, 200, { ok: 1, name: r.name });
     if (action === 'menu' && method === 'PUT') {
-      const saved = store.saveMenu(slug, await readBody(req));
+      const saved = store.saveMenu(slug, await readBody(req, 4 * 1024 * 1024));
       return json(res, 200, { ok: 1, items: saved.items.length });
     }
     if (action === 'upload' && method === 'POST') {

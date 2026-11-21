@@ -270,19 +270,16 @@ h1.h1{font-size:26px;font-weight:700;line-height:1.15}
 .acts2 .btn{min-height:48px}
 .mvrow{display:flex;align-items:center;gap:8px}
 
-.dsk{flex:1;min-height:0;display:grid;grid-template-columns:248px minmax(0,1fr)}
-.dsk.c3{grid-template-columns:248px minmax(0,1fr) 340px}
-.dsk.cp{grid-template-columns:248px minmax(0,1fr) 400px}
+.dsk{flex:1;min-height:0;display:grid;grid-template-columns:var(--sbw,232px) minmax(0,1fr)}
+.dsk.cp{grid-template-columns:var(--sbw,232px) minmax(0,1fr) 400px}
+@media (max-width:1279px){.dsk{--sbw:200px}}
 .side{background:var(--ink);color:#fff;padding:20px 14px;display:flex;flex-direction:column;gap:4px;overflow-y:auto;min-height:0}
 .side :focus-visible{outline-color:#fff}
 .side .mark{padding:4px 12px 18px}
 .sn{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px;padding:0 12px;border-radius:10px;color:#c3cad1;font-weight:600;font-size:14px;text-decoration:none;border:0;background:none;width:100%;text-align:left}
-.sn[aria-current=page]{background:rgba(255,255,255,.1);color:#fff}
+.sn[aria-current=page]{background:var(--ember);color:#fff}
 .sn small{font-size:12px;color:#8b949c;font-weight:600}
-.sn.sub{padding-left:28px}
-.sn.sub[aria-current=page]{background:var(--ember);color:#fff}
-.sn.sub[aria-current=page] small{color:#ffd9d2}
-.sn.add{color:#f08b78}
+.sn[aria-current=page] small{color:#ffd9d2}
 .side .foot{margin-top:auto;padding:12px;border-top:1px solid rgba(255,255,255,.12);display:flex;flex-direction:column;gap:8px}
 .side .foot .btn{background:transparent;color:#fff;border-color:rgba(255,255,255,.3)}
 .side .foot .quiet{border:0;background:none;color:#aab2b9;font-size:13px;font-weight:600;padding:0;text-align:left;min-height:44px}
@@ -295,9 +292,9 @@ h1.h1{font-size:26px;font-weight:700;line-height:1.15}
 .dside{background:var(--surface);border-left:1px solid var(--line);min-height:0;display:flex;flex-direction:column}
 .dside .pad{padding:24px;gap:14px}
 .dpv{background:#e4e7e9;border-left:1px solid var(--line);padding:22px;display:flex;flex-direction:column;align-items:center;gap:12px;min-height:0}
-.th{display:grid;grid-template-columns:28px 44px minmax(0,1fr) 120px 96px 110px;gap:14px;align-items:center;padding:0 16px}
+.th{display:grid;grid-template-columns:28px 36px minmax(0,1fr) 88px 60px;gap:10px;align-items:center;padding:0 12px}
 .th.h{min-height:40px;background:#f7f8f6;border-bottom:1px solid var(--line)}
-.tr{min-height:64px;border-bottom:1px solid var(--line);background:var(--surface)}
+.tr{min-height:58px;border-bottom:1px solid var(--line);background:var(--surface)}
 .tr:last-child{border-bottom:0}
 .tr.sel{background:var(--ember-soft);box-shadow:inset 3px 0 0 var(--ember)}
 .tr.hl{background:#fff4f1}
@@ -308,7 +305,7 @@ h1.h1{font-size:26px;font-weight:700;line-height:1.15}
 .tr.off .tn b{color:var(--mute)}
 .tr .tn small{display:block;font-size:13px;color:var(--mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .tr .tn b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.tr input.tp{width:96px;min-height:44px;padding:0 8px;border-color:transparent;background:transparent;font-size:16px}
+.tr input.tp{width:88px;min-height:44px;padding:0 8px;border-color:transparent;background:transparent;font-size:16px}
 .tr input.tp:hover{border-color:var(--line);background:var(--surface)}
 .tr input.tp:focus{border-color:var(--ink);background:var(--surface)}
 .tr.off input.tp{color:var(--mute)}
@@ -316,7 +313,75 @@ h1.h1{font-size:26px;font-weight:700;line-height:1.15}
 .cath{display:flex;justify-content:space-between;align-items:baseline;padding:10px 16px 6px;background:var(--surface);border-bottom:1px solid var(--line)}
 .cath b{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
 .tcard{overflow:hidden}
-@media (max-width:1279px){.th{grid-template-columns:28px 44px minmax(0,1fr) 96px 120px}.th .c-sub{display:none}}
+
+/* platos (escritorio): pestañas de secciones, columna de subcategorías, editor deslizable */
+.dtop .sbox{width:300px;flex:none}
+.dtop .sbox input,.subq .sbox input,.pop .sbox input{padding:0!important}
+.dtop .tot{display:flex;align-items:center;gap:12px;min-width:0}
+.stabs{position:relative;flex:none;height:53px;display:flex;align-items:center;gap:2px;padding:0 10px;background:var(--surface);border-bottom:1px solid var(--line)}
+.tabs-scroll{position:relative;flex:1;min-width:0;display:flex;align-items:center;overflow-x:auto;scrollbar-width:none;align-self:stretch}
+.tabs-scroll::-webkit-scrollbar{display:none}
+#secTabs{display:flex;flex:none;align-self:stretch}
+.tab{flex:none;display:inline-flex;align-items:center;gap:8px;height:52px;padding:0 14px;border:0;border-bottom:3px solid transparent;background:none;font-weight:700;font-size:14px;color:var(--mute);white-space:nowrap}
+.tab[aria-selected=true]{color:var(--ink);border-bottom-color:var(--ember)}
+.tab .cnt,.copt .cnt,.sname .cnt{font-size:12px;font-weight:700;min-width:24px;padding:1px 8px;border-radius:99px;background:var(--fill);color:var(--mute);text-align:center;font-variant-numeric:tabular-nums}
+.tab[aria-selected=true] .cnt{background:var(--ember-soft);color:var(--ember)}
+.tab:focus-visible,.copt:focus-visible,.sname:focus-visible{outline-offset:-3px}
+.tabs-prev,.tabs-next,.tab-plus{width:44px;height:44px;flex:none;display:grid;place-items:center;border:0;border-radius:var(--r-s);background:none;color:var(--ink);font-size:24px;line-height:1;padding:0}
+.tabs-prev:hover,.tabs-next:hover,.tab-plus:hover{background:var(--fill)}
+.tabs-prev:disabled,.tabs-next:disabled{opacity:.35;cursor:default}
+.tab-plus{color:var(--ember);margin-left:4px;font-size:26px}
+#secAll{flex:none;min-height:44px;margin-left:4px;padding:0 14px;display:inline-flex;align-items:center;gap:6px;border:1.5px solid var(--ink);border-radius:var(--r-s);background:var(--surface);font-weight:700;font-size:14px;white-space:nowrap}
+#secAll[aria-expanded=true]{background:var(--ink);color:#fff}
+.stabs.dim .tabs-scroll,.subcol.dim .sublist{opacity:.5}
+.pop{position:absolute;right:10px;top:calc(100% + 4px);width:min(520px,calc(100% - 20px));z-index:40;background:var(--surface);border:1px solid var(--line);border-radius:16px;box-shadow:0 18px 48px rgba(21,24,28,.25);padding:14px;display:flex;flex-direction:column;gap:10px}
+.pop .sbox{background:var(--bg)}
+.popbody{max-height:min(46vh,360px);overflow-y:auto;padding:2px}
+.popfoot{display:flex;align-items:center;justify-content:space-between;gap:10px;border-top:1px solid var(--line);padding-top:10px}
+.seclist{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(var(--rows,1),auto);grid-auto-flow:column;gap:2px 12px}
+.sitem{display:flex;align-items:center;gap:2px;border-radius:10px;min-height:44px}
+.sitem .hsp{width:28px;flex:none}
+.sitem .handle,.copt .handle{width:28px;min-width:28px;height:44px;font-size:16px;color:#b4bbc2}
+.sname{flex:1;min-width:0;display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px;border:0;background:none;text-align:left;padding:0 10px 0 2px;font-weight:600;font-size:14px;border-radius:10px}
+.sitem:hover:not(.on){background:var(--fill)}
+.sitem.on{background:var(--ink);color:#fff}
+.sitem.on .cnt,.copt[aria-selected=true] .cnt{background:rgba(255,255,255,.18);color:#fff}
+.sitem.on .handle,.copt[aria-selected=true] .handle{color:#8b949c}
+.sitem.dropto{box-shadow:inset 0 0 0 2px var(--ember)}
+.pbody{flex:1;min-height:0;display:flex}
+.subcol{flex:none;width:250px;background:#f9faf8;border-right:1px solid var(--line);display:flex;flex-direction:column;min-height:0}
+.subh{flex:none;padding:16px 16px 8px}
+.subq{flex:none;padding:0 12px 8px}
+.subq .sbox{background:var(--surface);border-color:var(--line)}
+.sublist{position:relative;flex:1;min-height:0;overflow-y:auto;padding:2px 8px 8px}
+.copt{display:flex;align-items:center;gap:2px;min-height:44px;padding:0 10px 0 2px;border-radius:10px;font-weight:600;font-size:14px;color:#2b3137;cursor:pointer;user-select:none}
+.copt.all{padding-left:12px}
+.copt .nm{flex:1;min-width:0}
+.copt:hover:not([aria-selected=true]){background:var(--fill)}
+.copt[aria-selected=true]{background:var(--ink);color:#fff}
+.copt.new{border:1.5px solid var(--ember);background:var(--surface);padding:0 10px 0 4px;margin-bottom:4px;cursor:default}
+.copt.new input{border:0!important;box-shadow:none!important;background:transparent!important;min-height:40px;padding:0 6px;font-size:14px;font-weight:600}
+.copt .ent{font-size:11px;font-weight:700;color:var(--ember);white-space:nowrap}
+.subfoot{flex:none;padding:10px 12px 12px;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:8px}
+#catNew{min-height:44px;border:1.5px dashed #c3c9ce;background:var(--surface);color:var(--ember);font-weight:700;border-radius:var(--r-s)}
+.subfoot .help{font-size:12px;text-align:center}
+.pmain{flex:1;min-width:0;display:flex;flex-direction:column;min-height:0}
+.phd{flex:none;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 20px 12px}
+.phd h2{font-size:22px;font-weight:700;line-height:1.15}
+.phd>div:first-child{min-width:0}
+.pscroll{flex:1;min-height:0;overflow-y:auto;padding:0 20px 24px;overscroll-behavior:contain}
+.tr .tn small.where{color:var(--ember);font-weight:600}
+.edwrap{flex:none;width:0;overflow:hidden;background:var(--surface);border-left:1px solid transparent;visibility:hidden;transition:width .22s ease,visibility 0s .22s}
+.edwrap.open{width:340px;border-left-color:var(--line);visibility:visible;transition:width .22s ease}
+.edin{width:340px;height:100%;display:flex;flex-direction:column;min-height:0}
+.edin .edh{align-items:center;padding:14px 8px 12px 18px;border-bottom:1px solid var(--line);flex:none}
+.edin .edh h2{font-size:20px;margin-top:0}
+.edx{border:0;background:none;font-size:26px;line-height:1}
+.edbody{flex:1;min-height:0;overflow-y:auto}
+.edpad{padding:16px 18px;display:flex;flex-direction:column;gap:16px}
+.edfoot{flex:none;display:flex;gap:10px;padding:12px 16px;border-top:1px solid var(--line);background:var(--surface)}
+.edfoot .btn{min-height:48px}
+@media (max-width:1279px){.subcol{width:216px}.edwrap.open{width:316px}.edin{width:316px}.dtop .sbox{width:272px}.dtop{padding:0 16px}.phd{padding:14px 14px 10px}.pscroll{padding:0 14px 20px}.pbody.eo .th .photo,.pbody.eo .th .ph{display:none}.pbody.eo .th{grid-template-columns:28px minmax(0,1fr) 84px 60px}}
 
 /* inicio de sesión */
 #login{position:fixed;inset:0;z-index:100;background:var(--bg);display:flex;flex-direction:column;overflow:auto;transition:opacity .22s ease}
@@ -339,11 +404,18 @@ h1.h1{font-size:26px;font-weight:700;line-height:1.15}
 @media (min-width:760px){#login{flex-direction:row}#login .hero{flex:1;min-height:0;padding:40px}#login .hero h1{font-size:52px}#login form{flex:none;width:480px;max-width:none;justify-content:center;padding:40px 56px}#login .lfoot{margin-top:24px}}
 
 /* diálogo y aviso */
-#ask{border:0;border-radius:18px;padding:22px;max-width:min(420px,calc(100vw - 32px));width:100%;background:var(--surface);color:var(--ink);box-shadow:0 20px 60px rgba(21,24,28,.35)}
-#ask::backdrop{background:rgba(21,24,28,.5)}
+#ask,#nsDlg{border:0;border-radius:18px;padding:22px;max-width:min(420px,calc(100vw - 32px));width:100%;background:var(--surface);color:var(--ink);box-shadow:0 20px 60px rgba(21,24,28,.35)}
+#ask::backdrop,#nsDlg::backdrop{background:rgba(21,24,28,.5)}
 #ask h2{font-family:var(--disp);font-size:20px;margin-bottom:8px}
 #ask p{color:var(--mute);margin-bottom:18px;overflow-wrap:anywhere}
 #ask .acts{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap}
+#nsDlg{max-width:min(440px,calc(100vw - 32px))}
+#nsDlg h2{font-family:var(--disp);font-size:22px;margin-bottom:14px}
+#nsDlg form{display:flex;flex-direction:column;gap:14px}
+#nsDlg .acts{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.seg button{min-height:48px;border-radius:var(--r-s);border:1.5px solid var(--line);background:var(--surface);font-weight:700;font-size:15px}
+.seg button[aria-checked=true]{background:var(--ink);border-color:var(--ink);color:#fff}
 #toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(150px + var(--sb));z-index:90;background:var(--ink);color:#fff;border-radius:12px;padding:12px 18px;font-weight:600;max-width:calc(100vw - 32px);text-align:center;box-shadow:0 8px 24px rgba(0,0,0,.25)}
 .mode-t #toast,.mode-d #toast{bottom:28px}
 @media (max-width:420px){.two.stack{grid-template-columns:1fr}}
@@ -383,6 +455,18 @@ h1.h1{font-size:26px;font-weight:700;line-height:1.15}
   <p id="askText"></p>
   <div class="acts"><button type="button" id="askCancel" class="btn ghost">Cancelar</button><button type="button" id="askOk" class="btn dark">Aceptar</button></div>
 </dialog>
+<dialog id="nsDlg" aria-labelledby="nsTitle">
+  <form id="nsForm" novalidate>
+    <h2 id="nsTitle">Nueva sección</h2>
+    <div class="field"><label for="nsName">Nombre</label><input id="nsName" maxlength="60" autocomplete="off" placeholder="Ej.: Pizzas" aria-describedby="nsErr"><div class="err" id="nsErr" role="alert"></div></div>
+    <div class="field"><span class="lbl" id="nsWhenL">¿Cuándo se muestra?</span>
+      <div class="seg" role="radiogroup" aria-labelledby="nsWhenL"><button type="button" role="radio" id="nsAlways" aria-checked="true">Siempre</button><button type="button" role="radio" id="nsTimed" aria-checked="false">Días y horas</button></div></div>
+    <div id="nsTimedBox" hidden></div>
+    <p class="help">Después puedes agregarle subcategorías y platos.</p>
+    <div class="acts"><button type="button" id="nsCancel" class="btn ghost">Cancelar</button><button type="submit" id="nsOk" class="btn primary">Crear sección</button></div>
+  </form>
+</dialog>
+<div id="announce" class="sr" role="status" aria-live="polite"></div>
 <div id="toast" role="status" aria-live="polite" hidden></div>
 
 <script>
@@ -789,9 +873,10 @@ function moveInSubseq(arr, pred, from, to) {
 const reorderItems = (cid, f, t) => moveInSubseq(D.items, i => i.c === cid, f, t);
 const moveCat = (gid, f, t) => moveInSubseq(D.cats, c => gid ? c.g === gid : loose(c), f, t);
 function moveGroup(f, t) { if (f < 0 || t < 0 || f >= D.groups.length || t >= D.groups.length || f === t) return false; const [g] = D.groups.splice(f, 1); D.groups.splice(t, 0, g); return true; }
-function addGroup() { const g = { id: 'g' + Date.now().toString(36), name: 'Nueva sección', days: [], from: 0, to: 24, _k: nk() }; D.groups.push(g); return g; }
+function uid(p, list) { let id; do { id = p + Date.now().toString(36) + (NK++ % 1296).toString(36); } while (list.some(x => x.id === id)); return id; }
+function addGroup(o) { o = o || {}; const g = { id: uid('g', D.groups), name: o.name || 'Nueva sección', days: o.days || [], from: o.from == null ? 0 : o.from, to: o.to == null ? 24 : o.to, _k: nk() }; D.groups.push(g); return g; }
 function removeGroup(gid) { D.cats.forEach(c => { if (c.g === gid) c.g = ''; }); D.groups = D.groups.filter(g => g.id !== gid); }
-function addCat(gid, name) { const c = { id: 'c' + Date.now().toString(36) + (NK++ % 100), name: name || 'Nueva subcategoría', sub: '', g: gid || '', _k: nk() }; D.cats.push(c); return c; }
+function addCat(gid, name) { const c = { id: uid('c', D.cats), name: name || 'Nueva subcategoría', sub: '', g: gid || '', _k: nk() }; D.cats.push(c); return c; }
 function removeCat(cid) { if (D.cats.length <= 1) return false; D.items = D.items.filter(i => i.c !== cid); D.cats = D.cats.filter(c => c.id !== cid); return true; }
 function insertAfterCat(it, cid) {
   let last = -1; D.items.forEach((x, i) => { if (x.c === cid) last = i; });
@@ -834,7 +919,7 @@ function countChanges() {
 const dirtyItem = it => { const b = S.baseMap.get(it._k); return !b || iSig(b) !== iSig(it); };
 let raf = 0;
 function markChanged() {
-  S.changes = countChanges(); updateSaveUI(); refreshSide();
+  S.changes = countChanges(); updateSaveUI(); refreshSide(); refreshCounts();
   if (raf) return;
   raf = requestAnimationFrame(() => { raf = 0; renderPreview(); saveDraft(); });
 }
@@ -1240,8 +1325,8 @@ function render(o) {
   document.body.className = 'mode-' + m;
   const root = $('#root'); root.replaceChildren(m === 'm' ? shellM(R) : m === 't' ? shellT(R) : shellD(R));
   $$('.scr').forEach((e, i) => { if (ys[i]) e.scrollTop = ys[i]; });
-  updateSaveUI(); renderPreview();
-  if (S.focusSearch) { S.focusSearch = false; const s = $('#cardSearch'); if (s) s.focus({ preventScroll: true }); }
+  updateSaveUI(); renderPreview(); postRender();
+  if (S.focusSearch) { S.focusSearch = false; const s = $('#deskSearch') || $('#cardSearch'); if (s) s.focus({ preventScroll: true }); }
   else if (o.focus) focusHandle(o.focus);
   else if (fid && o.keep) { const e = document.getElementById(fid); if (e) e.focus({ preventScroll: true }); }
   const hl = $('.dish.hl, .tr.hl'); if (hl) { hl.scrollIntoView({ block: 'center' }); setTimeout(() => { S.hl = ''; $$('.hl').forEach(x => x.classList.remove('hl')); }, 3500); }
@@ -1315,8 +1400,8 @@ function chipRows(m) {
   }
   return rows;
 }
-function searchBox(ph, onInput) {
-  const si = h('input', { id: 'cardSearch', type: 'search', placeholder: ph, 'aria-label': ph, value: S.q, autocomplete: 'off' });
+function searchBox(ph, onInput, id) {
+  const si = h('input', { id: id || 'cardSearch', type: 'search', placeholder: ph, 'aria-label': ph, value: S.q, autocomplete: 'off' });
   si.addEventListener('input', () => { S.q = si.value; onInput(); });
   return h('div', { class: 'sbox' }, ic('search', 20), si);
 }
@@ -1497,31 +1582,40 @@ function editorM(R) {
 // Editor de la columna derecha (tablet y escritorio).
 function editorPanel(wide) {
   const isNew = !!S.nw && route().name === 'nuevo', it = isNew ? S.nw : D.items.find(i => i._k === S.selK);
-  if (!it) return h('div', { class: 'empty' }, 'Elige un plato de la lista para editarlo aquí.');
+  if (!it) return wide ? h('div') : h('div', { class: 'empty' }, 'Elige un plato de la lista para editarlo aquí.');
   const err = h('div', { class: 'err', role: 'alert' });
   const ttl = h('h2', { class: 'disp' }, it.n || (isNew ? 'Nuevo plato' : '(sin nombre)'));
   const sync = x => {
     ttl.textContent = x.n || (isNew ? 'Nuevo plato' : '(sin nombre)');
-    head.lastChild.replaceWith(availBadge(x));
+    if (!wide) head.lastChild.replaceWith(availBadge(x));
     if (!isNew) syncRows(x);
   };
-  const head = h('div', { class: 'edh' }, h('div', { style: 'min-width:0' }, h('div', { class: 'cap' }, isNew ? 'Agregando' : 'Editando'), ttl), availBadge(it));
+  const head = h('div', { class: 'edh' }, h('div', { style: 'min-width:0;flex:1' }, h('div', { class: 'cap' }, isNew ? 'Agregando' : 'Editando'), ttl),
+    wide ? h('button', { type: 'button', class: 'ibtn edx', id: 'edClose', 'aria-label': 'Cerrar editor', title: 'Cerrar (Esc)', on: { click: () => closeEditor({ focus: true }) } }, '×') : availBadge(it));
   const after = () => go(S.g ? platosHash(S.g, S.c) : curHash());
   const acts = h('div', { class: 'acts2' },
     isNew ? h('button', { type: 'button', class: 'btn danger', id: 'edCancel', on: { click: () => cancelNew(after) } }, 'Cancelar')
       : h('button', { type: 'button', class: 'btn danger', id: 'edRemove', on: { click: () => removeCurrent(it, () => { drawList(); renderAside(); refreshSide(); }) } }, 'Quitar'),
     h('button', { type: 'button', class: 'btn primary grow js-busy', id: 'edSave', on: { click: async () => { if (isNew) { await commitNew(err); return; } if (S.changes) await save(); else toast('Todo está guardado'); } } }, 'Guardar plato'));
-  const mvBox = isNew ? null : (() => {
+  const mvBox = isNew || wide ? null : (() => {
     const mv = d => { const idx = itemsOf(it.c).indexOf(it); if (reorderItems(it.c, idx, idx + d)) { markChanged(); drawList(); } };
     return h('div', { class: 'mvrow' }, h('span', { class: 'help grow' }, 'Mover en la lista'), h('button', { type: 'button', class: 'ibtn', 'aria-label': 'Subir plato', on: { click: () => mv(-1) } }, '↑'), h('button', { type: 'button', class: 'ibtn', 'aria-label': 'Bajar plato', on: { click: () => mv(1) } }, '↓'));
   })();
   const fields = editorFields(it, { isNew, sync, err, compact: wide, photoHint: wide ? 'Sin foto · arrastra una imagen' : 'Arrastra una imagen o usa el botón', recat: x => { drawList(); refreshSide(); } });
+  if (wide) { acts.className = 'edfoot'; return h('div', { class: 'edin', 'data-testid': 'editor' }, head, h('div', { class: 'edbody' }, h('div', { class: 'edpad' }, fields, err)), acts); }
   const w = h('div', { class: 'col', style: 'gap:18px', 'data-testid': 'editor' }, head, fields, mvBox, err, acts);
   return w;
 }
 function renderAside() {
   const a = $('#aside'); if (!a) return;
-  a.replaceChildren(editorPanel(MODE() === 'd'));
+  const d = MODE() === 'd';
+  a.replaceChildren(editorPanel(d));
+  const w = $('.edwrap');
+  if (w) {
+    const open = !!(S.nw && route().name === 'nuevo') || D.items.some(i => i._k === S.selK);
+    w.classList.toggle('open', open); w.inert = !open; w.setAttribute('aria-hidden', String(!open));
+    const pb = w.parentElement; if (pb) pb.classList.toggle('eo', open);
+  }
 }
 
 /* ---------- lista de platos en tablet / escritorio ---------- */
@@ -1531,7 +1625,7 @@ function syncRows(it) {
   const r = $('.tr[data-k="' + k + '"]');
   if (r) {
     r.setAttribute('data-name', it.n); $('.tn b', r).textContent = it.n || '(sin nombre)';
-    const sm = $('.tn small', r); if (sm) { sm.textContent = it.d || ''; sm.hidden = !it.d; }
+    const sm = $('.tn .dsc', r); if (sm) { sm.textContent = it.d || ''; sm.hidden = !it.d || r.classList.contains('srch'); }
     const tp = $('.tp', r); if (tp !== document.activeElement) tp.value = it.p || '';
     r.classList.toggle('off', !!it.off); $('.sw', r).setAttribute('aria-checked', String(!it.off));
   }
@@ -1567,17 +1661,17 @@ function drawLi(b) {
 function drawTable(b) {
   const box = b || $('#deskTable'); if (!box) return; box.replaceChildren();
   const q = norm(S.q.trim());
-  const card = h('div', { class: 'card tcard' }, h('div', { class: 'th h cap' }, h('span'), h('span'), h('span', {}, 'Plato'), h('span', { class: 'c-sub' }, 'Subcategoría'), h('span', {}, 'Precio'), h('span', {}, 'Disponible')));
+  const card = h('div', { class: 'card tcard' }, h('div', { class: 'th h cap' }, h('span'), h('span', { class: 'ph' }), h('span', {}, 'Plato'), h('span', {}, 'Precio'), h('span', { class: 'sr' }, 'Disponible')));
   if (q) {
     const r = searchList(q);
     if (!r.list.length) { box.append(h('div', { class: 'empty' }, 'Nada coincide con la búsqueda.')); return; }
-    const grp = h('div'); r.list.forEach(it => grp.append(trow(it, false))); card.append(grp);
-    box.append(h('div', { class: 'hint', style: 'margin:0 0 8px' }, 'Resultados en todo el menú. Quita la búsqueda para ordenar.'), card);
+    const grp = h('div'); r.list.forEach(it => { const c = catById(it.c); grp.append(trow(it, false, (secOfCat(c).name || '') + ' › ' + (c ? c.name : ''))); }); card.append(grp);
+    box.append(card);
     if (r.extra > 0) box.append(h('div', { class: 'hint', style: 'margin-top:8px' }, 'Hay ' + r.extra + ' más: afina la búsqueda.'));
     return;
   }
   const cs = catsOf(S.g).filter(x => !S.c || x.id === S.c);
-  if (!cs.length) { box.append(h('div', { class: 'empty' }, 'Esta sección no tiene subcategorías. Agrégalas en Ajustes › Secciones.')); return; }
+  if (!cs.length) { box.append(h('div', { class: 'empty' }, 'Sin subcategorías. Agrega la primera.')); return; }
   cs.forEach(cat => {
     if (cs.length > 1) card.append(h('div', { class: 'cath' }, h('b', {}, cat.name || '(sin nombre)'), h('span', { class: 'help' }, plural(itemsOf(cat.id).length, 'plato', 'platos'))));
     const grp = h('div', { 'data-c': cat.id });
@@ -1588,12 +1682,10 @@ function drawTable(b) {
   });
   box.append(card);
 }
-function trow(it, handle) {
-  const r = h('div', { class: 'th tr' + (S.selK === it._k && !S.nw ? ' sel' : '') + (it.off ? ' off' : '') + (S.hl === it._k ? ' hl' : ''), 'data-k': it._k, 'data-name': it.n });
-  const c = catById(it.c);
-  r.append(handle ? handleBtn() : h('span'), thumb(it, 44),
-    h('button', { type: 'button', class: 'tn', on: { click: () => pick(it) } }, h('b', {}, it.n || '(sin nombre)'), h('small', { hidden: !it.d }, it.d)),
-    h('span', { class: 'badge off c-sub', style: 'justify-self:start;max-width:100%;overflow:hidden;text-overflow:ellipsis' }, c ? c.name : ''),
+function trow(it, handle, where) {
+  const r = h('div', { class: 'th tr' + (where ? ' srch' : '') + (S.selK === it._k && !S.nw ? ' sel' : '') + (it.off ? ' off' : '') + (S.hl === it._k ? ' hl' : ''), 'data-k': it._k, 'data-name': it.n });
+  r.append(handle ? handleBtn() : h('span'), thumb(it, 36),
+    h('button', { type: 'button', class: 'tn', on: { click: () => pick(it) } }, h('b', {}, it.n || '(sin nombre)'), where ? h('small', { class: 'where' }, where) : null, h('small', { class: 'dsc', hidden: !it.d || !!where }, it.d)),
     priceInput(it, 'p', { class: 'tp num', 'aria-label': 'Precio de ' + (it.n || 'plato') }, () => { if (S.selK === it._k) syncEditor(it); markChanged(); }),
     sw(!it.off, v => { it.off = v ? 0 : 1; r.classList.toggle('off', !v); syncEditor(it); markChanged(); }, 'Disponible', { class: 'sw avail' }));
   r.addEventListener('click', e => { if (e.target.closest('.handle,.sw,input,button.tn')) return; pick(it); });
@@ -1650,6 +1742,338 @@ function scrAjustes(R, m) {
     h('button', { type: 'button', class: 'btn danger block', id: 'logout', style: 'margin-top:auto', on: { click: logout } }, 'Salir'));
 }
 
+/* ---------- PLATOS (escritorio): secciones en pestañas, subcategorías en columna, editor deslizable ---------- */
+const tabId = g => 'tab-' + (g || '_');
+const optId = c => c ? 'sub-' + c : 'subAll';
+const modalOpen = () => !!document.querySelector('dialog[open]');
+function say(t) { const a = $('#announce'); if (!a) return; a.textContent = a.textContent.trim() === t ? t + ' ' : t; }
+function curSec() { const s = sections(); return s.find(x => x.id === S.g) || s[0] || null; }
+function counts() {
+  const gids = new Set(D.groups.map(g => g.id)), byC = {}, byS = {};
+  D.items.forEach(i => { byC[i.c] = (byC[i.c] || 0) + 1; });
+  D.cats.forEach(c => { const g = c.g && gids.has(c.g) ? c.g : ''; byS[g] = (byS[g] || 0) + (byC[c.id] || 0); });
+  return { byC, byS };
+}
+function reveal(box, el, ax) {
+  if (!box || !el) return;
+  const x = ax === 'x', a = x ? el.offsetLeft : el.offsetTop, l = x ? el.offsetWidth : el.offsetHeight, v = x ? box.clientWidth : box.clientHeight, cur = x ? box.scrollLeft : box.scrollTop, pad = 12;
+  let t = cur; if (a - pad < cur) t = Math.max(0, a - pad); else if (a + l + pad > cur + v) t = a + l + pad - v;
+  if (t !== cur) { if (x) box.scrollLeft = t; else box.scrollTop = t; }
+}
+function syncUrl() { const u = curHash(); if (location.hash !== u) history.replaceState(null, '', u); const a = $('.side [data-nav=platos]'); if (a) a.setAttribute('href', u); }
+const focusTab = g => { const t = document.getElementById(tabId(g)); if (t) { t.focus({ preventScroll: true }); reveal($('#secScroll'), t, 'x'); } };
+const focusOpt = c => { const e = document.getElementById(optId(c)); if (e) { e.focus({ preventScroll: true }); reveal($('#subScroll'), e, 'y'); } };
+
+function tabEl(s, byS) {
+  const on = !!curSec() && s.id === curSec().id;
+  return h('button', { type: 'button', role: 'tab', id: tabId(s.id), class: 'tab', 'data-g': s.id, 'aria-selected': String(on), tabindex: on ? '0' : '-1' },
+    h('span', { class: 'tnm' }, s.name || '(sin nombre)'), h('span', { class: 'cnt' }, String(byS[s.id] || 0)));
+}
+function secBar() {
+  const secs = sections(), { byS } = counts();
+  const tabs = h('div', { id: 'secTabs', role: 'tablist', 'aria-label': 'Secciones', on: { keydown: tabsKey, click: e => { const t = e.target.closest('[role=tab]'); if (t) selectSection(t.dataset.g, { focus: true }); } } }, secs.map(s => tabEl(s, byS)));
+  const plus = h('button', { type: 'button', id: 'secPlus', class: 'tab-plus', 'aria-label': 'Nueva sección', title: 'Nueva sección', on: { click: e => openNewSection(e.currentTarget) } }, '+');
+  const sc = h('div', { id: 'secScroll', class: 'tabs-scroll' }, tabs, plus);
+  const step = d => () => sc.scrollBy({ left: d * Math.max(160, sc.clientWidth * .7), behavior: 'smooth' });
+  const prev = h('button', { type: 'button', class: 'tabs-prev', 'aria-label': 'Secciones anteriores', hidden: true, on: { click: step(-1) } }, '‹');
+  const next = h('button', { type: 'button', class: 'tabs-next', 'aria-label': 'Secciones siguientes', hidden: true, on: { click: step(1) } }, '›');
+  const all = h('button', { type: 'button', id: 'secAll', title: '← → moverse · Alt + ← → ordenar', 'aria-description': '← → moverse · Alt + ← → ordenar', 'aria-haspopup': 'dialog', 'aria-expanded': 'false', on: { click: () => ($('#secPop').hidden ? openPop() : closePop()) } }, h('span', { 'aria-hidden': 'true' }, '☰'), h('span', { class: 'al' }, 'Todas · ' + secs.length));
+  const list = h('div', { id: 'secList', class: 'seclist', on: { keydown: popKey, click: e => { const b = e.target.closest('.sname'); if (b) { closePop({ focus: false }); selectSection(b.parentElement.dataset.g, { focus: true }); } } } });
+  sortableGrid(list, (f, t) => moveSecTo(f, t));
+  const search = h('input', { id: 'secSearch', type: 'search', placeholder: 'Buscar sección', 'aria-label': 'Buscar sección', autocomplete: 'off', on: { input: () => rebuildPop(), keydown: e => { if (e.key === 'Enter') { e.preventDefault(); const b = $('#secList .sname'); if (b) b.click(); } } } });
+  const pop = h('div', { id: 'secPop', class: 'pop', role: 'dialog', 'aria-label': 'Todas las secciones', hidden: true, on: { keydown: e => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); closePop(); } }, focusout: e => { const p = $('#secPop'); if (p && !p.hidden && e.relatedTarget && !p.contains(e.relatedTarget) && e.relatedTarget !== $('#secAll')) closePop({ focus: false }); } } },
+    h('div', { class: 'sbox' }, ic('search', 18), search), h('div', { class: 'popbody' }, list),
+    h('div', { class: 'popfoot' }, h('span', { class: 'help' }, 'Arrastra ⋮⋮ o Alt + ↑ ↓'), h('button', { type: 'button', id: 'secNew', class: 'btn primary sm', on: { click: e => openNewSection($('#secAll')) } }, '+ Nueva sección')));
+  const bar = h('div', { class: 'stabs', id: 'secBar' }, prev, sc, next, all, pop);
+  sc.addEventListener('scroll', updateTabNav, { passive: true });
+  return bar;
+}
+function updateTabNav() {
+  const sc = $('#secScroll'); if (!sc) return;
+  const ov = sc.scrollWidth > sc.clientWidth + 1, p = $('.tabs-prev'), n = $('.tabs-next');
+  p.hidden = n.hidden = !ov; p.disabled = sc.scrollLeft <= 1; n.disabled = sc.scrollLeft + sc.clientWidth >= sc.scrollWidth - 1;
+}
+let tabRO = null;
+function postRender() {
+  const sc = $('#secScroll'); if (!sc) return;
+  if (tabRO) tabRO.disconnect();
+  if (window.ResizeObserver) { tabRO = new ResizeObserver(updateTabNav); tabRO.observe(sc); }
+  reveal(sc, $('#secTabs [aria-selected=true]'), 'x'); updateTabNav();
+  reveal($('#subScroll'), $('#subList [aria-selected=true]'), 'y');
+}
+function paintTabs() {
+  const cur = curSec(), id = cur ? cur.id : '';
+  $$('#secTabs .tab').forEach(t => { const on = t.dataset.g === id; t.setAttribute('aria-selected', String(on)); t.tabIndex = on ? 0 : -1; });
+  const pn = $('#secPanel'); if (pn) pn.setAttribute('aria-labelledby', tabId(id));
+  $$('#secList .sitem').forEach(r => r.classList.toggle('on', r.dataset.g === id));
+  reveal($('#secScroll'), $('#secTabs [aria-selected=true]'), 'x'); updateTabNav();
+}
+function rebuildTabs() {
+  const tabs = $('#secTabs'); if (!tabs) return;
+  const { byS } = counts(), secs = sections();
+  tabs.replaceChildren(...secs.map(s => tabEl(s, byS)));
+  $('#secAll .al').textContent = 'Todas · ' + secs.length;
+  paintTabs();
+}
+function refreshCounts() {
+  if (!D || !$('#secTabs')) return;
+  const { byC, byS } = counts(), set = (e, v) => { v = String(v || 0); if (e && e.textContent !== v) e.textContent = v; };
+  $$('#secTabs .tab').forEach(t => set($('.cnt', t), byS[t.dataset.g]));
+  $$('#secList .sitem').forEach(r => set($('.cnt', r), byS[r.dataset.g]));
+  $$('#subCats .copt').forEach(o => set($('.cnt', o), byC[o.dataset.c]));
+  const sec = curSec(); set($('#subAll .cnt'), sec ? byS[sec.id] : 0);
+}
+function dimNav(r) { r = r || document; const on = !!S.q.trim(); [$('#secBar', r), $('.subcol', r)].forEach(e => { if (e) e.classList.toggle('dim', on); }); }
+function onDeskSearch() { drawHead(); drawTable(); dimNav(); }
+function drawHead(r) {
+  r = r || document; const cap = $('#pCap', r), t = $('#pTitle', r); if (!cap) return;
+  const q = S.q.trim(), sec = curSec(), cur = effCat();
+  if (q) { cap.textContent = 'Todas las secciones ›'; t.textContent = 'Resultados'; }
+  else { cap.textContent = (sec ? sec.name : '') + ' ›'; t.textContent = cur ? (cur.name || '(sin nombre)') : 'Todos los platos'; }
+  const add = $('#addDeskItem', r); if (add) { const ok = !!(sec && catsOf(sec.id).length); add.disabled = !ok; add.title = ok ? '' : 'Primero crea una subcategoría'; }
+}
+function platosBody() {
+  const sec = curSec();
+  const subAll = h('div', { role: 'option', id: 'subAll', class: 'copt all', 'data-c': '', 'aria-selected': 'true', tabindex: '0' }, h('span', { class: 'nm' }, 'Todas'), h('span', { class: 'cnt' }, '0'));
+  const cats = h('div', { id: 'subCats', role: 'group' });
+  sortable(cats, (f, to) => moveSubTo(f, to, false));
+  const listbox = h('div', { id: 'subList', role: 'listbox', 'aria-label': 'Subcategorías', on: { keydown: subKey, click: e => { const o = e.target.closest('[role=option]'); if (!o || e.target.closest('.handle')) return; selectCat(o.dataset.c, { focus: true }); } } }, subAll, cats);
+  const subcol = h('div', { class: 'subcol' }, h('div', { class: 'subh cap', id: 'subCount' }),
+    h('div', { class: 'subq' }, h('div', { class: 'sbox' }, ic('search', 18), h('input', { id: 'catSearch', type: 'search', placeholder: 'Buscar subcategoría', 'aria-label': 'Buscar subcategoría', autocomplete: 'off', on: { input: () => drawSubs() } }))),
+    h('div', { id: 'subScroll', class: 'sublist scr' }, listbox),
+    h('div', { class: 'subfoot' }, h('button', { type: 'button', id: 'catNew', on: { click: openCatNew } }, '+ Subcategoría'), h('div', { class: 'help' }, '↑ ↓ moverse · Alt + ↑ ↓ ordenar')));
+  const pmain = h('div', { class: 'pmain' },
+    h('div', { class: 'phd' }, h('div', {}, h('div', { class: 'cap', id: 'pCap' }), h('h2', { class: 'disp ellip', id: 'pTitle' })),
+      h('button', { type: 'button', id: 'addDeskItem', class: 'btn primary sm', on: { click: () => { newDraft(); S.selK = ''; go('#nuevo'); } } }, '+ Plato')),
+    h('div', { class: 'pscroll scr' }, h('div', { id: 'deskTable', 'data-testid': 'cards' })));
+  const ed = h('aside', { class: 'edwrap', 'aria-label': 'Editor del plato' }, h('div', { id: 'aside', style: 'height:100%' }));
+  const body = h('div', { class: 'pbody', id: 'secPanel', role: 'tabpanel', 'aria-labelledby': tabId(sec ? sec.id : '') }, subcol, pmain, ed);
+  drawSubs(body); drawHead(body); dimNav(body);
+  return body;
+}
+/* ----- subcategorías ----- */
+function drawSubs(r) {
+  r = r || document; const list = $('#subCats', r); if (!list) return;
+  const sec = curSec(), cs = sec ? catsOf(sec.id) : [], inp = $('#catSearch', r), q = norm(inp ? inp.value : '').trim();
+  const { byC, byS } = counts();
+  $('#subCount', r).textContent = 'Subcategorías · ' + cs.length;
+  $('#subAll .cnt', r).textContent = String(sec ? byS[sec.id] || 0 : 0);
+  const vis = q ? cs.filter(c => norm(c.name).includes(q)) : cs, frag = document.createDocumentFragment();
+  vis.forEach(c => frag.append(h('div', { role: 'option', id: optId(c.id), class: 'copt', 'data-c': c.id, 'data-k': c._k, 'aria-selected': 'false', tabindex: '-1' },
+    q ? null : h('button', { type: 'button', class: 'handle', tabindex: '-1', 'aria-label': 'Arrastrar para ordenar (o Alt con flecha arriba o abajo)', title: 'Arrastrar para ordenar' }, '⋮⋮'),
+    h('span', { class: 'nm ellip' }, c.name || '(sin nombre)'), h('span', { class: 'cnt' }, String(byC[c.id] || 0)))));
+  list.replaceChildren(frag);
+  paintSubSel(r);
+}
+function paintSubSel(r) {
+  r = r || document; const opts = $$('#subList [role=option]', r), want = S.c || '';
+  opts.forEach(o => o.setAttribute('aria-selected', String(o.dataset.c === want)));
+  const tab = opts.find(o => o.dataset.c === want) || $('#subAll', r);
+  opts.forEach(o => { o.tabIndex = o === tab ? 0 : -1; });
+}
+async function selectCat(cid, o) {
+  o = o || {};
+  if (S.nw && !(await closeEditor())) return;
+  if (S.selK) { const it = D.items.find(i => i._k === S.selK), ok = it && (!cid ? catsOf(S.g).some(c => c.id === it.c) : it.c === cid); if (!ok && !(await closeEditor())) return; }
+  S.c = cid; S.q = ''; const si = $('#deskSearch'); if (si) si.value = '';
+  syncUrl(); paintSubSel(); drawHead(); drawTable(); dimNav();
+  if (o.focus) focusOpt(cid); else reveal($('#subScroll'), document.getElementById(optId(cid)), 'y');
+}
+function subKey(e) {
+  const o = e.target.closest('[role=option]'); if (!o || e.target.closest('.handle') || modalOpen() || e.ctrlKey || e.metaKey) return;
+  if (!['ArrowUp', 'ArrowDown', 'Home', 'End'].includes(e.key)) return;
+  if (e.altKey) { if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return; e.preventDefault(); if (o.dataset.c) moveSubBy(o.dataset.c, e.key === 'ArrowUp' ? -1 : 1); return; }
+  if (e.shiftKey) return;
+  e.preventDefault();
+  const opts = $$('[role=option]', e.currentTarget), i = opts.indexOf(o);
+  const j = e.key === 'Home' ? 0 : e.key === 'End' ? opts.length - 1 : Math.max(0, Math.min(opts.length - 1, i + (e.key === 'ArrowUp' ? -1 : 1)));
+  selectCat(opts[j].dataset.c, { focus: true });
+}
+function moveSubTo(f, to, focus) {
+  const cs = catsOf(S.g), c = cs[f]; if (!c || !moveCat(S.g, f, to)) return;
+  markChanged(); drawSubs(); drawTable();
+  if (focus) focusOpt(c.id); else reveal($('#subScroll'), document.getElementById(optId(S.c)), 'y');
+  say((c.name || 'Subcategoría') + ': posición ' + (to + 1) + ' de ' + cs.length);
+}
+function moveSubBy(cid, d) {
+  if ($('#catSearch').value.trim()) { say('Quita la búsqueda para ordenar'); return; }
+  const i = catsOf(S.g).findIndex(c => c.id === cid), j = i + d; if (i < 0 || j < 0 || j >= catsOf(S.g).length) return;
+  moveSubTo(i, j, true);
+}
+function openCatNew() {
+  const sc = $('#subScroll'); if (!sc) return;
+  const old = $('#catNewRow'); if (old) { $('#catNewName').focus(); return; }
+  const inp = h('input', { id: 'catNewName', placeholder: 'Nombre', 'aria-label': 'Nombre de la subcategoría', maxlength: 80, autocomplete: 'off' });
+  const row = h('div', { id: 'catNewRow', class: 'copt new' }, inp, h('span', { class: 'ent' }, 'Enter ↵'));
+  sc.prepend(row); sc.scrollTop = 0; inp.focus();
+  let gone = false;
+  const cancel = back => { if (gone) return; gone = true; row.remove(); if (back) $('#catNew').focus(); };
+  inp.addEventListener('keydown', e => {
+    if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); cancel(true); }
+    if (e.key === 'Enter') {
+      e.preventDefault(); const n = inp.value.trim(); if (!n) return;
+      const c = addCat(curSec() ? curSec().id : '', n); markChanged(); cancel(false);
+      const cs = $('#catSearch'); if (cs) cs.value = '';
+      drawSubs(); selectCat(c.id, { focus: true });
+    }
+  });
+  inp.addEventListener('blur', () => { if (!inp.value.trim()) cancel(false); });
+}
+/* ----- secciones ----- */
+async function selectSection(gid, o) {
+  o = o || {};
+  if (gid === S.g && !S.q.trim()) { if (o.focus) focusTab(gid); return; }
+  if ((S.nw || S.selK) && !(await closeEditor())) return;
+  S.g = gid; S.c = ''; S.q = ''; const si = $('#deskSearch'); if (si) si.value = ''; const cq = $('#catSearch'); if (cq) cq.value = '';
+  syncUrl(); paintTabs(); drawSubs(); drawHead(); drawTable(); dimNav();
+  if (o.focus) focusTab(gid);
+}
+function tabsKey(e) {
+  const t = e.target.closest('[role=tab]'); if (!t || modalOpen() || e.ctrlKey || e.metaKey) return;
+  const k = e.key; if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(k)) return;
+  if (e.altKey) { if (k !== 'ArrowLeft' && k !== 'ArrowRight') return; e.preventDefault(); moveSecBy(t.dataset.g, k === 'ArrowLeft' ? -1 : 1); return; }
+  if (e.shiftKey) return;
+  e.preventDefault();
+  const tabs = $$('[role=tab]', e.currentTarget), i = tabs.indexOf(t), n = tabs.length;
+  const j = k === 'Home' ? 0 : k === 'End' ? n - 1 : (i + (k === 'ArrowLeft' ? -1 : 1) + n) % n;
+  selectSection(tabs[j].dataset.g, { focus: true });
+}
+function moveSecTo(f, t) {
+  const g = D.groups[f]; if (!g || !moveGroup(f, t)) return false;
+  const inPop = $('#secPop') && $('#secPop').contains(document.activeElement);
+  markChanged(); rebuildTabs(); rebuildPop();
+  if (inPop) { const b = $('#secList .sitem[data-g="' + CSS.escape(g.id) + '"] .sname'); if (b) b.focus({ preventScroll: true }); } else focusTab(g.id);
+  say((g.name || 'Sección') + ': posición ' + (t + 1) + ' de ' + D.groups.length);
+  return true;
+}
+function moveSecBy(gid, d) { const i = D.groups.findIndex(g => g.id === gid); if (i >= 0) moveSecTo(i, i + d); }
+/* ----- popover "Todas" ----- */
+function openPop() {
+  const p = $('#secPop'); if (!p) return;
+  p.hidden = false; $('#secAll').setAttribute('aria-expanded', 'true'); $('#secSearch').value = ''; rebuildPop();
+  document.addEventListener('pointerdown', popOut, true);
+  $('#secSearch').focus(); reveal($('.popbody'), $('#secList .sitem.on'), 'y');
+}
+function closePop(o) {
+  document.removeEventListener('pointerdown', popOut, true);
+  const p = $('#secPop'); if (!p || p.hidden) return;
+  p.hidden = true; $('#secAll').setAttribute('aria-expanded', 'false');
+  if (!o || o.focus !== false) $('#secAll').focus();
+}
+function popOut(e) {
+  const p = $('#secPop'); if (!p) { document.removeEventListener('pointerdown', popOut, true); return; }
+  if (p.contains(e.target) || e.target.closest('#secAll')) return;
+  closePop({ focus: false });
+  if (!e.target.closest('input,button,select,textarea,a,[tabindex]')) setTimeout(() => { const b = $('#secAll'); if (b && (!document.activeElement || document.activeElement === document.body)) b.focus(); }, 0);
+}
+function rebuildPop() {
+  const list = $('#secList'); if (!list) return;
+  const q = norm($('#secSearch').value).trim(), cur = curSec(), { byS } = counts();
+  const vis = sections().filter(s => !q || norm(s.name).includes(q)), frag = document.createDocumentFragment();
+  vis.forEach(s => frag.append(h('div', { class: 'sitem' + (cur && s.id === cur.id ? ' on' : ''), 'data-g': s.id, 'data-k': s.pseudo ? 'p' : s._k },
+    (q || s.pseudo) ? h('span', { class: 'hsp' }) : h('button', { type: 'button', class: 'handle', tabindex: '-1', 'aria-label': 'Arrastrar para ordenar (o Alt con flecha arriba o abajo)', title: 'Arrastrar para ordenar' }, '⋮⋮'),
+    h('button', { type: 'button', class: 'sname', 'aria-current': cur && s.id === cur.id ? 'true' : null }, h('span', { class: 'ellip' }, s.name || '(sin nombre)'), h('span', { class: 'cnt' }, String(byS[s.id] || 0))))));
+  if (!vis.length) frag.append(h('div', { class: 'help', style: 'padding:10px' }, 'Nada coincide.'));
+  list.replaceChildren(frag); list.style.setProperty('--rows', String(Math.max(1, Math.ceil(vis.length / 2))));
+}
+function popKey(e) {
+  const row = e.target.closest('.sitem'); if (!row || e.ctrlKey || e.metaKey || e.shiftKey) return;
+  if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return;
+  e.preventDefault(); const d = e.key === 'ArrowUp' ? -1 : 1;
+  if (e.altKey) { if ($('#secSearch').value.trim() || row.querySelector('.hsp')) return; moveSecBy(row.dataset.g, d); return; }
+  const rows = $$('#secList .sname'), i = rows.indexOf(row.querySelector('.sname')), b = rows[i + d]; if (b) { b.focus(); reveal($('.popbody'), b.parentElement, 'y'); }
+}
+function sortableGrid(list, onMove) {
+  list.addEventListener('pointerdown', e => {
+    const hd = e.target.closest('.handle'); if (!hd || e.button > 0) return;
+    const items = [...list.children].filter(c => c.querySelector('.handle')), item = items.find(c => c.contains(hd)); if (!item) return;
+    e.preventDefault();
+    const from = items.indexOf(item), sx = e.clientX, sy = e.clientY; let to = from;
+    try { hd.setPointerCapture(e.pointerId); } catch (x) {}
+    item.classList.add('dragging');
+    const move = ev => {
+      item.style.transform = 'translate(' + (ev.clientX - sx) + 'px,' + (ev.clientY - sy) + 'px)';
+      item.style.pointerEvents = 'none'; const el = document.elementFromPoint(ev.clientX, ev.clientY); item.style.pointerEvents = '';
+      const tgt = el && el.closest && el.closest('.sitem'), idx = tgt ? items.indexOf(tgt) : -1;
+      items.forEach(c => c.classList.remove('dropto')); to = idx >= 0 ? idx : from; if (idx >= 0 && idx !== from) tgt.classList.add('dropto');
+    };
+    const end = ev => {
+      hd.removeEventListener('pointermove', move); hd.removeEventListener('pointerup', end); hd.removeEventListener('pointercancel', end);
+      items.forEach(c => c.classList.remove('dropto')); item.classList.remove('dragging'); item.style.transform = '';
+      try { hd.releasePointerCapture(ev.pointerId); } catch (x) {}
+      if (ev.type !== 'pointercancel' && to !== from) onMove(from, to);
+    };
+    hd.addEventListener('pointermove', move); hd.addEventListener('pointerup', end); hd.addEventListener('pointercancel', end);
+  });
+}
+/* ----- editor deslizable ----- */
+async function closeEditor(o) {
+  o = o || {};
+  if (S.nw) {
+    if (nwDirty() && !(await ask({ title: '¿Cancelar?', text: 'Se perderá lo que escribiste.', ok: 'Cancelar plato', danger: true }))) return false;
+    S.nw = null;
+  }
+  const k = S.selK;
+  if (route().name === 'nuevo' || route().name === 'editar') history.replaceState(null, '', curHash());
+  S.selK = ''; $$('.tr.sel').forEach(x => x.classList.remove('sel')); renderAside();
+  if (o.focus) { const r = k && $('.tr[data-k="' + CSS.escape(k) + '"] .tn'); (r || $('#addDeskItem') || document.body).focus({ preventScroll: true }); }
+  return true;
+}
+addEventListener('keydown', e => {
+  if (e.key !== 'Escape' || !D || e.defaultPrevented || modalOpen() || MODE() !== 'd') return;
+  if (!$('.edwrap.open') || e.target.id === 'deskSearch') return;
+  const pop = $('#secPop'); if (pop && !pop.hidden) return;
+  e.preventDefault(); closeEditor({ focus: true });
+});
+/* ----- ventana "Nueva sección" ----- */
+const NS = { mode: 'always', days: [], from: 18, to: 23, done: false };
+function nsPaint() {
+  $('#nsAlways').setAttribute('aria-checked', String(NS.mode === 'always')); $('#nsTimed').setAttribute('aria-checked', String(NS.mode === 'timed'));
+  $('#nsAlways').tabIndex = NS.mode === 'always' ? 0 : -1; $('#nsTimed').tabIndex = NS.mode === 'timed' ? 0 : -1;
+  $('#nsTimedBox').hidden = NS.mode !== 'timed';
+}
+function openNewSection() {
+  closePop({ focus: false });
+  Object.assign(NS, { mode: 'always', days: [], from: 18, to: 23, done: false });
+  $('#nsName').value = ''; $('#nsErr').textContent = '';
+  const chk = () => { $('#nsErr').textContent = NS.from >= NS.to ? 'La hora de inicio debe ser anterior al fin.' : ''; };
+  const f = hourSel(NS.from, v => { NS.from = v; chk(); }, 'Desde'), t = hourSel(NS.to, v => { NS.to = v; chk(); }, 'Hasta'); f.id = 'nsFrom'; t.id = 'nsTo';
+  $('#nsTimedBox').replaceChildren(h('div', { class: 'col', style: 'gap:12px' },
+    h('div', { class: 'field' }, h('span', { class: 'lbl' }, 'Días'), daysRow(() => NS.days, v => { NS.days = v; $('#nsErr').textContent = ''; }, 'day', 'Mostrar el ', true)),
+    h('div', { class: 'two' }, h('div', { class: 'field' }, h('label', { for: 'nsFrom' }, 'Desde'), f), h('div', { class: 'field' }, h('label', { for: 'nsTo' }, 'Hasta'), t))));
+  nsPaint(); $('#nsDlg').showModal(); $('#nsName').focus();
+}
+async function nsCreate() {
+  const name = $('#nsName').value.trim(), err = t => { $('#nsErr').textContent = t; };
+  if (!name) { err('Escribe un nombre.'); $('#nsName').focus(); return; }
+  const nn = norm(name);
+  if (nn === 'sin seccion' || D.groups.some(g => norm(g.name).trim() === nn)) { err('Ya existe una sección con ese nombre.'); $('#nsName').focus(); return; }
+  if (NS.mode === 'timed') {
+    if (!NS.days.length) { err('Elige al menos un día.'); return; }
+    if (NS.from >= NS.to) { err('La hora de inicio debe ser anterior al fin.'); return; }
+  }
+  if (!(await closeEditor())) return;
+  NS.done = true; $('#nsDlg').close();
+  const g = addGroup(NS.mode === 'timed' ? { name, days: NS.days.slice().sort((a, b) => a - b), from: NS.from, to: NS.to } : { name });
+  markChanged(); S.g = g.id; S.c = ''; S.q = '';
+  const si = $('#deskSearch'); if (si) si.value = ''; const cq = $('#catSearch'); if (cq) cq.value = '';
+  syncUrl(); rebuildTabs(); rebuildPop(); drawSubs(); drawHead(); drawTable(); renderAside(); dimNav(); focusTab(g.id);
+  toast('Sección creada');
+}
+(function nsInit() {
+  const d = $('#nsDlg');
+  $('#nsForm').addEventListener('submit', e => { e.preventDefault(); nsCreate(); });
+  $('#nsCancel').addEventListener('click', () => d.close());
+  $('#nsName').addEventListener('input', () => { $('#nsErr').textContent = ''; });
+  $('#nsAlways').addEventListener('click', () => { NS.mode = 'always'; $('#nsErr').textContent = ''; nsPaint(); });
+  $('#nsTimed').addEventListener('click', () => { NS.mode = 'timed'; $('#nsErr').textContent = ''; nsPaint(); });
+  $('#nsForm .seg').addEventListener('keydown', e => {
+    if (!['ArrowLeft', 'ArrowRight'].includes(e.key)) return; e.preventDefault();
+    NS.mode = NS.mode === 'always' ? 'timed' : 'always'; nsPaint(); $(NS.mode === 'always' ? '#nsAlways' : '#nsTimed').focus();
+  });
+  d.addEventListener('close', () => { if (!NS.done) { const o = $('#secAll'); if (o && !modalOpen()) o.focus(); } });
+})();
+
 /* ---------- carcasas ---------- */
 function shellM(R) {
   const app = h('div', { class: 'app is-m' });
@@ -1686,15 +2110,13 @@ function shellT(R) {
   return app;
 }
 function buildSide(R) {
-  const secs = sections(), onPl = R.name === 'platos' || R.name === 'editar' || R.name === 'nuevo';
+  const onPl = R.name === 'platos' || R.name === 'editar' || R.name === 'nuevo';
   const side = h('aside', { class: 'side', id: 'side', 'aria-label': 'Navegación' }, h('div', { class: 'mark' }, (D.name || 'Menú').toUpperCase()));
-  const a = (href, cur, cls, ...k) => h('a', { href, class: 'sn ' + cls, 'aria-current': cur ? 'page' : null }, ...k);
-  side.append(a('#inicio', R.name === 'inicio', '', h('span', {}, 'Inicio')));
-  side.append(a(platosHash(secs[0] ? secs[0].id : '', ''), false, '', h('span', {}, 'Platos'), h('small', {}, String(D.items.length))));
-  secs.forEach(s => side.append(a(platosHash(s.id, ''), onPl && s.id === S.g, 'sub', h('span', { class: 'ellip' }, s.name || '(sin nombre)'), h('small', {}, String(secCount(s))))));
-  side.append(h('button', { type: 'button', class: 'sn sub add', id: 'sideAdd', on: { click: () => { addGroup(); markChanged(); go('#ajustes/secciones'); } } }, h('span', {}, '+ Agregar sección')));
-  side.append(a('#promo', R.name === 'promo', '', h('span', {}, 'Promoción'), D.promo ? h('span', { class: 'badge warn', style: 'min-height:20px;font-size:11px' }, promoLiveNow(D.promo) ? 'Activa' : 'Encendida') : null));
-  side.append(a('#ajustes', R.name === 'ajustes', '', h('span', {}, 'Ajustes')));
+  const a = (href, cur, ...k) => h('a', { href, class: 'sn', 'aria-current': cur ? 'page' : null }, ...k);
+  side.append(a('#inicio', R.name === 'inicio', h('span', {}, 'Inicio')));
+  const pl = a(curHash(), onPl, h('span', {}, 'Platos'), h('small', {}, String(D.items.length))); pl.setAttribute('data-nav', 'platos'); side.append(pl);
+  side.append(a('#promo', R.name === 'promo', h('span', {}, 'Promoción'), D.promo ? h('span', { class: 'badge warn', style: 'min-height:20px;font-size:11px' }, promoLiveNow(D.promo) ? 'Activa' : 'Encendida') : null));
+  side.append(a('#ajustes', R.name === 'ajustes', h('span', {}, 'Ajustes')));
   side.append(h('div', { class: 'foot' }, h('button', { type: 'button', class: 'btn sm', id: 'viewClient', on: { click: viewClient } }, 'Ver como cliente'), h('button', { type: 'button', class: 'quiet', id: 'logout', on: { click: logout } }, 'Salir')));
   return side;
 }
@@ -1702,26 +2124,21 @@ function refreshSide() { const s = $('#side'); if (s && D && !s.contains(documen
 function shellD(R) {
   const n = R.name, pl = n === 'platos' || n === 'editar' || n === 'nuevo';
   const app = h('div', { class: 'app is-d' });
-  const secs = sections(), sec = secs.find(s => s.id === S.g) || secs[0];
-  const title = { inicio: ['Panel', 'Inicio'], platos: ['Platos', sec ? sec.name : 'Platos'], editar: ['Platos', sec ? sec.name : 'Platos'], nuevo: ['Platos', sec ? sec.name : 'Platos'], promo: ['Promoción', 'Barra del menú'], ajustes: ['Ajustes', (SET_TABS.find(t => t[0] === R.a) || SET_TABS[0])[1]] }[n];
-  const top = h('div', { class: 'dtop' }, h('div', { class: 'grow' }, h('div', { class: 'cap' }, title[0]), h('h1', { class: 'disp ellip' }, title[1])),
-    h('span', { class: 'badge ember js-badge', 'data-full': n === 'promo' ? null : '1', hidden: true }), h('button', { type: 'button', id: 'discard', class: 'btn ghost sm js-discard', on: { click: discard } }, 'Descartar'),
-    h('button', { type: 'button', id: 'publish', class: 'btn primary sm js-save', 'data-lbl': 'Publicar cambios', on: { click: save } }, 'Publicar cambios'));
+  const title = { inicio: ['Panel', 'Inicio'], promo: ['Promoción', 'Barra del menú'], ajustes: ['Ajustes', (SET_TABS.find(t => t[0] === R.a) || SET_TABS[0])[1]] }[n];
+  const btns = [h('button', { type: 'button', id: 'discard', class: 'btn ghost sm js-discard', on: { click: discard } }, 'Descartar'),
+    h('button', { type: 'button', id: 'publish', class: 'btn primary sm js-save', 'data-lbl': 'Publicar cambios', on: { click: save } }, 'Publicar cambios')];
+  const badge = h('span', { class: 'badge ember js-badge', 'data-full': n === 'promo' ? null : '1', hidden: true });
+  const top = pl
+    ? h('div', { class: 'dtop' }, h('div', { class: 'tot grow' }, h('h1', { class: 'disp' }, 'Platos'), badge), searchBox('Buscar en todos los platos', onDeskSearch, 'deskSearch'), ...btns)
+    : h('div', { class: 'dtop' }, h('div', { class: 'grow' }, h('div', { class: 'cap' }, title[0]), h('h1', { class: 'disp ellip' }, title[1])), badge, ...btns);
   const main = h('div', { class: 'dmain' }, top);
-  const grid = h('div', { class: 'dsk' + (pl ? ' c3' : n === 'promo' ? ' cp' : ''), 'data-testid': 'desk' }, buildSide(R), main);
+  const grid = h('div', { class: 'dsk' + (n === 'promo' ? ' cp' : ''), 'data-testid': 'desk' }, buildSide(R), main);
   if (pl) {
-    const si = searchBox('Buscar en ' + (sec ? sec.name : 'el menú'), drawTable);
-    const cats = sec ? catsOf(sec.id) : [], cur = effCat();
-    const tool = h('div', { class: 'dtool' }, si, h('button', { type: 'button', id: 'addDeskItem', class: 'btn primary sm', on: { click: () => { newDraft(); S.selK = ''; go('#nuevo'); } } }, '+ Agregar plato'));
-    const chips = h('div', { class: 'scroll', style: 'margin:0', role: 'navigation', 'aria-label': 'Subcategorías' });
-    if (cats.length > 1) {
-      chips.append(h('a', { class: 'chip' + (!cur ? ' on' : ''), href: platosHash(S.g, ''), 'data-c': '' }, 'Todas'));
-      cats.forEach(c => chips.append(h('a', { class: 'chip' + (cur === c ? ' on' : ''), href: platosHash(S.g, c.id), 'data-c': c.id }, (c.name || '(sin nombre)') + ' · ' + itemsOf(c.id).length)));
-    }
-    main.append(h('div', { class: 'scr' }, h('div', { class: 'dbody' }, tool, cats.length > 1 ? chips : null, h('div', { id: 'deskTable', 'data-testid': 'cards' }))));
-    grid.append(h('aside', { class: 'dside', 'aria-label': 'Editor del plato' }, h('div', { class: 'scr' }, h('div', { class: 'pad', id: 'aside' }))));
+    main.append(secBar(), platosBody());
     app.append(grid);
     drawTable($('#deskTable', grid)); $('#aside', grid).append(editorPanel(true));
+    const w = $('.edwrap', grid), open = !!(S.nw && n === 'nuevo') || D.items.some(i => i._k === S.selK);
+    w.classList.toggle('open', open); w.inert = !open; w.setAttribute('aria-hidden', String(!open)); $('.pbody', grid).classList.toggle('eo', open);
     return app;
   }
   if (n === 'promo') {
