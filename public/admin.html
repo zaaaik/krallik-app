@@ -375,14 +375,14 @@ h1.h1{font-size:26px;font-weight:700;line-height:1.15}
 .pscroll{flex:1;min-height:0;overflow-y:auto;padding:0 20px 24px;overscroll-behavior:contain}
 .tr .tn small.where{color:var(--ember);font-weight:600}
 :root{--edw:clamp(340px,31vw,480px)}
-.edwrap{flex:none;width:0;overflow:hidden;background:var(--surface);border-left:1px solid transparent;visibility:hidden;transition:width 0s .17s,visibility 0s .17s}
-.edwrap.open{width:var(--edw);border-left-color:var(--line);visibility:visible;transition:none}
+.edwrap{flex:none;width:0;overflow:hidden;background:var(--surface);border-left:1px solid transparent;visibility:hidden;transition:width .2s cubic-bezier(.4,0,.8,.4),visibility 0s .2s;contain:layout paint}
+.edwrap.open{width:var(--edw);border-left-color:var(--line);visibility:visible;transition:width .28s cubic-bezier(.22,.85,.3,1)}
 .edin{width:var(--edw);height:100%;display:flex;flex-direction:column;min-height:0;transform:none;opacity:1}
 /* abrir: el ancho cambia de una vez y el panel entra deslizándose (solo transform/opacidad, que no recalculan el diseño); cerrar: sale y luego se libera el ancho */
-.edwrap:not(.open) .edin{transform:translateX(24px);opacity:0;transition:transform .17s ease-in,opacity .17s ease-in}
-.edwrap.opening .edin{animation:edIn .26s cubic-bezier(.22,.8,.3,1) both;will-change:transform,opacity}
-@keyframes edIn{from{transform:translateX(28px);opacity:0}to{transform:none;opacity:1}}
-@media (prefers-reduced-motion:reduce){.edwrap:not(.open) .edin{transition:none}.edwrap.opening .edin{animation:none}}
+.edwrap:not(.open) .edin{transform:translateX(36px);opacity:0;transition:transform .2s ease-in,opacity .15s ease-in}
+.edwrap.opening .edin{animation:edIn .3s cubic-bezier(.22,.85,.3,1) both;will-change:transform,opacity}
+@keyframes edIn{0%{transform:translateX(44px);opacity:0}35%{opacity:.6}100%{transform:none;opacity:1}}
+@media (prefers-reduced-motion:reduce){.edwrap,.edwrap.open{transition:none}.edwrap:not(.open) .edin{transition:none}.edwrap.opening .edin{animation:none}}
 .edin .edh{align-items:center;padding:14px 8px 12px 18px;border-bottom:1px solid var(--line);flex:none}
 .edin .edh h2{font-size:20px;margin-top:0}
 .edx{border:0;background:none;font-size:26px;line-height:1}
@@ -1618,7 +1618,7 @@ function editorPanel(wide) {
 function setEditorOpen(w, open) {
   const was = w.classList.contains('open');
   w.classList.toggle('open', open); w.inert = !open; w.setAttribute('aria-hidden', String(!open));
-  if (open && !was) { w.classList.add('opening'); clearTimeout(w._op); w._op = setTimeout(() => w.classList.remove('opening'), 320); }
+  if (open && !was) { w.classList.add('opening'); clearTimeout(w._op); w._op = setTimeout(() => w.classList.remove('opening'), 360); }
 }
 function renderAside() {
   const a = $('#aside'); if (!a) return;
@@ -1656,7 +1656,9 @@ function pick(it) {
   S.selK = it._k; if (S.nw) { S.nw = null; if (route().name === 'nuevo') history.replaceState(null, '', curHash()); }
   $$('.tr.sel,.li.sel').forEach(x => x.classList.remove('sel'));
   $$('[data-k="' + CSS.escape(it._k) + '"]').forEach(x => { if (x.matches('.tr,.li')) x.classList.add('sel'); });
-  renderAside(); paintRowStops();
+  paintRowStops();
+  if (MODE() === 'd' && !$('.edwrap.open')) { cancelAnimationFrame(S._pk); S._pk = requestAnimationFrame(() => setTimeout(() => { if (S.selK === it._k) renderAside(); }, 0)); }
+  else renderAside();
 }
 function drawLi(b) {
   const box = b || $('#liList'); if (!box) return; box.replaceChildren();
