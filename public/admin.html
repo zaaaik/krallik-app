@@ -317,7 +317,9 @@ h1.h1{font-size:26px;font-weight:700;line-height:1.15}
 @media (max-width:1279px){.th{grid-template-columns:28px 44px minmax(0,1fr) 96px 120px}.th .c-sub{display:none}}
 
 /* inicio de sesión */
-#login{position:fixed;inset:0;z-index:100;background:var(--bg);display:flex;flex-direction:column;overflow:auto}
+#login{position:fixed;inset:0;z-index:100;background:var(--bg);display:flex;flex-direction:column;overflow:auto;transition:opacity .22s ease}
+#login.out{opacity:0;pointer-events:none}
+@media (prefers-reduced-motion:reduce){#login{transition:none}}
 #login .hero{position:relative;flex:none;min-height:320px;background:var(--ink);color:#fff;padding:28px 24px;display:flex;flex-direction:column;justify-content:space-between;overflow:hidden}
 #login .hero svg{position:absolute;inset:0;width:100%;height:100%}
 #login .hero>*:not(svg){position:relative}
@@ -897,7 +899,13 @@ async function logout() {
 }
 
 /* ---------- acceso ---------- */
-function showLogin(after) { S.pending = after || null; $('#login').hidden = false; $('#loginErr').textContent = ''; $('#pw').focus(); }
+function showLogin(after) { S.pending = after || null; const l = $('#login'); l.classList.remove('out'); l.hidden = false; $('#loginErr').textContent = ''; resetLoginBtn(); $('#pw').focus(); }
+/* al entrar: la contraseña se queda en el campo y el botón sigue en "Entrando…" hasta que el panel ya está dibujado debajo; recién ahí el acceso se desvanece */
+function hideLogin() {
+  const l = $('#login'); if (l.hidden) return; l.classList.add('out');
+  setTimeout(() => { l.hidden = true; l.classList.remove('out'); $('#pw').value = ''; $('#pw').type = 'password'; resetLoginBtn(); }, 240);
+}
+function resetLoginBtn() { const b = $('#loginBtn'); b.disabled = false; b.classList.remove('busy'); b.textContent = 'Entrar'; $('#pw').readOnly = false; }
 $('#lockIc').append(ic('lock', 18, 1.8));
 $('#loginView').href = '/' + SLUG;
 (function eye() {
@@ -910,10 +918,10 @@ $('#loginForm').addEventListener('submit', async e => {
   const btn = $('#loginBtn'); if (btn.disabled) return;
   $('#loginErr').textContent = ''; btn.disabled = true; btn.classList.add('busy'); btn.textContent = 'Entrando…'; $('#pw').readOnly = true;
   try {
-    await api('login', 'POST', { password: $('#pw').value }); $('#pw').value = ''; $('#pw').type = 'password';
-    if (D) { $('#login').hidden = true; const f = S.pending; S.pending = null; if (f) f(); } else await start(true);
-  } catch (err) { $('#loginErr').textContent = err.message; }
-  btn.disabled = false; btn.classList.remove('busy'); btn.textContent = 'Entrar'; $('#pw').readOnly = false;
+    await api('login', 'POST', { password: $('#pw').value });
+    if (D) { hideLogin(); const f = S.pending; S.pending = null; if (f) f(); } else await start(true);
+    if ($('#login').hidden) resetLoginBtn();   // si no se pudo mostrar el panel, el botón vuelve a quedar libre
+  } catch (err) { $('#loginErr').textContent = err.message; resetLoginBtn(); $('#pw').select(); }
 });
 
 /* ---------- ordenar con arrastre ---------- */
@@ -1734,8 +1742,8 @@ async function start(justLoggedIn) {
   setBase(m); S.changes = 0;
   try { const st = JSON.parse(localStorage.getItem(stashKey()) || 'null'); S.promoStash = D.promo ? clone(D.promo) : st; } catch (e) { S.promoStash = D.promo ? clone(D.promo) : null; }
   if (D.promo) saveStash();
-  $('#login').hidden = true; document.title = (D.name || 'Menú') + ' · Administrar';
-  offerDraft(); render(); flush();
+  document.title = (D.name || 'Menú') + ' · Administrar';
+  offerDraft(); render(); flush(); hideLogin();
 }
 start();
 </script>
