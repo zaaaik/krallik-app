@@ -328,6 +328,7 @@ h1.h1{font-size:26px;font-weight:700;line-height:1.15}
 .tab[aria-selected=true] .cnt{background:var(--ember-soft);color:var(--ember)}
 .tab:focus-visible,.copt:focus-visible,.sname:focus-visible{outline-offset:-3px}
 .tab:focus-visible:not([aria-selected=true]),.copt:focus-visible:not([aria-selected=true]){background:var(--ember-soft)}
+#secTabs.quiet .tab:focus-visible,#subList.quiet .copt:focus-visible{outline:none;box-shadow:none}
 .tabs-prev,.tabs-next,.tab-plus{width:44px;height:44px;flex:none;display:grid;place-items:center;border:0;border-radius:var(--r-s);background:none;color:var(--ink);font-size:24px;line-height:1;padding:0}
 .tabs-prev:hover,.tabs-next:hover,.tab-plus:hover{background:var(--fill)}
 .tabs-prev:disabled,.tabs-next:disabled{opacity:.35;cursor:default}
@@ -1776,7 +1777,7 @@ function tabEl(s, byS) {
 }
 function secBar() {
   const secs = sections(), { byS } = counts();
-  const tabs = h('div', { id: 'secTabs', role: 'tablist', 'aria-label': 'Secciones', on: { keydown: tabsKey, focusout: e => { if (!e.currentTarget.contains(e.relatedTarget)) $$('#secTabs .tab').forEach(x => { x.tabIndex = x.getAttribute('aria-selected') === 'true' ? 0 : -1; }); }, click: e => { const t = e.target.closest('[role=tab]'); if (t) selectSection(t.dataset.g, { focus: true }); } } }, secs.map(s => tabEl(s, byS)));
+  const tabs = h('div', { id: 'secTabs', role: 'tablist', 'aria-label': 'Secciones', on: { keydown: tabsKey, focusout: e => { if (!e.currentTarget.contains(e.relatedTarget)) { e.currentTarget.classList.remove('quiet'); $$('#secTabs .tab').forEach(x => { x.tabIndex = x.getAttribute('aria-selected') === 'true' ? 0 : -1; }); } }, click: e => { const t = e.target.closest('[role=tab]'); if (t) selectSection(t.dataset.g, { focus: true }); } } }, secs.map(s => tabEl(s, byS)));
   const plus = h('button', { type: 'button', id: 'secPlus', class: 'tab-plus', 'aria-label': 'Nueva sección', title: 'Nueva sección', on: { click: e => openNewSection(e.currentTarget) } }, '+');
   const sc = h('div', { id: 'secScroll', class: 'tabs-scroll' }, tabs, plus);
   const step = d => () => sc.scrollBy({ left: d * Math.max(160, sc.clientWidth * .7), behavior: 'smooth' });
@@ -1842,7 +1843,7 @@ function platosBody() {
   const subAll = h('div', { role: 'option', id: 'subAll', class: 'copt all', 'data-c': '', 'aria-selected': 'true', tabindex: '0' }, h('span', { class: 'nm' }, 'Todas'), h('span', { class: 'cnt' }, '0'));
   const cats = h('div', { id: 'subCats', role: 'group' });
   sortable(cats, (f, to) => moveSubTo(f, to, false));
-  const listbox = h('div', { id: 'subList', role: 'listbox', 'aria-label': 'Subcategorías', on: { keydown: subKey, focusout: e => { if (!e.currentTarget.contains(e.relatedTarget)) paintSubSel(); }, click: e => { const o = e.target.closest('[role=option]'); if (!o || e.target.closest('.handle')) return; selectCat(o.dataset.c, { focus: true }); } } }, subAll, cats);
+  const listbox = h('div', { id: 'subList', role: 'listbox', 'aria-label': 'Subcategorías', on: { keydown: subKey, focusout: e => { if (!e.currentTarget.contains(e.relatedTarget)) { e.currentTarget.classList.remove('quiet'); paintSubSel(); } }, click: e => { const o = e.target.closest('[role=option]'); if (!o || e.target.closest('.handle')) return; selectCat(o.dataset.c, { focus: true }); } } }, subAll, cats);
   const subcol = h('div', { class: 'subcol' }, h('div', { class: 'subh cap', id: 'subCount' }),
     h('div', { class: 'subq' }, h('div', { class: 'sbox' }, ic('search', 18), h('input', { id: 'catSearch', type: 'search', placeholder: 'Buscar subcategoría', 'aria-label': 'Buscar subcategoría', autocomplete: 'off', on: { input: () => drawSubs() } }))),
     h('div', { id: 'subScroll', class: 'sublist scr' }, listbox),
@@ -1887,8 +1888,9 @@ async function selectCat(cid, o) {
 function subKey(e) {
   const o = e.target.closest('[role=option]'); if (!o || e.target.closest('.handle') || modalOpen() || e.ctrlKey || e.metaKey) return;
   if (e.key === 'Escape') { if (o.getAttribute('aria-selected') !== 'true') { e.preventDefault(); focusOpt(S.c || ''); } return; }   // cancela: el cursor vuelve a la subcategoría abierta
-  if ((e.key === 'Enter' || e.key === ' ') && !e.altKey && !e.shiftKey) { e.preventDefault(); selectCat(o.dataset.c, { focus: true }); return; }
+  if ((e.key === 'Enter' || e.key === ' ') && !e.altKey && !e.shiftKey) { e.preventDefault(); e.currentTarget.classList.add('quiet'); selectCat(o.dataset.c, { focus: true }); return; }
   if (!['ArrowUp', 'ArrowDown', 'Home', 'End'].includes(e.key)) return;
+  e.currentTarget.classList.remove('quiet');
   if (e.altKey) { if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return; e.preventDefault(); if (o.dataset.c) moveSubBy(o.dataset.c, e.key === 'ArrowUp' ? -1 : 1); return; }
   if (e.shiftKey) return;
   e.preventDefault();
@@ -1939,7 +1941,9 @@ function tabsKey(e) {
   const t = e.target.closest('[role=tab]'); if (!t || modalOpen() || e.ctrlKey || e.metaKey) return;
   const k = e.key;
   if (k === 'Escape') { e.preventDefault(); t.blur(); return; }   // cancela: se quita el cursor (sin cuadro de foco) y la sección abierta no cambia
+  if ((k === 'Enter' || k === ' ') && !e.altKey && !e.shiftKey) { e.currentTarget.classList.add('quiet'); return; }   // abre (el clic nativo del botón) y el cuadro de foco desaparece
   if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(k)) return;
+  e.currentTarget.classList.remove('quiet');
   if (e.altKey) { if (k !== 'ArrowLeft' && k !== 'ArrowRight') return; e.preventDefault(); moveSecBy(t.dataset.g, k === 'ArrowLeft' ? -1 : 1); return; }
   if (e.shiftKey) return;
   e.preventDefault();
