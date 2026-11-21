@@ -294,7 +294,7 @@ h1.h1{font-size:26px;font-weight:700;line-height:1.15}
 .dpv{background:#e4e7e9;border-left:1px solid var(--line);padding:22px;display:flex;flex-direction:column;align-items:center;gap:12px;min-height:0}
 .th{display:grid;grid-template-columns:28px 36px minmax(0,1fr) 88px 60px;gap:10px;align-items:center;padding:0 12px}
 .th.h{min-height:40px;background:#f7f8f6;border-bottom:1px solid var(--line)}
-.tr{min-height:58px;border-bottom:1px solid var(--line);background:var(--surface)}
+.tr{min-height:58px;border-bottom:1px solid var(--line);background:var(--surface);content-visibility:auto;contain-intrinsic-size:auto 60px}
 .tr:last-child{border-bottom:0}
 .tr.sel{background:var(--ember-soft);box-shadow:inset 3px 0 0 var(--ember)}
 .tr.hl{background:#fff4f1}
@@ -326,8 +326,9 @@ h1.h1{font-size:26px;font-weight:700;line-height:1.15}
 .tab[aria-selected=true]{color:var(--ink);border-bottom-color:var(--ember)}
 .tab .cnt,.copt .cnt,.sname .cnt{font-size:12px;font-weight:700;min-width:24px;padding:1px 8px;border-radius:99px;background:var(--fill);color:var(--mute);text-align:center;font-variant-numeric:tabular-nums}
 .tab[aria-selected=true] .cnt{background:var(--ember-soft);color:var(--ember)}
-.tab:focus-visible,.copt:focus-visible,.sname:focus-visible{outline-offset:-3px}
-.tab:focus-visible:not([aria-selected=true]),.copt:focus-visible:not([aria-selected=true]){background:var(--ember-soft)}
+.tab:focus-visible,.copt:focus-visible,.sname:focus-visible,.tr .tn:focus-visible{outline:none}
+.tab:focus-visible:not([aria-selected=true]),.copt:focus-visible:not([aria-selected=true]),.sname:focus-visible{background:var(--ember-soft);border-radius:10px}
+#deskTable:not(.quiet) .tr:not(.sel):has(.tn:focus-visible){background:var(--ember-soft);border-radius:12px}
 #secTabs.quiet .tab:focus-visible,#subList.quiet .copt:focus-visible{outline:none;box-shadow:none}
 .tabs-prev,.tabs-next,.tab-plus{width:44px;height:44px;flex:none;display:grid;place-items:center;border:0;border-radius:var(--r-s);background:none;color:var(--ink);font-size:24px;line-height:1;padding:0}
 .tabs-prev:hover,.tabs-next:hover,.tab-plus:hover{background:var(--fill)}
@@ -374,9 +375,14 @@ h1.h1{font-size:26px;font-weight:700;line-height:1.15}
 .pscroll{flex:1;min-height:0;overflow-y:auto;padding:0 20px 24px;overscroll-behavior:contain}
 .tr .tn small.where{color:var(--ember);font-weight:600}
 :root{--edw:clamp(340px,31vw,480px)}
-.edwrap{flex:none;width:0;overflow:hidden;background:var(--surface);border-left:1px solid transparent;visibility:hidden;transition:width .22s ease,visibility 0s .22s}
-.edwrap.open{width:var(--edw);border-left-color:var(--line);visibility:visible;transition:width .22s ease}
-.edin{width:var(--edw);height:100%;display:flex;flex-direction:column;min-height:0}
+.edwrap{flex:none;width:0;overflow:hidden;background:var(--surface);border-left:1px solid transparent;visibility:hidden;transition:width 0s .17s,visibility 0s .17s}
+.edwrap.open{width:var(--edw);border-left-color:var(--line);visibility:visible;transition:none}
+.edin{width:var(--edw);height:100%;display:flex;flex-direction:column;min-height:0;transform:none;opacity:1}
+/* abrir: el ancho cambia de una vez y el panel entra deslizándose (solo transform/opacidad, que no recalculan el diseño); cerrar: sale y luego se libera el ancho */
+.edwrap:not(.open) .edin{transform:translateX(24px);opacity:0;transition:transform .17s ease-in,opacity .17s ease-in}
+.edwrap.opening .edin{animation:edIn .26s cubic-bezier(.22,.8,.3,1) both;will-change:transform,opacity}
+@keyframes edIn{from{transform:translateX(28px);opacity:0}to{transform:none;opacity:1}}
+@media (prefers-reduced-motion:reduce){.edwrap:not(.open) .edin{transition:none}.edwrap.opening .edin{animation:none}}
 .edin .edh{align-items:center;padding:14px 8px 12px 18px;border-bottom:1px solid var(--line);flex:none}
 .edin .edh h2{font-size:20px;margin-top:0}
 .edx{border:0;background:none;font-size:26px;line-height:1}
@@ -1609,6 +1615,11 @@ function editorPanel(wide) {
   const w = h('div', { class: 'col', style: 'gap:18px', 'data-testid': 'editor' }, head, fields, mvBox, err, acts);
   return w;
 }
+function setEditorOpen(w, open) {
+  const was = w.classList.contains('open');
+  w.classList.toggle('open', open); w.inert = !open; w.setAttribute('aria-hidden', String(!open));
+  if (open && !was) { w.classList.add('opening'); clearTimeout(w._op); w._op = setTimeout(() => w.classList.remove('opening'), 320); }
+}
 function renderAside() {
   const a = $('#aside'); if (!a) return;
   const d = MODE() === 'd';
@@ -1616,7 +1627,7 @@ function renderAside() {
   const w = $('.edwrap');
   if (w) {
     const open = !!(S.nw && route().name === 'nuevo') || D.items.some(i => i._k === S.selK);
-    w.classList.toggle('open', open); w.inert = !open; w.setAttribute('aria-hidden', String(!open));
+    setEditorOpen(w, open);
     const pb = w.parentElement; if (pb) pb.classList.toggle('eo', open);
   }
 }
@@ -1645,7 +1656,7 @@ function pick(it) {
   S.selK = it._k; if (S.nw) { S.nw = null; if (route().name === 'nuevo') history.replaceState(null, '', curHash()); }
   $$('.tr.sel,.li.sel').forEach(x => x.classList.remove('sel'));
   $$('[data-k="' + CSS.escape(it._k) + '"]').forEach(x => { if (x.matches('.tr,.li')) x.classList.add('sel'); });
-  renderAside();
+  renderAside(); paintRowStops();
 }
 function drawLi(b) {
   const box = b || $('#liList'); if (!box) return; box.replaceChildren();
@@ -1663,13 +1674,14 @@ function drawLi(b) {
 }
 function drawTable(b) {
   const box = b || $('#deskTable'); if (!box) return; box.replaceChildren();
+  if (!box._rk) { box._rk = 1; box.addEventListener('keydown', rowKey); box.addEventListener('focusout', e => { if (!box.contains(e.relatedTarget)) { box.classList.remove('quiet'); paintRowStops(); } }); }
   const q = norm(S.q.trim());
   const card = h('div', { class: 'card tcard' }, h('div', { class: 'th h cap' }, h('span'), h('span', { class: 'ph' }), h('span', {}, 'Plato'), h('span', {}, 'Precio'), h('span', { class: 'sr' }, 'Disponible')));
   if (q) {
     const r = searchList(q);
     if (!r.list.length) { box.append(h('div', { class: 'empty' }, 'Nada coincide con la búsqueda.')); return; }
     const grp = h('div'); r.list.forEach(it => { const c = catById(it.c); grp.append(trow(it, false, (secOfCat(c).name || '') + ' › ' + (c ? c.name : ''))); }); card.append(grp);
-    box.append(card);
+    box.append(card); paintRowStops();
     if (r.extra > 0) box.append(h('div', { class: 'hint', style: 'margin-top:8px' }, 'Hay ' + r.extra + ' más: afina la búsqueda.'));
     return;
   }
@@ -1683,12 +1695,41 @@ function drawTable(b) {
     else sortable(grp, (f, to, id) => { reorderItems(cat.id, f, to); markChanged(); drawTable(); focusHandle(id); });
     card.append(grp);
   });
-  box.append(card);
+  box.append(card); paintRowStops();
+}
+/* ↑ ↓ Inicio Fin mueven el cursor entre platos (no abren); Enter/Espacio abren el editor; Esc cancela; Alt+↑↓ ordena */
+const rowStops = r => { $$('#deskTable .tr[data-k] .tn').forEach(t => { t.tabIndex = -1; }); const t = r && $('.tn', r); if (t) t.tabIndex = 0; };
+function paintRowStops() {
+  const rows = $$('#deskTable .tr[data-k]'); if (!rows.length) return;
+  rowStops(rows.find(r => r.classList.contains('sel')) || rows[0]);
+}
+function cursorRow(r) {
+  rowStops(r); const t = $('.tn', r); t.focus({ preventScroll: true }); r.scrollIntoView({ block: 'nearest' });
+  say((r.getAttribute('data-name') || 'Plato') + ' · Enter abre, Esc cancela');
+}
+function rowKey(e) {
+  const tn = e.target.closest && e.target.closest('.tn'); if (!tn || modalOpen() || e.ctrlKey || e.metaKey) return;
+  const row = tn.closest('.tr[data-k]'), box = $('#deskTable'), k = e.key; if (!row) return;
+  if (k === 'Escape') { if (!row.classList.contains('sel')) { e.preventDefault(); tn.blur(); } return; }   // cancela el cursor; con el plato abierto, Esc lo deselecciona (ver más abajo)
+  if ((k === 'Enter' || k === ' ') && !e.altKey && !e.shiftKey) { box.classList.add('quiet'); return; }   // abre (clic nativo) y se oculta el resaltado
+  if (!['ArrowUp', 'ArrowDown', 'Home', 'End'].includes(k) || e.shiftKey) return;
+  const rows = $$('.tr[data-k]', box), i = rows.indexOf(row), n = rows.length;
+  if (e.altKey) {
+    if (k !== 'ArrowUp' && k !== 'ArrowDown') return; e.preventDefault();
+    const grp = row.parentElement, cid = grp && grp.dataset.c; if (!cid || S.q.trim()) { say('Quita la búsqueda para ordenar'); return; }
+    const sib = [...grp.children].filter(x => x.matches('.tr[data-k]')), a = sib.indexOf(row), d = k === 'ArrowUp' ? -1 : 1, bpos = a + d;
+    if (bpos < 0 || bpos >= sib.length) return;
+    const id = row.dataset.k; if (reorderItems(cid, a, bpos)) { markChanged(); drawTable(); const nr = $('#deskTable .tr[data-k="' + CSS.escape(id) + '"]'); if (nr) cursorRow(nr); say((row.getAttribute('data-name') || 'Plato') + ': posición ' + (bpos + 1) + ' de ' + sib.length); }
+    return;
+  }
+  e.preventDefault(); box.classList.remove('quiet');
+  const j = k === 'Home' ? 0 : k === 'End' ? n - 1 : Math.max(0, Math.min(n - 1, i + (k === 'ArrowUp' ? -1 : 1)));
+  cursorRow(rows[j]);
 }
 function trow(it, handle, where) {
   const r = h('div', { class: 'th tr' + (where ? ' srch' : '') + (S.selK === it._k && !S.nw ? ' sel' : '') + (it.off ? ' off' : '') + (S.hl === it._k ? ' hl' : ''), 'data-k': it._k, 'data-name': it.n });
   r.append(handle ? handleBtn() : h('span'), thumb(it, 36),
-    h('button', { type: 'button', class: 'tn', on: { click: () => pick(it) } }, h('b', {}, it.n || '(sin nombre)'), where ? h('small', { class: 'where' }, where) : null, h('small', { class: 'dsc', hidden: !it.d || !!where }, it.d)),
+    h('button', { type: 'button', class: 'tn', tabindex: '-1', on: { click: () => pick(it) } }, h('b', {}, it.n || '(sin nombre)'), where ? h('small', { class: 'where' }, where) : null, h('small', { class: 'dsc', hidden: !it.d || !!where }, it.d)),
     priceInput(it, 'p', { class: 'tp num', 'aria-label': 'Precio de ' + (it.n || 'plato') }, () => { if (S.selK === it._k) syncEditor(it); markChanged(); }),
     sw(!it.off, v => { it.off = v ? 0 : 1; r.classList.toggle('off', !v); syncEditor(it); markChanged(); }, 'Disponible', { class: 'sw avail' }));
   r.addEventListener('click', e => { if (e.target.closest('.handle,.sw,input,button.tn')) return; pick(it); });
@@ -2042,7 +2083,7 @@ addEventListener('keydown', async e => {
   if (id === 'catNewName') return;   // la fila de nueva subcategoría maneja su Escape
   if ((id === 'deskSearch' || id === 'catSearch') && t.value) { e.preventDefault(); t.value = ''; t.dispatchEvent(new Event('input', { bubbles: true })); return; }
   if (id === 'deskSearch' || id === 'catSearch') t.blur();
-  if ($('.edwrap.open') || S.selK) { e.preventDefault(); await closeEditor({ focus: true }); return; }
+  if ($('.edwrap.open') || S.selK) { e.preventDefault(); const ok = await closeEditor({ focus: false }); if (ok !== false && document.activeElement && document.activeElement.closest && document.activeElement.closest('#deskTable')) document.activeElement.blur(); return; }
   if (S.c) { e.preventDefault(); selectCat('', { focus: true }); }
 });
 /* ----- ventana "Nueva sección" ----- */
@@ -2158,7 +2199,7 @@ function shellD(R) {
     app.append(grid);
     drawTable($('#deskTable', grid)); $('#aside', grid).append(editorPanel(true));
     const w = $('.edwrap', grid), open = !!(S.nw && n === 'nuevo') || D.items.some(i => i._k === S.selK);
-    w.classList.toggle('open', open); w.inert = !open; w.setAttribute('aria-hidden', String(!open)); $('.pbody', grid).classList.toggle('eo', open);
+    setEditorOpen(w, open); $('.pbody', grid).classList.toggle('eo', open);
     return app;
   }
   if (n === 'promo') {
