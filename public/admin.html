@@ -2019,11 +2019,17 @@ async function closeEditor(o) {
   if (o.focus) { const r = k && $('.tr[data-k="' + CSS.escape(k) + '"] .tn'); (r || $('#addDeskItem') || document.body).focus({ preventScroll: true }); }
   return true;
 }
-addEventListener('keydown', e => {
-  if (e.key !== 'Escape' || !D || e.defaultPrevented || modalOpen() || MODE() !== 'd') return;
-  if (!$('.edwrap.open') || e.target.id === 'deskSearch') return;
+/* Escape en Platos (escritorio), de a un paso por vez: 1) borra el texto del buscador, 2) deselecciona el plato y cierra el editor,
+   3) deselecciona la subcategoría (vuelve a "Todas"). Los diálogos y el popover de secciones atienden su propio Escape. */
+addEventListener('keydown', async e => {
+  if (e.key !== 'Escape' || !D || e.defaultPrevented || modalOpen() || MODE() !== 'd' || route().name !== 'platos') return;
   const pop = $('#secPop'); if (pop && !pop.hidden) return;
-  e.preventDefault(); closeEditor({ focus: true });
+  const t = e.target, id = t && t.id;
+  if (id === 'catNewName') return;   // la fila de nueva subcategoría maneja su Escape
+  if ((id === 'deskSearch' || id === 'catSearch') && t.value) { e.preventDefault(); t.value = ''; t.dispatchEvent(new Event('input', { bubbles: true })); return; }
+  if (id === 'deskSearch' || id === 'catSearch') t.blur();
+  if ($('.edwrap.open') || S.selK) { e.preventDefault(); await closeEditor({ focus: true }); return; }
+  if (S.c) { e.preventDefault(); selectCat('', { focus: true }); }
 });
 /* ----- ventana "Nueva sección" ----- */
 const NS = { mode: 'always', days: [], from: 18, to: 23, done: false };
