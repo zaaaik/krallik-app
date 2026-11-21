@@ -24,6 +24,10 @@ a{color:inherit}
 .mark{font-family:var(--disp);font-weight:700;letter-spacing:.18em;font-size:14px}
 .help{font-size:13px;color:var(--mute)}
 .err{font-size:13px;font-weight:600;color:var(--ember)}
+.btn.busy{position:relative;opacity:.9}
+.btn.busy::before{content:"";width:16px;height:16px;border-radius:50%;border:2.5px solid rgba(255,255,255,.45);border-top-color:#fff;animation:spin .7s linear infinite;margin-right:10px}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.btn.busy::before{animation-duration:2s}}
 .model-st.err{color:var(--ember);font-weight:600}
 .err.ok{color:var(--tile)}
 .grow{flex:1;min-width:0}
@@ -902,12 +906,14 @@ $('#loginView').href = '/' + SLUG;
   paint();
 })();
 $('#loginForm').addEventListener('submit', async e => {
-  e.preventDefault(); $('#loginErr').textContent = ''; $('#loginBtn').disabled = true;
+  e.preventDefault();
+  const btn = $('#loginBtn'); if (btn.disabled) return;
+  $('#loginErr').textContent = ''; btn.disabled = true; btn.classList.add('busy'); btn.textContent = 'Entrando…'; $('#pw').readOnly = true;
   try {
     await api('login', 'POST', { password: $('#pw').value }); $('#pw').value = ''; $('#pw').type = 'password';
-    if (D) { $('#login').hidden = true; const f = S.pending; S.pending = null; if (f) f(); } else await start();
+    if (D) { $('#login').hidden = true; const f = S.pending; S.pending = null; if (f) f(); } else await start(true);
   } catch (err) { $('#loginErr').textContent = err.message; }
-  $('#loginBtn').disabled = false;
+  btn.disabled = false; btn.classList.remove('busy'); btn.textContent = 'Entrar'; $('#pw').readOnly = false;
 });
 
 /* ---------- ordenar con arrastre ---------- */
@@ -1718,9 +1724,13 @@ function offerDraft() {
     h('button', { type: 'button', class: 'lnkb', on: { click: () => { clearDraft(); box.hidden = true; } } }, 'Descartar borrador'));
   box.hidden = false;
 }
-async function start() {
-  try { await api('me'); } catch (e) { showLogin(); return; }
-  let m; try { m = await fetchMenu(); } catch (e) { showLogin(); $('#loginErr').textContent = 'No se pudo leer el menú.'; return; }
+/* el menú es público: se pide desde el primer momento, junto con la comprobación de sesión (en paralelo) */
+const menuPre = { t: Date.now(), p: fetchMenu().catch(() => null) };
+async function start(justLoggedIn) {
+  const fresh = Date.now() - menuPre.t < 20000;
+  const [authed, pre] = await Promise.all([justLoggedIn ? true : api('me').then(() => true, () => false), fresh ? menuPre.p : Promise.resolve(null)]);
+  if (!authed) { showLogin(); return; }
+  let m = pre; if (!m) { try { m = await fetchMenu(); } catch (e) { showLogin(); $('#loginErr').textContent = 'No se pudo leer el menú.'; return; } }
   setBase(m); S.changes = 0;
   try { const st = JSON.parse(localStorage.getItem(stashKey()) || 'null'); S.promoStash = D.promo ? clone(D.promo) : st; } catch (e) { S.promoStash = D.promo ? clone(D.promo) : null; }
   if (D.promo) saveStash();
