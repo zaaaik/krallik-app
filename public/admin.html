@@ -373,9 +373,10 @@ h1.h1{font-size:26px;font-weight:700;line-height:1.15}
 .phd>div:first-child{min-width:0}
 .pscroll{flex:1;min-height:0;overflow-y:auto;padding:0 20px 24px;overscroll-behavior:contain}
 .tr .tn small.where{color:var(--ember);font-weight:600}
+:root{--edw:clamp(340px,31vw,480px)}
 .edwrap{flex:none;width:0;overflow:hidden;background:var(--surface);border-left:1px solid transparent;visibility:hidden;transition:width .22s ease,visibility 0s .22s}
-.edwrap.open{width:340px;border-left-color:var(--line);visibility:visible;transition:width .22s ease}
-.edin{width:340px;height:100%;display:flex;flex-direction:column;min-height:0}
+.edwrap.open{width:var(--edw);border-left-color:var(--line);visibility:visible;transition:width .22s ease}
+.edin{width:var(--edw);height:100%;display:flex;flex-direction:column;min-height:0}
 .edin .edh{align-items:center;padding:14px 8px 12px 18px;border-bottom:1px solid var(--line);flex:none}
 .edin .edh h2{font-size:20px;margin-top:0}
 .edx{border:0;background:none;font-size:26px;line-height:1}
@@ -383,7 +384,7 @@ h1.h1{font-size:26px;font-weight:700;line-height:1.15}
 .edpad{padding:16px 18px;display:flex;flex-direction:column;gap:16px}
 .edfoot{flex:none;display:flex;gap:10px;padding:12px 16px;border-top:1px solid var(--line);background:var(--surface)}
 .edfoot .btn{min-height:48px}
-@media (max-width:1279px){.subcol{width:216px}.edwrap.open{width:316px}.edin{width:316px}.dtop .sbox{width:272px}.dtop{padding:0 16px}.phd{padding:14px 14px 10px}.pscroll{padding:0 14px 20px}.pbody.eo .th .photo,.pbody.eo .th .ph{display:none}.pbody.eo .th{grid-template-columns:28px minmax(0,1fr) 84px 60px}}
+@media (max-width:1279px){:root{--edw:clamp(316px,29vw,340px)}.subcol{width:216px}.dtop .sbox{width:272px}.dtop{padding:0 16px}.phd{padding:14px 14px 10px}.pscroll{padding:0 14px 20px}.pbody.eo .th .photo,.pbody.eo .th .ph{display:none}.pbody.eo .th{grid-template-columns:28px minmax(0,1fr) 84px 60px}}
 
 /* inicio de sesión */
 #login{position:fixed;inset:0;z-index:100;background:var(--bg);display:flex;flex-direction:column;overflow:auto;transition:opacity .22s ease}
