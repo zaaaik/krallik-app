@@ -1755,11 +1755,12 @@ function counts() {
   D.cats.forEach(c => { const g = c.g && gids.has(c.g) ? c.g : ''; byS[g] = (byS[g] || 0) + (byC[c.id] || 0); });
   return { byC, byS };
 }
-function reveal(box, el, ax) {
+function reveal(box, el, ax, again) {
   if (!box || !el) return;
   const x = ax === 'x', a = x ? el.offsetLeft : el.offsetTop, l = x ? el.offsetWidth : el.offsetHeight, v = x ? box.clientWidth : box.clientHeight, cur = x ? box.scrollLeft : box.scrollTop, pad = 12;
   let t = cur; if (a - pad < cur) t = Math.max(0, a - pad); else if (a + l + pad > cur + v) t = a + l + pad - v;
   if (t !== cur) { if (x) box.scrollLeft = t; else box.scrollTop = t; }
+  if (!again) requestAnimationFrame(() => { if (el.isConnected) reveal(box, el, ax, true); });   // el ancho de las pestañas/filas puede cambiar al activarse: se corrige una vez más
 }
 function syncUrl() { const u = curHash(); if (location.hash !== u) history.replaceState(null, '', u); const a = $('.side [data-nav=platos]'); if (a) a.setAttribute('href', u); }
 const focusTab = g => { const t = document.getElementById(tabId(g)); if (t) { t.focus({ preventScroll: true }); reveal($('#secScroll'), t, 'x'); } };
