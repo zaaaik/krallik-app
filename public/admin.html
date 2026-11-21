@@ -327,6 +327,7 @@ h1.h1{font-size:26px;font-weight:700;line-height:1.15}
 .tab .cnt,.copt .cnt,.sname .cnt{font-size:12px;font-weight:700;min-width:24px;padding:1px 8px;border-radius:99px;background:var(--fill);color:var(--mute);text-align:center;font-variant-numeric:tabular-nums}
 .tab[aria-selected=true] .cnt{background:var(--ember-soft);color:var(--ember)}
 .tab:focus-visible,.copt:focus-visible,.sname:focus-visible{outline-offset:-3px}
+.tab:focus-visible:not([aria-selected=true]),.copt:focus-visible:not([aria-selected=true]){background:var(--ember-soft)}
 .tabs-prev,.tabs-next,.tab-plus{width:44px;height:44px;flex:none;display:grid;place-items:center;border:0;border-radius:var(--r-s);background:none;color:var(--ink);font-size:24px;line-height:1;padding:0}
 .tabs-prev:hover,.tabs-next:hover,.tab-plus:hover{background:var(--fill)}
 .tabs-prev:disabled,.tabs-next:disabled{opacity:.35;cursor:default}
@@ -1762,6 +1763,9 @@ function reveal(box, el, ax) {
 }
 function syncUrl() { const u = curHash(); if (location.hash !== u) history.replaceState(null, '', u); const a = $('.side [data-nav=platos]'); if (a) a.setAttribute('href', u); }
 const focusTab = g => { const t = document.getElementById(tabId(g)); if (t) { t.focus({ preventScroll: true }); reveal($('#secScroll'), t, 'x'); } };
+/* ← → ↑ ↓ solo MUEVEN el cursor; Enter (o clic) abre; Escape cancela y vuelve a lo abierto */
+const cursorTab = t => { $$('#secTabs .tab').forEach(x => { x.tabIndex = x === t ? 0 : -1; }); t.focus({ preventScroll: true }); reveal($('#secScroll'), t, 'x'); say(t.textContent.replace(/\s*\d+$/, '') + ' · Enter abre, Esc cancela'); };
+const cursorOpt = o => { $$('#subList [role=option]').forEach(x => { x.tabIndex = x === o ? 0 : -1; }); o.focus({ preventScroll: true }); reveal($('#subScroll'), o, 'y'); say((o.querySelector('.nm') ? o.querySelector('.nm').textContent : 'Todas') + ' · Enter abre, Esc cancela'); };
 const focusOpt = c => { const e = document.getElementById(optId(c)); if (e) { e.focus({ preventScroll: true }); reveal($('#subScroll'), e, 'y'); } };
 
 function tabEl(s, byS) {
@@ -1771,13 +1775,13 @@ function tabEl(s, byS) {
 }
 function secBar() {
   const secs = sections(), { byS } = counts();
-  const tabs = h('div', { id: 'secTabs', role: 'tablist', 'aria-label': 'Secciones', on: { keydown: tabsKey, click: e => { const t = e.target.closest('[role=tab]'); if (t) selectSection(t.dataset.g, { focus: true }); } } }, secs.map(s => tabEl(s, byS)));
+  const tabs = h('div', { id: 'secTabs', role: 'tablist', 'aria-label': 'Secciones', on: { keydown: tabsKey, focusout: e => { if (!e.currentTarget.contains(e.relatedTarget)) $$('#secTabs .tab').forEach(x => { x.tabIndex = x.getAttribute('aria-selected') === 'true' ? 0 : -1; }); }, click: e => { const t = e.target.closest('[role=tab]'); if (t) selectSection(t.dataset.g, { focus: true }); } } }, secs.map(s => tabEl(s, byS)));
   const plus = h('button', { type: 'button', id: 'secPlus', class: 'tab-plus', 'aria-label': 'Nueva sección', title: 'Nueva sección', on: { click: e => openNewSection(e.currentTarget) } }, '+');
   const sc = h('div', { id: 'secScroll', class: 'tabs-scroll' }, tabs, plus);
   const step = d => () => sc.scrollBy({ left: d * Math.max(160, sc.clientWidth * .7), behavior: 'smooth' });
   const prev = h('button', { type: 'button', class: 'tabs-prev', 'aria-label': 'Secciones anteriores', hidden: true, on: { click: step(-1) } }, '‹');
   const next = h('button', { type: 'button', class: 'tabs-next', 'aria-label': 'Secciones siguientes', hidden: true, on: { click: step(1) } }, '›');
-  const all = h('button', { type: 'button', id: 'secAll', title: '← → moverse · Alt + ← → ordenar', 'aria-description': '← → moverse · Alt + ← → ordenar', 'aria-haspopup': 'dialog', 'aria-expanded': 'false', on: { click: () => ($('#secPop').hidden ? openPop() : closePop()) } }, h('span', { 'aria-hidden': 'true' }, '☰'), h('span', { class: 'al' }, 'Todas · ' + secs.length));
+  const all = h('button', { type: 'button', id: 'secAll', title: '← → moverse · Enter abre · Esc cancela · Alt + ← → ordenar', 'aria-description': '← → moverse · Enter abre · Esc cancela · Alt + ← → ordenar', 'aria-haspopup': 'dialog', 'aria-expanded': 'false', on: { click: () => ($('#secPop').hidden ? openPop() : closePop()) } }, h('span', { 'aria-hidden': 'true' }, '☰'), h('span', { class: 'al' }, 'Todas · ' + secs.length));
   const list = h('div', { id: 'secList', class: 'seclist', on: { keydown: popKey, click: e => { const b = e.target.closest('.sname'); if (b) { closePop({ focus: false }); selectSection(b.parentElement.dataset.g, { focus: true }); } } } });
   sortableGrid(list, (f, t) => moveSecTo(f, t));
   const search = h('input', { id: 'secSearch', type: 'search', placeholder: 'Buscar sección', 'aria-label': 'Buscar sección', autocomplete: 'off', on: { input: () => rebuildPop(), keydown: e => { if (e.key === 'Enter') { e.preventDefault(); const b = $('#secList .sname'); if (b) b.click(); } } } });
@@ -1837,11 +1841,11 @@ function platosBody() {
   const subAll = h('div', { role: 'option', id: 'subAll', class: 'copt all', 'data-c': '', 'aria-selected': 'true', tabindex: '0' }, h('span', { class: 'nm' }, 'Todas'), h('span', { class: 'cnt' }, '0'));
   const cats = h('div', { id: 'subCats', role: 'group' });
   sortable(cats, (f, to) => moveSubTo(f, to, false));
-  const listbox = h('div', { id: 'subList', role: 'listbox', 'aria-label': 'Subcategorías', on: { keydown: subKey, click: e => { const o = e.target.closest('[role=option]'); if (!o || e.target.closest('.handle')) return; selectCat(o.dataset.c, { focus: true }); } } }, subAll, cats);
+  const listbox = h('div', { id: 'subList', role: 'listbox', 'aria-label': 'Subcategorías', on: { keydown: subKey, focusout: e => { if (!e.currentTarget.contains(e.relatedTarget)) paintSubSel(); }, click: e => { const o = e.target.closest('[role=option]'); if (!o || e.target.closest('.handle')) return; selectCat(o.dataset.c, { focus: true }); } } }, subAll, cats);
   const subcol = h('div', { class: 'subcol' }, h('div', { class: 'subh cap', id: 'subCount' }),
     h('div', { class: 'subq' }, h('div', { class: 'sbox' }, ic('search', 18), h('input', { id: 'catSearch', type: 'search', placeholder: 'Buscar subcategoría', 'aria-label': 'Buscar subcategoría', autocomplete: 'off', on: { input: () => drawSubs() } }))),
     h('div', { id: 'subScroll', class: 'sublist scr' }, listbox),
-    h('div', { class: 'subfoot' }, h('button', { type: 'button', id: 'catNew', on: { click: openCatNew } }, '+ Subcategoría'), h('div', { class: 'help' }, '↑ ↓ moverse · Alt + ↑ ↓ ordenar')));
+    h('div', { class: 'subfoot' }, h('button', { type: 'button', id: 'catNew', on: { click: openCatNew } }, '+ Subcategoría'), h('div', { class: 'help' }, '↑ ↓ mover · Enter abre · Esc cancela · Alt + ↑ ↓ ordenar')));
   const pmain = h('div', { class: 'pmain' },
     h('div', { class: 'phd' }, h('div', {}, h('div', { class: 'cap', id: 'pCap' }), h('h2', { class: 'disp ellip', id: 'pTitle' })),
       h('button', { type: 'button', id: 'addDeskItem', class: 'btn primary sm', on: { click: () => { newDraft(); S.selK = ''; go('#nuevo'); } } }, '+ Plato')),
@@ -1881,13 +1885,15 @@ async function selectCat(cid, o) {
 }
 function subKey(e) {
   const o = e.target.closest('[role=option]'); if (!o || e.target.closest('.handle') || modalOpen() || e.ctrlKey || e.metaKey) return;
+  if (e.key === 'Escape') { if (o.getAttribute('aria-selected') !== 'true') { e.preventDefault(); focusOpt(S.c || ''); } return; }   // cancela: el cursor vuelve a la subcategoría abierta
+  if ((e.key === 'Enter' || e.key === ' ') && !e.altKey && !e.shiftKey) { e.preventDefault(); selectCat(o.dataset.c, { focus: true }); return; }
   if (!['ArrowUp', 'ArrowDown', 'Home', 'End'].includes(e.key)) return;
   if (e.altKey) { if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return; e.preventDefault(); if (o.dataset.c) moveSubBy(o.dataset.c, e.key === 'ArrowUp' ? -1 : 1); return; }
   if (e.shiftKey) return;
   e.preventDefault();
   const opts = $$('[role=option]', e.currentTarget), i = opts.indexOf(o);
   const j = e.key === 'Home' ? 0 : e.key === 'End' ? opts.length - 1 : Math.max(0, Math.min(opts.length - 1, i + (e.key === 'ArrowUp' ? -1 : 1)));
-  selectCat(opts[j].dataset.c, { focus: true });
+  cursorOpt(opts[j]);
 }
 function moveSubTo(f, to, focus) {
   const cs = catsOf(S.g), c = cs[f]; if (!c || !moveCat(S.g, f, to)) return;
@@ -1930,13 +1936,15 @@ async function selectSection(gid, o) {
 }
 function tabsKey(e) {
   const t = e.target.closest('[role=tab]'); if (!t || modalOpen() || e.ctrlKey || e.metaKey) return;
-  const k = e.key; if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(k)) return;
+  const k = e.key;
+  if (k === 'Escape') { if (t.getAttribute('aria-selected') !== 'true') { e.preventDefault(); const c = curSec(); if (c) focusTab(c.id); } return; }   // cancela: el cursor vuelve a la sección abierta
+  if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(k)) return;
   if (e.altKey) { if (k !== 'ArrowLeft' && k !== 'ArrowRight') return; e.preventDefault(); moveSecBy(t.dataset.g, k === 'ArrowLeft' ? -1 : 1); return; }
   if (e.shiftKey) return;
   e.preventDefault();
   const tabs = $$('[role=tab]', e.currentTarget), i = tabs.indexOf(t), n = tabs.length;
   const j = k === 'Home' ? 0 : k === 'End' ? n - 1 : (i + (k === 'ArrowLeft' ? -1 : 1) + n) % n;
-  selectSection(tabs[j].dataset.g, { focus: true });
+  cursorTab(tabs[j]);
 }
 function moveSecTo(f, t) {
   const g = D.groups[f]; if (!g || !moveGroup(f, t)) return false;
