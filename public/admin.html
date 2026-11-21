@@ -1938,7 +1938,7 @@ async function selectSection(gid, o) {
 function tabsKey(e) {
   const t = e.target.closest('[role=tab]'); if (!t || modalOpen() || e.ctrlKey || e.metaKey) return;
   const k = e.key;
-  if (k === 'Escape') { if (t.getAttribute('aria-selected') !== 'true') { e.preventDefault(); const c = curSec(); if (c) focusTab(c.id); } return; }   // cancela: el cursor vuelve a la sección abierta
+  if (k === 'Escape') { e.preventDefault(); t.blur(); return; }   // cancela: se quita el cursor (sin cuadro de foco) y la sección abierta no cambia
   if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(k)) return;
   if (e.altKey) { if (k !== 'ArrowLeft' && k !== 'ArrowRight') return; e.preventDefault(); moveSecBy(t.dataset.g, k === 'ArrowLeft' ? -1 : 1); return; }
   if (e.shiftKey) return;
