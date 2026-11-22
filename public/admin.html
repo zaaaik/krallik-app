@@ -37,6 +37,10 @@ body.verifying::after{content:"";position:fixed;top:0;left:0;right:0;height:3px;
 .col{display:flex;flex-direction:column}
 .sep{height:1px;background:var(--line);flex:none}
 .ellip{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* textos largos o palabras sin espacios: se parten y nada se sale de la pantalla */
+body{overflow-wrap:anywhere}
+.tab{max-width:300px}.tab .tnm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.chip{max-width:min(80vw,320px);overflow:hidden;text-overflow:ellipsis}
 .ic{display:inline-flex;flex:none}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 

@@ -67,6 +67,13 @@ section.frame::before,.cat.on::before{content:attr(data-label);position:absolute
 .row .nm{flex:1;min-width:0;line-height:1.25;background:linear-gradient(to right,var(--dot) 50%,transparent 0) 0 calc(100% - 5px)/6px 2px repeat-x}
 .row .nm .n{background:var(--rb);padding-right:8px;-webkit-box-decoration-break:clone;box-decoration-break:clone}
 .row .p,.row .chev{flex:none;line-height:1.25}
+/* textos largos o palabras sin espacios: se parten y nada se sale de la pantalla */
+html,body{max-width:100%;overflow-x:clip}
+body{overflow-wrap:anywhere}
+.tabs a,.subs button{max-width:min(80vw,340px);overflow:hidden;text-overflow:ellipsis}
+.row,.row .l,.row .nm,.row .d,.dname,.dname h2,.ddesc,.dcrumb,.dnote,.dlist li,section h2,.cat h3,section .sub,.promo{min-width:0;max-width:100%;overflow-wrap:anywhere}
+.row .p,.dname .p{flex:none;white-space:nowrap}
+.dnote{overflow-wrap:anywhere}
 .row .p{font-weight:600;font-size:16px;white-space:nowrap}
 .row .d{font-size:13px;color:var(--mute);margin-top:3px}
 .tag{font-size:10px;font-weight:600;border:1px solid var(--ink);border-radius:5px;padding:0 4px;margin-left:6px;vertical-align:middle;letter-spacing:.04em}
