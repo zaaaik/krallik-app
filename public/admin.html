@@ -487,6 +487,15 @@ h1.h1{font-size:26px;font-weight:700;line-height:1.15}
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const SLUG = location.pathname.split('/').filter(Boolean)[0] || '';
+/* hora del local (Chile): los horarios de promociones y secciones NO dependen del reloj ni de la zona horaria del dispositivo */
+const TZ_LOCAL = 'America/Santiago';
+const WD_EN = { Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6 };
+let fmtCL = null; try { fmtCL = new Intl.DateTimeFormat('en-US', { timeZone: TZ_LOCAL, weekday: 'short', hour: 'numeric', minute: 'numeric', hourCycle: 'h23' }); } catch (e) {}
+function nowCL() {
+  const d = new Date(); if (!fmtCL) return { day: d.getDay(), h: d.getHours(), m: d.getMinutes() };
+  const o = {}; fmtCL.formatToParts(d).forEach(p => { o[p.type] = p.value; });
+  return { day: WD_EN[o.weekday] !== undefined ? WD_EN[o.weekday] : d.getDay(), h: (+o.hour) % 24, m: +o.minute };
+}
 const DAYN = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
 const DAYL = ['D', 'L', 'M', 'X', 'J', 'V', 'S'];
 const DAYORD = [1, 2, 3, 4, 5, 6, 0];
@@ -1126,7 +1135,7 @@ function daysRow(get, set, cls, labelPre, big) {
   });
   return box;
 }
-const promoLiveNow = p => { if (!p || !p.liveText) return false; const d = new Date(); return (p.days || []).includes(d.getDay()) && d.getHours() >= p.from && d.getHours() < p.to; };
+const promoLiveNow = p => { if (!p || !p.liveText) return false; const t = nowCL(); return (p.days || []).includes(t.day) && t.h >= p.from && t.h < p.to; };
 function promoBadge(p) { return !p ? h('span', { class: 'badge off' }, 'Apagada') : promoLiveNow(p) ? h('span', { class: 'badge warn' }, 'Activa ahora') : h('span', { class: 'badge off' }, 'Fuera de horario'); }
 function setPromoOn(v) {
   if (v) D.promo = S.promoStash ? clone(S.promoStash) : { text: '', liveText: '', days: [], from: 18, to: 23 };
@@ -1234,7 +1243,7 @@ function passwordCard() {
 /* ---------- vista previa ---------- */
 function pvState() { return S.pvMode || (promoLiveNow(D.promo) ? 'on' : 'off'); }
 function pvGroups() {
-  const sim = S.pvMode === 'on', d = new Date(), day = d.getDay(), hr = d.getHours();
+  const sim = S.pvMode === 'on', cl = nowCL(), day = cl.day, hr = cl.h;
   const items = D.items.filter(i => !i.off && i.n), used = new Set(items.map(i => i.c));
   const CATS = D.cats.filter(c => used.has(c.id)), GROUPS = D.groups || [];
   const catsOfG = id => CATS.filter(c => c.g === id);
@@ -1287,9 +1296,9 @@ function renderPreview() {
   const pb = $('#prBadge'); if (pb) pb.replaceChildren(promoBadge(D.promo));
 }
 function fillNow(el) {
-  const d = new Date(), live = promoLiveNow(D.promo), hh = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+  const d = nowCL(), live = promoLiveNow(D.promo), hh = String(d.h).padStart(2, '0') + ':' + String(d.m).padStart(2, '0');
   el.replaceChildren(h('span', { class: 'badge ' + (live ? 'ok' : 'off') }, live ? 'Activa ahora' : (D.promo ? 'Fuera de horario' : 'Apagada')),
-    h('span', {}, 'Hoy es ' + DAYN[d.getDay()].toLowerCase() + ' y son las ' + hh + (live ? ': la promoción se muestra resaltada.' : ': se muestra el texto normal.')));
+    h('span', {}, 'Hoy es ' + DAYN[d.day].toLowerCase() + ' y son las ' + hh + ' (hora de Chile)' + (live ? ': la promoción se muestra resaltada.' : ': se muestra el texto normal.')));
 }
 function pvToggle() {
   const w = h('div', { class: 'pvchips', role: 'group', 'aria-label': 'Estado a simular' });

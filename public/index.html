@@ -177,11 +177,21 @@ const el = (tag, props={}, ...kids) => { const e=document.createElement(tag); Ob
 
 /* ---------- carta ---------- */
 const DAY_NAMES = ['dom','lun','mar','mié','jue','vie','sáb'];
-let GROUPS = [], VIEW = [], activeG = null, activeC = null;
+let GROUPS = [], VIEW = [], activeG = null, activeC = null, PROMO = null, SIG = '';
+
+/* hora del local (Chile): los horarios de promociones y secciones NO dependen del reloj ni de la zona horaria del dispositivo */
+const TZ_LOCAL = 'America/Santiago';
+const WD_EN = { Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6 };
+let fmtCL = null; try { fmtCL = new Intl.DateTimeFormat('en-US', { timeZone: TZ_LOCAL, weekday: 'short', hour: 'numeric', minute: 'numeric', hourCycle: 'h23' }); } catch (e) {}
+function nowCL() {
+  const d = new Date(); if (!fmtCL) return { day: d.getDay(), h: d.getHours(), m: d.getMinutes() };
+  const o = {}; fmtCL.formatToParts(d).forEach(p => { o[p.type] = p.value; });
+  return { day: WD_EN[o.weekday] !== undefined ? WD_EN[o.weekday] : d.getDay(), h: (+o.hour) % 24, m: +o.minute };
+}
 
 /* Secciones: agrupan categorías. Una sección con días sube al inicio esos días y baja al final el resto. */
 function orderedGroups(){
-  const d = new Date(), day = d.getDay(), h = d.getHours();
+  const { day, h } = nowCL();
   const catsOf = id => CATS.filter(c=>c.g===id);
   const real = GROUPS.map(g=>({...g,cats:catsOf(g.id)}));
   const loose = CATS.filter(c=>!c.g || !GROUPS.some(g=>g.id===c.g)).map(c=>({id:'x-'+c.id,name:c.name,days:[],from:0,to:24,cats:[c]}));
@@ -317,14 +327,23 @@ tabsEl.addEventListener('click',e=>{
 });
 
 function applyPromo(p){
-  const box = $('#promo');
+  PROMO = p; const box = $('#promo');
   if(!p || !p.text){ box.hidden = true; return; }
-  const d = new Date(), h = d.getHours();
-  const live = !!p.liveText && (p.days||[]).includes(d.getDay()) && h>=p.from && h<p.to;
+  const t = nowCL();
+  const live = !!p.liveText && (p.days||[]).includes(t.day) && t.h>=p.from && t.h<p.to;
   box.hidden = false; box.classList.toggle('live',live);
   box.textContent = live ? p.liveText : p.text;
 }
 
+/* la carta puede quedar abierta horas: cada 30 s se revisa si cambió la promoción activa o el orden de secciones por horario (hora de Chile) */
+const sigNow = () => orderedGroups().map(g => g.id + (g.live ? '*' : '') + (g.today ? '+' : '')).join('|');
+function refreshSchedule(){
+  if(!GROUPS.length && !CATS.length) return;
+  applyPromo(PROMO);
+  const sig = sigNow(); if(sig === SIG) return; SIG = sig;
+  if(detail.hidden && !$('#q').value.trim()) render();
+}
+setInterval(refreshSchedule, 30000);
 async function load(){
   try{
     const r = await fetch('/api/menu/'+encodeURIComponent(SLUG),{cache:'no-store'});
@@ -337,7 +356,7 @@ async function load(){
     CATS = (d.cats||[]).filter(c=>used.has(c.id));
     GROUPS = d.groups||[];
     applyPromo(d.promo);
-    render();
+    render(); SIG = sigNow();
   }catch(e){ $('#empty').textContent='Carta no disponible por ahora.'; $('#empty').hidden=false; }
 }
 
