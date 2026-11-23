@@ -248,6 +248,17 @@ h1.h1{font-size:26px;font-weight:700;line-height:1.15}
 .sub-h{font-size:11px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--mute);margin-top:4px}
 .vrow{display:flex;align-items:center;gap:12px;padding:10px 16px;min-height:64px;border-top:1px solid var(--line)}
 .vrow:first-child{border-top:0}
+.apage{display:grid;gap:24px;padding:22px 26px 60px;max-width:1000px;margin:0 auto;width:100%}
+.apage.is-desk{grid-template-columns:170px minmax(0,1fr);align-items:start}
+.aidx{display:flex;flex-direction:column;gap:2px;position:sticky;top:22px}
+.aidx a{padding:7px 12px;border-left:2px solid var(--line);color:var(--mute);font-weight:600;font-size:14px;text-decoration:none;min-height:36px;display:flex;align-items:center}
+.aidx a:hover{color:var(--ink)}.aidx a[aria-current]{border-left-color:var(--ember);color:var(--ink)}
+.apage.is-tab{grid-template-columns:minmax(0,1fr);padding:0 22px 60px}
+.apage.is-tab .aidx{flex-direction:row;overflow-x:auto;scrollbar-width:none;background:var(--bg);z-index:5;top:0;padding:10px 0;gap:6px}
+.apage.is-tab .aidx a{flex:none;border:1px solid var(--line);border-radius:99px;background:var(--surface);padding:0 14px}
+.apage.is-tab .aidx a[aria-current]{background:var(--ink);color:#fff;border-color:var(--ink)}
+.abody{display:flex;flex-direction:column;gap:34px;min-width:0}
+.asec{min-width:0;scroll-margin-top:12px}.asec>h2{font-size:22px;margin:0 0 12px}
 .atabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin-bottom:18px;overflow-x:auto;scrollbar-width:none}
 .atabs button{flex:none;min-height:44px;padding:0 14px;border:0;border-bottom:3px solid transparent;background:none;font-weight:700;font-size:14px;color:var(--mute)}
 .atabs button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--ember)}
@@ -1816,8 +1827,43 @@ function setPane(k, m) {
   if (m === 't') w.append(h('div', { class: 'row', style: 'gap:10px;flex-wrap:wrap' }, h('button', { type: 'button', class: 'btn ghost', id: 'viewClient', on: { click: viewClient } }, 'Ver como cliente'), h('button', { type: 'button', class: 'btn danger', id: 'logout', on: { click: logout } }, 'Salir')));
   return w;
 }
+/* Escritorio y tableta: una sola página con índice que acompaña */
+function settingsPage(R, m) {
+  const secs = [['local', 'Local', () => localCard()], ['secciones', 'Secciones', () => sectionsForm()], ['qr', 'Código QR', () => qrCard()], ['password', 'Contraseña', () => passwordCard()], ['respaldo', 'Respaldo', () => backupCard()], ['versiones', 'Versiones', () => versionsCard()]];
+  const full = { local: 'Datos del local', secciones: 'Secciones y subcategorías', qr: 'Código QR', password: 'Cambiar contraseña', respaldo: 'Respaldo', versiones: 'Versiones anteriores' };
+  const idx = h('nav', { class: 'aidx', 'aria-label': 'En esta página' }, ...secs.map(([k, l]) => h('a', { href: '#ajustes/' + k, 'data-k': k, on: { click: e => { e.preventDefault(); goSec(k, true); } } }, l)));
+  const body = h('div', { class: 'abody' }, ...secs.map(([k, , f]) => h('section', { class: 'asec', id: 'aj-' + k, 'data-k': k, 'aria-labelledby': 'ajh-' + k }, h('h2', { class: 'disp', id: 'ajh-' + k }, full[k]), f())));
+  if (m === 't') body.querySelector('#aj-local').append(h('div', { class: 'row', style: 'gap:10px;flex-wrap:wrap;margin-top:12px' }, h('button', { type: 'button', class: 'btn ghost', id: 'viewClient', on: { click: viewClient } }, 'Ver como cliente'), h('button', { type: 'button', class: 'btn danger', id: 'logout', on: { click: logout } }, 'Salir')));
+  const wrap = h('div', { class: 'apage ' + (m === 't' ? 'is-tab' : 'is-desk'), 'data-testid': 'settings' }, idx, body);
+  const mark = k => idx.querySelectorAll('a').forEach(a => { if (a.dataset.k === k) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current'); });
+  let lock = 0;
+  const topOf = (el, sc) => el.getBoundingClientRect().top - sc.getBoundingClientRect().top + sc.scrollTop;
+  const pad = m === 't' ? 60 : 12;
+  function goSec(k, user) {
+    const el = body.querySelector('#aj-' + k), sc = wrap.closest('.scr'); if (!el || !sc) return;
+    mark(k); lock = Infinity;
+    sc.scrollTo({ top: Math.max(0, topOf(el, sc) - pad), behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' });
+    if (user) history.replaceState(null, '', '#ajustes/' + k);
+  }
+  const first = secs.some(x => x[0] === R.a) ? R.a : 'local';
+  mark(first);
+  setTimeout(() => {
+    const sc = wrap.closest('.scr'); if (!sc) return;
+    if (first !== 'local') { const el = body.querySelector('#aj-' + first); sc.scrollTop = Math.max(0, topOf(el, sc) - pad); }
+    const onScroll = () => {
+      if (Date.now() < lock) return;
+      const y = sc.scrollTop + sc.clientHeight * 0.3; let cur = secs[0][0];
+      if (sc.scrollTop + sc.clientHeight >= sc.scrollHeight - 4) cur = secs[secs.length - 1][0];
+      else for (const [k] of secs) { const el = body.querySelector('#aj-' + k); if (topOf(el, sc) <= y) cur = k; }
+      mark(cur);
+    };
+    sc.addEventListener('scroll', onScroll, { passive: true });
+    ['wheel', 'touchmove', 'keydown'].forEach(ev => sc.addEventListener(ev, () => { lock = 0; }, { passive: true }));   // al mover tú la página, el índice vuelve a seguirla
+  }, 0);
+  return wrap;
+}
 function scrAjustes(R, m) {
-  if (m !== 'm') { const k = SET_TABS.some(t => t[0] === R.a) ? R.a : 'local'; return h('div', { class: 'pad wrapc', style: 'max-width:760px', 'data-testid': 'settings' }, setTabs(k), setPane(k, m)); }
+  if (m !== 'm') return settingsPage(R, m);
   const sub = ['local', 'secciones', 'password', 'qr', 'versiones'].includes(R.a) ? R.a : '';
   if (sub) {
     const T = { local: 'Datos del local', secciones: 'Secciones y subcategorías', password: 'Cambiar contraseña', qr: 'Código QR', versiones: 'Versiones anteriores' }[sub];
@@ -2232,7 +2278,7 @@ function refreshSide() { const s = $('#side'); if (s && D && !s.contains(documen
 function shellD(R) {
   const n = R.name, pl = n === 'platos' || n === 'editar' || n === 'nuevo';
   const app = h('div', { class: 'app is-d' });
-  const title = { inicio: ['Panel', 'Inicio'], promo: ['Promoción', 'Barra del menú'], ajustes: ['Ajustes', (SET_TABS.find(t => t[0] === R.a) || SET_TABS[0])[1]] }[n];
+  const title = { inicio: ['Panel', 'Inicio'], promo: ['Promoción', 'Barra del menú'], ajustes: ['Panel', 'Ajustes'] }[n];
   const btns = [h('button', { type: 'button', id: 'discard', class: 'btn ghost sm js-discard', on: { click: discard } }, 'Descartar'),
     h('button', { type: 'button', id: 'publish', class: 'btn primary sm js-save', 'data-lbl': 'Publicar cambios', on: { click: save } }, 'Publicar cambios')];
   const badge = h('span', { class: 'badge ember js-badge', 'data-full': n === 'promo' ? null : '1', hidden: true });
