@@ -1278,14 +1278,16 @@ function pwField(inp, label) {
 function passwordCard() {
   const o = h('input', { type: 'password', id: 'pwOld', autocomplete: 'current-password', placeholder: 'Contraseña actual' });
   const n = h('input', { type: 'password', id: 'pwNew', autocomplete: 'new-password', placeholder: 'Mínimo 8 caracteres' });
+  const c = h('input', { type: 'password', id: 'pwConf', autocomplete: 'new-password', placeholder: 'Repite la nueva contraseña' });
   const msg = h('div', { class: 'err', role: 'status' });
   const btn = h('button', { type: 'button', id: 'pwBtn', class: 'btn dark', on: { click: async () => {
     msg.className = 'err'; msg.textContent = '';
     if (n.value.length < 8) { msg.textContent = 'La nueva contraseña necesita al menos 8 caracteres.'; return; }
-    try { await api('password', 'POST', { old: o.value, new: n.value }); o.value = n.value = ''; msg.className = 'err ok'; msg.textContent = 'Contraseña cambiada.'; }
+    if (c.value !== n.value) { msg.textContent = 'Las contraseñas no coinciden.'; return; }
+    try { await api('password', 'POST', { old: o.value, new: n.value }); o.value = n.value = c.value = ''; msg.className = 'err ok'; msg.textContent = 'Contraseña cambiada.'; }
     catch (e) { if (e.status === 401 && e.message === 'Tu sesión terminó.') showLogin(); else msg.textContent = e.message; }
   } } }, 'Cambiar contraseña');
-  return h('div', { class: 'card cardp' }, h('div', { class: 'field' }, h('label', { for: 'pwOld' }, 'Contraseña actual'), pwField(o, 'contraseña actual')), h('div', { class: 'field' }, h('label', { for: 'pwNew' }, 'Nueva contraseña'), pwField(n, 'nueva contraseña')), msg, btn);
+  return h('div', { class: 'card cardp' }, h('div', { class: 'field' }, h('label', { for: 'pwOld' }, 'Contraseña actual'), pwField(o, 'contraseña actual')), h('div', { class: 'field' }, h('label', { for: 'pwNew' }, 'Nueva contraseña'), pwField(n, 'nueva contraseña')), h('div', { class: 'field' }, h('label', { for: 'pwConf' }, 'Confirmar contraseña'), pwField(c, 'confirmación')), msg, btn);
 }
 
 /* ---------- vista previa ---------- */
