@@ -348,6 +348,12 @@ h1.h1{font-size:26px;font-weight:700;line-height:1.15}
 #secTabs{display:flex;flex:none;align-self:stretch}
 .tab{flex:none;display:inline-flex;align-items:center;gap:8px;height:52px;padding:0 14px;border:0;border-bottom:3px solid transparent;background:none;font-weight:700;font-size:14px;color:var(--mute);white-space:nowrap}
 .tab[aria-selected=true]{color:var(--ink);border-bottom-color:var(--ember)}
+.tab .thandle{width:14px;height:28px;flex:none;margin:0 -6px 0 -8px;display:grid;place-items:center;cursor:grab;touch-action:none;opacity:0;transition:opacity .12s;color:#9aa3ab;font-size:15px;letter-spacing:-2px;user-select:none}
+.tab .thandle::before{content:"⋮⋮"}
+.tab:hover .thandle,.tab[aria-selected=true] .thandle,.tab:focus-visible .thandle,#secTabs.sorting .thandle{opacity:1}
+#secTabs.sorting .tab:not(.dragging){transition:transform .16s ease}
+#secTabs.sorting .thandle{cursor:grabbing}
+.tab.dragging{background:var(--surface);border-radius:10px;border-bottom-color:transparent;cursor:grabbing}
 .tab .cnt,.copt .cnt,.sname .cnt{font-size:12px;font-weight:700;min-width:24px;padding:1px 8px;border-radius:99px;background:var(--fill);color:var(--mute);text-align:center;font-variant-numeric:tabular-nums}
 .tab[aria-selected=true] .cnt{background:var(--ember-soft);color:var(--ember)}
 .tab:focus-visible,.copt:focus-visible,.sname:focus-visible,.tr .tn:focus-visible{outline:none}
@@ -2028,11 +2034,12 @@ const focusOpt = c => { const e = document.getElementById(optId(c)); if (e) { e.
 function tabEl(s, byS) {
   const on = !!curSec() && s.id === curSec().id;
   return h('button', { type: 'button', role: 'tab', id: tabId(s.id), class: 'tab', 'data-g': s.id, 'aria-selected': String(on), tabindex: on ? '0' : '-1' },
-    h('span', { class: 'tnm' }, s.name || '(sin nombre)'), h('span', { class: 'cnt' }, String(byS[s.id] || 0)));
+    s.pseudo ? null : h('span', { class: 'thandle', 'aria-hidden': 'true', title: 'Arrastrar para ordenar' }), h('span', { class: 'tnm' }, s.name || '(sin nombre)'), h('span', { class: 'cnt' }, String(byS[s.id] || 0)));
 }
 function secBar() {
   const secs = sections(), { byS } = counts();
   const tabs = h('div', { id: 'secTabs', role: 'tablist', 'aria-label': 'Secciones', on: { keydown: tabsKey, focusout: e => { if (!e.currentTarget.contains(e.relatedTarget)) { e.currentTarget.classList.remove('quiet'); $$('#secTabs .tab').forEach(x => { x.tabIndex = x.getAttribute('aria-selected') === 'true' ? 0 : -1; }); } }, click: e => { const t = e.target.closest('[role=tab]'); if (t) selectSection(t.dataset.g, { focus: true }); } } }, secs.map(s => tabEl(s, byS)));
+  sortableH(tabs, (f, t) => moveSecTo(f, t));
   const plus = h('button', { type: 'button', id: 'secPlus', class: 'tab-plus', 'aria-label': 'Nueva sección', title: 'Nueva sección', on: { click: e => openNewSection(e.currentTarget) } }, '+');
   const sc = h('div', { id: 'secScroll', class: 'tabs-scroll' }, tabs, plus);
   const step = d => () => sc.scrollBy({ left: d * Math.max(160, sc.clientWidth * .7), behavior: 'smooth' });
@@ -2253,6 +2260,52 @@ function popKey(e) {
   e.preventDefault(); const d = e.key === 'ArrowUp' ? -1 : 1;
   if (e.altKey) { if ($('#secSearch').value.trim() || row.querySelector('.hsp')) return; moveSecBy(row.dataset.g, d); return; }
   const rows = $$('#secList .sname'), i = rows.indexOf(row.querySelector('.sname')), b = rows[i + d]; if (b) { b.focus(); reveal($('.popbody'), b.parentElement, 'y'); }
+}
+/* pestañas de secciones: se arrastran con ⋮⋮ y se insertan justo donde está el cursor (las demás se corren para dejar el hueco) */
+function sortableH(list, onMove) {
+  list.addEventListener('click', e => { if (e.target.closest('.thandle')) { e.stopPropagation(); e.preventDefault(); } }, true);
+  list.addEventListener('pointerdown', e => {
+    const hd = e.target.closest('.thandle'); if (!hd || e.button > 0) return;
+    const items = [...list.children].filter(c => c.querySelector('.thandle')), item = items.find(c => c.contains(hd)); if (!item) return;
+    e.preventDefault();
+    const sc = $('#secScroll') || list, pos = () => sc.scrollLeft;
+    const from = items.indexOf(item), startX = e.clientX, startS = pos();
+    const rects = items.map(c => { const r = c.getBoundingClientRect(); return { left: r.left + startS, w: r.width }; });
+    const space = items.length > 1 ? Math.max(0, rects[1].left - rects[0].left - rects[0].w) : 0;
+    let curX = e.clientX, to = from, run = true, rf = 0;
+    try { hd.setPointerCapture(e.pointerId); } catch (x) {}
+    list.classList.add('sorting'); item.classList.add('dragging');
+    const update = () => {
+      let dx = (curX - startX) + (pos() - startS);
+      dx = Math.max(rects[0].left - rects[from].left, Math.min(rects[items.length - 1].left + rects[items.length - 1].w - rects[from].left - rects[from].w, dx));
+      item.style.transform = 'translateX(' + dx + 'px)';
+      const center = rects[from].left + rects[from].w / 2 + dx;
+      let t = 0; items.forEach((c, i) => { if (i !== from && rects[i].left + rects[i].w / 2 < center) t++; });
+      to = t;
+      items.forEach((c, i) => {
+        if (i === from) return; let sh = 0;
+        if (from < to && i > from && i <= to) sh = -(rects[from].w + space);
+        else if (from > to && i >= to && i < from) sh = rects[from].w + space;
+        c.style.transform = sh ? 'translateX(' + sh + 'px)' : '';
+      });
+    };
+    const auto = () => {
+      if (!run) return;
+      const bx = sc.getBoundingClientRect(), l = bx.left + 70, rt = bx.right - 70;
+      if (curX < l) { sc.scrollLeft -= Math.ceil((l - curX) / 5); update(); } else if (curX > rt) { sc.scrollLeft += Math.ceil((curX - rt) / 5); update(); }
+      rf = requestAnimationFrame(auto);
+    };
+    const move = ev => { curX = ev.clientX; update(); };
+    const end = ev => {
+      run = false; cancelAnimationFrame(rf);
+      hd.removeEventListener('pointermove', move); hd.removeEventListener('pointerup', end); hd.removeEventListener('pointercancel', end);
+      items.forEach(c => { c.style.transform = ''; }); item.classList.remove('dragging'); list.classList.remove('sorting');
+      try { hd.releasePointerCapture(ev.pointerId); } catch (x) {}
+      if (ev.type !== 'pointercancel' && to !== from) onMove(from, to);
+    };
+    hd.addEventListener('pointermove', move); hd.addEventListener('pointerup', end); hd.addEventListener('pointercancel', end);
+    rf = requestAnimationFrame(auto);
+  });
 }
 function sortableGrid(list, onMove) {
   list.addEventListener('pointerdown', e => {
