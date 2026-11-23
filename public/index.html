@@ -75,6 +75,9 @@ body{overflow-wrap:anywhere}
 .row .p,.dname .p{flex:none;white-space:nowrap}
 .dnote{overflow-wrap:anywhere}
 .row .p{font-weight:600;font-size:16px;white-space:nowrap}
+.p.disc{display:flex;flex-direction:column;align-items:flex-end;gap:1px}
+.p.disc .old{font-weight:500;font-size:.72em;color:var(--soft);text-decoration:line-through}
+.p.disc .now{color:var(--accent);font-weight:800}
 .row .d{font-size:13px;color:var(--mute);margin-top:3px}
 .tag{font-size:10px;font-weight:600;border:1px solid var(--ink);border-radius:5px;padding:0 4px;margin-left:6px;vertical-align:middle;letter-spacing:.04em}
 .veg{font-size:10px;font-weight:600;background:#dff3d6;border-radius:5px;padding:1px 5px;margin-left:6px;vertical-align:middle}
@@ -171,6 +174,29 @@ const $ = s => document.querySelector(s);
 const SLUG = location.pathname.split('/').filter(Boolean)[0] || '';
 let CATS = [], ITEMS = [], vegOnly = false;
 const fmt = p => typeof p==='number' ? '$'+p.toLocaleString('es-CL') : (!p ? '' : (String(p)[0]==='$' ? p : '$'+p));
+const priceNum = p => { const m = /([\d.]+)/.exec(String(p||'')); if(!m) return null; const n = Number(m[1].replace(/\./g,'')); return Number.isFinite(n) ? n : null; };
+/* descuentos: cuánto baja cada plato según las promociones activas ahora mismo (la que más rebaje, si hay varias que apliquen) */
+function isPromoLive(p){ const t = nowCL(); return p.on !== false && !!p.text && (p.days||[]).includes(t.day) && t.h>=p.from && t.h<p.to; }
+function itemDiscountPct(it){
+  const cat = CATS.find(c=>c.id===it.c), gid = cat ? (cat.g||'') : '';
+  let best = 0;
+  (PROMO||[]).forEach(p=>{
+    if(!p.pct || !isPromoLive(p)) return;
+    if(p.scopeG && p.scopeG!=='*' && p.scopeG!==gid) return;
+    if(p.scopeC && p.scopeC!==it.c) return;
+    if(p.pct>best) best = p.pct;
+  });
+  return best;
+}
+/* pinta el precio en box: normal, o tachado + rebajado si corresponde */
+function fillPrice(box, it){
+  box.replaceChildren();
+  const pct = itemDiscountPct(it), base = priceNum(it.p);
+  if(pct && base!=null){
+    box.classList.add('disc');
+    box.append(el('span',{className:'old',textContent:fmt(it.p)}), el('span',{className:'now',textContent:'$'+Math.round(base*(100-pct)/100).toLocaleString('es-CL')}));
+  } else { box.classList.remove('disc'); box.append(document.createTextNode(fmt(it.p))); }
+}
 const norm = s => s.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
 const chev = () => { const s = document.createElement('span'); s.className = 'chev'; s.setAttribute('aria-hidden','true'); s.innerHTML = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg>'; return s; };
 const el = (tag, props={}, ...kids) => { const e=document.createElement(tag); Object.assign(e,props); kids.flat().forEach(k=>e.append(k)); return e; };
@@ -235,8 +261,9 @@ function render(){
         const name = el('span',{className:'n',textContent:it.n});
         if(modelUrl(it)) name.append(el('span',{className:'tag mono',textContent:'3D'}));
         if(it.veg) name.append(el('span',{className:'veg',textContent:'Veggie'}));
+        const pbox = el('span',{className:'p mono'}); fillPrice(pbox, it);
         const row = el('button',{className:'row'},
-          el('div',{className:'l'}, el('span',{className:'nm'}, name), el('span',{className:'p mono',textContent:fmt(it.p)}), chev()),
+          el('div',{className:'l'}, el('span',{className:'nm'}, name), pbox, chev()),
           it.d ? el('div',{className:'d',textContent:it.d.replace(/\s*\n+\s*/g,' · ')}) : '');
         row.addEventListener('click',()=>openDetail(i));
         box.append(row);
@@ -340,12 +367,14 @@ function applyPromo(list){
 }
 
 /* la carta puede quedar abierta horas: cada 30 s se revisa si cambió la promoción activa o el orden de secciones por horario (hora de Chile) */
-const sigNow = () => orderedGroups().map(g => g.id + (g.live ? '*' : '') + (g.today ? '+' : '')).join('|');
+const sigNow = () => orderedGroups().map(g => g.id + (g.live ? '*' : '') + (g.today ? '+' : '')).join('|')
+  + '#' + (PROMO||[]).filter(isPromoLive).map(p => p.id + ':' + p.pct + ':' + p.scopeG + ':' + p.scopeC).join(',');
 function refreshSchedule(){
   if(!GROUPS.length && !CATS.length) return;
   applyPromo(PROMO);
   const sig = sigNow(); if(sig === SIG) return; SIG = sig;
   if(detail.hidden && !$('#q').value.trim()) render();
+  else if(openIt) fillPrice($('#dp'), openIt);   // con el detalle abierto no se recarga la lista, pero el precio sí se actualiza solo
 }
 setInterval(refreshSchedule, 30000);
 async function load(){
@@ -412,7 +441,7 @@ const modelUrl = it => it.glb || (it.m ? '/models/' + it.m + '.glb' : '');
 function openDetail(i, fromPop){
   const it = ITEMS[i]; if(!it) return;
   openIt = it; curM = modelUrl(it);
-  $('#dn').textContent = it.n; $('#dp').textContent = fmt(it.p); renderDesc(it.d, it.nt);
+  $('#dn').textContent = it.n; fillPrice($('#dp'), it); renderDesc(it.d, it.nt);
   const cat = CATS.find(c=>c.id===it.c), grp = cat && GROUPS.find(g=>g.id===cat.g);
   $('#dcrumb').textContent = [grp && grp.name, cat && cat.name].filter((x,i,a)=>x && a.indexOf(x)===i).join(' › ');
   const tg = $('#dtags'); tg.replaceChildren();

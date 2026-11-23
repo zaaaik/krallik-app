@@ -888,7 +888,7 @@ function tag(m) {
   m.groups.forEach(g => { g._k = 'g:' + g.id; });
   m.cats.forEach(c => { c._k = 'c:' + c.id; c.g = c.g || ''; });
   m.items.forEach((i, x) => { i._k = 'i' + x; });
-  m.promos.forEach(p => { p._k = 'pr:' + p.id; p.on = p.on !== false; });
+  m.promos.forEach(p => { p._k = 'pr:' + p.id; p.on = p.on !== false; p.pct = p.pct || 0; p.scopeG = typeof p.scopeG === 'string' ? p.scopeG : '*'; p.scopeC = p.scopeC || ''; });
   return m;
 }
 const loose = c => !c.g || !D.groups.some(g => g.id === c.g);
@@ -914,7 +914,7 @@ function moveGroup(f, t) { if (f < 0 || t < 0 || f >= D.groups.length || t >= D.
 function uid(p, list) { let id; do { id = p + Date.now().toString(36) + (NK++ % 1296).toString(36); } while (list.some(x => x.id === id)); return id; }
 function addGroup(o) { o = o || {}; const g = { id: uid('g', D.groups), name: o.name || 'Nueva sección', days: o.days || [], from: o.from == null ? 0 : o.from, to: o.to == null ? 24 : o.to, _k: nk() }; D.groups.push(g); return g; }
 function removeGroup(gid) { D.cats.forEach(c => { if (c.g === gid) c.g = ''; }); D.groups = D.groups.filter(g => g.id !== gid); }
-function addPromo() { const p = { id: uid('pr', D.promos), title: '', text: '', on: true, days: [], from: 18, to: 23, _k: nk() }; D.promos.push(p); return p; }
+function addPromo() { const p = { id: uid('pr', D.promos), title: '', text: '', on: true, days: [], from: 18, to: 23, pct: 0, scopeG: '*', scopeC: '', _k: nk() }; D.promos.push(p); return p; }
 function removePromo(id) { D.promos = D.promos.filter(p => p.id !== id); }
 function addCat(gid, name) { const c = { id: uid('c', D.cats), name: name || 'Nueva subcategoría', sub: '', g: gid || '', _k: nk() }; D.cats.push(c); return c; }
 function removeCat(cid) { if (D.cats.length <= 1) return false; D.items = D.items.filter(i => i.c !== cid); D.cats = D.cats.filter(c => c.id !== cid); return true; }
@@ -930,7 +930,7 @@ function moveItemToCat(it, cid) { if (it.c === cid) return; D.items = D.items.fi
 const iSig = i => [i.c, i.n, i.d, i.nt || '', i.p, i.m || '', i.veg ? 1 : 0, i.off ? 1 : 0, i.img || '', i.glb || '', Array.isArray(i.md) ? i.md.join(',') : ''].join('\u0001');
 const cSig = c => [c.id, c.name, c.sub || '', c.g || ''].join('\u0001');
 const gSig = g => [g.id, g.name, (g.days || []).join(','), g.from, g.to].join('\u0001');
-const prSig = p => [p.title || '', p.text, p.on !== false ? 1 : 0, (p.days || []).join(','), p.from, p.to].join('\u0001');
+const prSig = p => [p.title || '', p.text, p.on !== false ? 1 : 0, (p.days || []).join(','), p.from, p.to, p.pct || 0, p.scopeG || '*', p.scopeC || ''].join('\u0001');
 function countChanges() {
   const B = S.base; if (!B || !D) return 0;
   let n = 0;
@@ -1173,7 +1173,7 @@ function promoRow(p, opts) {
   const t = h('div', { class: 'grow', style: 'min-width:0;display:flex;flex-direction:column;gap:3px' },
     h('b', { style: 'display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap' }, promoName(p)),
     h('div', { class: 'help', style: 'overflow:hidden;text-overflow:ellipsis;white-space:nowrap' }, daysShort(p.days) + ' · ' + hh(p.from) + ' a ' + hh(p.to)),
-    h('div', {}, promoStatusBadge(p)));
+    h('div', { class: 'row', style: 'gap:6px' }, promoStatusBadge(p), p.pct ? h('span', { class: 'badge ember' }, '-' + p.pct + '%') : null));
   return h('div', { class: 'promo-row' + (opts.sel ? ' sel' : ''), 'data-pr': p.id, on: { click: e => { if (e.target.closest('.sw')) return; go(promoHash(p.id)); } } },
     sw(p.on !== false, v => { p.on = v; markChanged(); }, promoName(p) + ': mostrar en el menú'), t, h('span', { class: 'chev' }, ic('chev', 18)));
 }
@@ -1188,11 +1188,27 @@ function promoFields(p) {
   const f = hourSel(p.from, v => { p.from = v; chk(); markChanged(); }, 'Desde');
   const t = hourSel(p.to, v => { p.to = v; chk(); markChanged(); }, 'Hasta');
   chk();
+  // descuento: se aplica solo a los platos del alcance elegido, y solo mientras la promoción está activa
+  const pct = h('input', { type: 'number', inputmode: 'numeric', min: 1, max: 90, placeholder: 'Ej: 40', value: p.pct || '' });
+  pct.addEventListener('input', () => { const n = Math.round(Number(pct.value)); p.pct = Number.isFinite(n) && n > 0 ? Math.min(90, n) : 0; markChanged(); });
+  const secs = sections();
+  const subWrap = h('div', {});
+  function paintSub() {
+    subWrap.replaceChildren();
+    if (p.scopeG === '*') return;
+    const cs = catsOf(p.scopeG);
+    const sel = selectOf([['', 'Todas las subcategorías']].concat(cs.map(c => [c.id, c.name || '(sin nombre)'])), cs.some(c => c.id === p.scopeC) ? p.scopeC : '', v => { p.scopeC = v; markChanged(); }, { 'aria-label': 'Subcategoría con descuento' });
+    subWrap.append(h('div', { class: 'field' }, h('label', {}, 'Subcategoría'), sel));
+  }
+  const scopeSel = selectOf([['*', 'Todo el menú']].concat(secs.map(s => [s.id, s.name || '(sin nombre)'])), p.scopeG, v => { p.scopeG = v; p.scopeC = ''; markChanged(); paintSub(); }, { 'aria-label': 'Sección con descuento' });
+  paintSub();
   return h('div', { class: 'col', style: 'gap:16px' },
     h('div', { class: 'card cardp' }, h('div', { class: 'field' }, h('label', {}, 'Título'), t0, h('span', { class: 'help' }, 'Para encontrarla en la lista. El cliente no lo ve.')),
       h('div', { class: 'field' }, h('label', {}, 'Texto'), t1, h('span', { class: 'help' }, 'Se muestra arriba en el menú del cliente mientras está activa.'))),
     h('div', { class: 'card cardp' }, h('div', { class: 'field' }, h('span', { class: 'lbl' }, 'Días en que está activa'), days),
-      h('div', { class: 'two' }, h('div', { class: 'field' }, h('label', {}, 'Desde'), f), h('div', { class: 'field' }, h('label', {}, 'Hasta'), t)), warn));
+      h('div', { class: 'two' }, h('div', { class: 'field' }, h('label', {}, 'Desde'), f), h('div', { class: 'field' }, h('label', {}, 'Hasta'), t)), warn),
+    h('div', { class: 'card cardp' }, h('div', { class: 'field' }, h('label', {}, 'Descuento'), h('div', { class: 'row', style: 'gap:8px;align-items:center' }, pct, h('span', {}, '%')), h('span', { class: 'help' }, 'Se nota en el precio del plato, en tiempo real, mientras la promoción está activa. Vacío = sin descuento.')),
+      h('div', { class: 'field' }, h('label', {}, 'Aplicar a'), scopeSel), subWrap));
 }
 async function askRemovePromo(p, after) {
   if (!(await ask({ title: '¿Eliminar esta promoción?', text: '"' + promoName(p) + '" se quitará al guardar.', ok: 'Eliminar', danger: true }))) return;
