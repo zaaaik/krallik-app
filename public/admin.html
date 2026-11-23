@@ -1204,9 +1204,8 @@ function promoFields(p) {
     const cs = catsOf(p.scopeG);
     p.scopeCs = (p.scopeCs || []).filter(id => cs.some(c => c.id === id));   // al cambiar de sección, se olvidan las que ya no pertenecen
     const help = h('span', { class: 'help' });
-    const paintHelp = () => { const n = p.scopeCs.length; help.textContent = n ? n + ' de ' + cs.length + ' elegidas.' : 'Ninguna marcada: aplica a todas las subcategorías de esa sección.'; };
-    const list = h('div', { class: 'row', role: 'group', 'aria-label': 'Subcategorías con descuento', style: 'flex-wrap:wrap;gap:8px' }, cs.map(c => {
-      const on = p.scopeCs.includes(c.id);
+    const list = h('div', { class: 'checklist', role: 'group', 'aria-label': 'Subcategorías con descuento' }, cs.map(c => {
+=======
       const chip = h('button', { type: 'button', class: 'chip sub' + (on ? ' on' : ''), 'aria-pressed': String(on), on: { click: () => {
         const i = p.scopeCs.indexOf(c.id);
         if (i < 0) p.scopeCs.push(c.id); else p.scopeCs.splice(i, 1);
