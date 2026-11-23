@@ -183,7 +183,7 @@ function itemDiscountPct(it){
   (PROMO||[]).forEach(p=>{
     if(!p.pct || !isPromoLive(p)) return;
     if(p.scopeG && p.scopeG!=='*' && p.scopeG!==gid) return;
-    if(p.scopeC && p.scopeC!==it.c) return;
+    if(p.scopeCs && p.scopeCs.length && !p.scopeCs.includes(it.c)) return;
     if(p.pct>best) best = p.pct;
   });
   return best;
@@ -368,7 +368,7 @@ function applyPromo(list){
 
 /* la carta puede quedar abierta horas: cada 30 s se revisa si cambió la promoción activa o el orden de secciones por horario (hora de Chile) */
 const sigNow = () => orderedGroups().map(g => g.id + (g.live ? '*' : '') + (g.today ? '+' : '')).join('|')
-  + '#' + (PROMO||[]).filter(isPromoLive).map(p => p.id + ':' + p.pct + ':' + p.scopeG + ':' + p.scopeC).join(',');
+  + '#' + (PROMO||[]).filter(isPromoLive).map(p => p.id + ':' + p.pct + ':' + p.scopeG + ':' + (p.scopeCs||[]).join('+')).join(',');
 function refreshSchedule(){
   if(!GROUPS.length && !CATS.length) return;
   applyPromo(PROMO);

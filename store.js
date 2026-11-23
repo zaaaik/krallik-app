@@ -119,16 +119,21 @@ function clean(d) {
     let id = typeof p.id === 'string' ? p.id.replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 40) : '';
     if (!id || pids.has(id)) id = crypto.randomBytes(6).toString('hex');
     pids.add(id);
-    // descuento: '*' = todo el menú, '' = sin sección, o el id de una sección; la subcategoría (si hay) debe ser de esa sección
+    // descuento: '*' = todo el menú, '' = sin sección, o el id de una sección; las subcategorías (si hay) deben ser de esa sección
     let scopeG = typeof p.scopeG === 'string' ? p.scopeG : '*';
     if (scopeG !== '*' && scopeG !== '' && !gids.has(scopeG)) scopeG = '*';
-    let scopeC = typeof p.scopeC === 'string' ? p.scopeC : '';
-    const catScope = cats.find(c => c.id === scopeC);
-    if (scopeG === '*' || !catScope || (catScope.g || '') !== scopeG) scopeC = '';
+    const rawCs = Array.isArray(p.scopeCs) ? p.scopeCs : (typeof p.scopeC === 'string' && p.scopeC ? [p.scopeC] : []);   // datos antiguos: una sola subcategoría
+    const csSeen = new Set();
+    const scopeCs = scopeG === '*' ? [] : rawCs.filter(c => {
+      if (typeof c !== 'string' || csSeen.has(c)) return false;
+      const cat = cats.find(x => x.id === c);
+      if (!cat || (cat.g || '') !== scopeG) return false;
+      csSeen.add(c); return true;
+    });
     const pct = Math.round(Number(p.pct)) || 0;
     promos.push({
       id, title: str(p.title, 80), text, on: p.on !== false, days: daysOf(p.days), from: hourOf(p.from, 18), to: hourOf(p.to, 23),
-      pct: Math.min(90, Math.max(0, pct)), scopeG, scopeC,
+      pct: Math.min(90, Math.max(0, pct)), scopeG, scopeCs,
     });
   }
   const url = str(d.url, 200);

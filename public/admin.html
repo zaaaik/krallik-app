@@ -245,6 +245,11 @@ h1.h1{font-size:26px;font-weight:700;line-height:1.15}
 .promo-row .chev{color:#98a0a8;flex:none}
 .promo-row.sel{background:var(--ember-soft)}
 .prnew{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:120px;border:1.5px dashed var(--line);border-radius:var(--r);color:var(--mute);text-align:center}
+.checklist{border:1px solid var(--line);border-radius:var(--r-s);overflow:hidden}
+.crow{display:flex;align-items:center;gap:10px;min-height:44px;padding:9px 12px;border-bottom:1px solid var(--line);width:100%;text-align:left;background:none}
+.crow:last-child{border-bottom:0}
+.cb{width:20px;height:20px;border-radius:6px;border:1.5px solid var(--line);flex:none;display:grid;place-items:center;color:#fff;font-size:13px;font-weight:700}
+.cb[aria-checked=true]{background:var(--ink);border-color:var(--ink)}
 .sec-item{display:flex;flex-direction:column;gap:12px;padding:16px}
 .shead{display:flex;gap:8px;align-items:center}
 .catrow{display:flex;flex-direction:column;gap:8px;border:1px solid var(--line);border-radius:12px;padding:10px;background:#f7f8f6}
@@ -888,7 +893,7 @@ function tag(m) {
   m.groups.forEach(g => { g._k = 'g:' + g.id; });
   m.cats.forEach(c => { c._k = 'c:' + c.id; c.g = c.g || ''; });
   m.items.forEach((i, x) => { i._k = 'i' + x; });
-  m.promos.forEach(p => { p._k = 'pr:' + p.id; p.on = p.on !== false; p.pct = p.pct || 0; p.scopeG = typeof p.scopeG === 'string' ? p.scopeG : '*'; p.scopeC = p.scopeC || ''; });
+  m.promos.forEach(p => { p._k = 'pr:' + p.id; p.on = p.on !== false; p.pct = p.pct || 0; p.scopeG = typeof p.scopeG === 'string' ? p.scopeG : '*'; p.scopeCs = Array.isArray(p.scopeCs) ? p.scopeCs : []; });
   return m;
 }
 const loose = c => !c.g || !D.groups.some(g => g.id === c.g);
@@ -914,7 +919,7 @@ function moveGroup(f, t) { if (f < 0 || t < 0 || f >= D.groups.length || t >= D.
 function uid(p, list) { let id; do { id = p + Date.now().toString(36) + (NK++ % 1296).toString(36); } while (list.some(x => x.id === id)); return id; }
 function addGroup(o) { o = o || {}; const g = { id: uid('g', D.groups), name: o.name || 'Nueva sección', days: o.days || [], from: o.from == null ? 0 : o.from, to: o.to == null ? 24 : o.to, _k: nk() }; D.groups.push(g); return g; }
 function removeGroup(gid) { D.cats.forEach(c => { if (c.g === gid) c.g = ''; }); D.groups = D.groups.filter(g => g.id !== gid); }
-function addPromo() { const p = { id: uid('pr', D.promos), title: '', text: '', on: true, days: [], from: 18, to: 23, pct: 0, scopeG: '*', scopeC: '', _k: nk() }; D.promos.push(p); return p; }
+function addPromo() { const p = { id: uid('pr', D.promos), title: '', text: '', on: true, days: [], from: 18, to: 23, pct: 0, scopeG: '*', scopeCs: [], _k: nk() }; D.promos.push(p); return p; }
 function removePromo(id) { D.promos = D.promos.filter(p => p.id !== id); }
 function addCat(gid, name) { const c = { id: uid('c', D.cats), name: name || 'Nueva subcategoría', sub: '', g: gid || '', _k: nk() }; D.cats.push(c); return c; }
 function removeCat(cid) { if (D.cats.length <= 1) return false; D.items = D.items.filter(i => i.c !== cid); D.cats = D.cats.filter(c => c.id !== cid); return true; }
@@ -930,7 +935,7 @@ function moveItemToCat(it, cid) { if (it.c === cid) return; D.items = D.items.fi
 const iSig = i => [i.c, i.n, i.d, i.nt || '', i.p, i.m || '', i.veg ? 1 : 0, i.off ? 1 : 0, i.img || '', i.glb || '', Array.isArray(i.md) ? i.md.join(',') : ''].join('\u0001');
 const cSig = c => [c.id, c.name, c.sub || '', c.g || ''].join('\u0001');
 const gSig = g => [g.id, g.name, (g.days || []).join(','), g.from, g.to].join('\u0001');
-const prSig = p => [p.title || '', p.text, p.on !== false ? 1 : 0, (p.days || []).join(','), p.from, p.to, p.pct || 0, p.scopeG || '*', p.scopeC || ''].join('\u0001');
+const prSig = p => [p.title || '', p.text, p.on !== false ? 1 : 0, (p.days || []).join(','), p.from, p.to, p.pct || 0, p.scopeG || '*', (p.scopeCs || []).slice().sort().join(',')].join('\u0001');
 function countChanges() {
   const B = S.base; if (!B || !D) return 0;
   let n = 0;
@@ -1197,10 +1202,24 @@ function promoFields(p) {
     subWrap.replaceChildren();
     if (p.scopeG === '*') return;
     const cs = catsOf(p.scopeG);
-    const sel = selectOf([['', 'Todas las subcategorías']].concat(cs.map(c => [c.id, c.name || '(sin nombre)'])), cs.some(c => c.id === p.scopeC) ? p.scopeC : '', v => { p.scopeC = v; markChanged(); }, { 'aria-label': 'Subcategoría con descuento' });
-    subWrap.append(h('div', { class: 'field' }, h('label', {}, 'Subcategoría'), sel));
+    p.scopeCs = (p.scopeCs || []).filter(id => cs.some(c => c.id === id));   // al cambiar de sección, se olvidan las que ya no pertenecen
+    const help = h('span', { class: 'help' });
+    const paintHelp = () => { const n = p.scopeCs.length; help.textContent = n ? n + ' de ' + cs.length + ' elegidas.' : 'Ninguna marcada: aplica a todas las subcategorías de esa sección.'; };
+    const list = h('div', { class: 'checklist', role: 'group', 'aria-label': 'Subcategorías con descuento' }, cs.map(c => {
+      const on = p.scopeCs.includes(c.id);
+      const cb = h('span', { class: 'cb', role: 'checkbox', 'aria-checked': String(on) }, on ? '✓' : '');
+      const row = h('button', { type: 'button', class: 'crow', on: { click: () => {
+        const i = p.scopeCs.indexOf(c.id);
+        if (i < 0) p.scopeCs.push(c.id); else p.scopeCs.splice(i, 1);
+        const nowOn = i < 0; cb.setAttribute('aria-checked', String(nowOn)); cb.textContent = nowOn ? '✓' : '';
+        paintHelp(); markChanged();
+      } } }, cb, h('span', {}, c.name || '(sin nombre)'));
+      return row;
+    }));
+    paintHelp();
+    subWrap.append(h('div', { class: 'field' }, h('label', {}, 'Subcategorías'), list, help));
   }
-  const scopeSel = selectOf([['*', 'Todo el menú']].concat(secs.map(s => [s.id, s.name || '(sin nombre)'])), p.scopeG, v => { p.scopeG = v; p.scopeC = ''; markChanged(); paintSub(); }, { 'aria-label': 'Sección con descuento' });
+  const scopeSel = selectOf([['*', 'Todo el menú']].concat(secs.map(s => [s.id, s.name || '(sin nombre)'])), p.scopeG, v => { p.scopeG = v; p.scopeCs = []; markChanged(); paintSub(); }, { 'aria-label': 'Sección con descuento' });
   paintSub();
   return h('div', { class: 'col', style: 'gap:16px' },
     h('div', { class: 'card cardp' }, h('div', { class: 'field' }, h('label', {}, 'Título'), t0, h('span', { class: 'help' }, 'Para encontrarla en la lista. El cliente no lo ve.')),
