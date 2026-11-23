@@ -2363,7 +2363,7 @@ function nsPaint() {
 }
 function openNewSection(g) {
   closePop({ focus: false });
-  g = g && g.id ? g : null;
+  g = g && D.groups.includes(g) ? g : null;
   const tm = !!(g && g.days && g.days.length);
   Object.assign(NS, { mode: tm ? 'timed' : 'always', days: tm ? g.days.slice() : [], from: tm ? g.from : 18, to: tm ? g.to : 23, done: false, edit: g });
   $('#nsTitle').textContent = g ? 'Editar categoría' : 'Nueva categoría'; $('#nsOk').textContent = g ? 'Guardar' : 'Crear categoría';
