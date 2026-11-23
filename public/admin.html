@@ -369,9 +369,10 @@ h1.h1{font-size:26px;font-weight:700;line-height:1.15}
 .sitem{display:flex;align-items:center;gap:2px;border-radius:10px;min-height:44px}
 .sitem .hsp{width:28px;flex:none}
 .sitem .handle,.copt .handle{width:28px;min-width:28px;height:44px;font-size:16px;color:#b4bbc2}
-.copt .cedit{width:32px;min-width:32px;height:36px;border:0;background:none;color:#8b949c;font-size:14px;border-radius:8px;opacity:.55}
+.copt .cedit{display:grid;place-items:center;width:32px;min-width:32px;height:36px;border:0;background:none;color:#8b949c;border-radius:8px;opacity:.55}
 .copt:hover .cedit,.copt[aria-selected=true] .cedit,.cedit:focus-visible{opacity:1}
 .copt[aria-selected=true] .cedit{color:#c9d0d6}
+.phd .hact .btn{display:inline-flex;align-items:center;gap:6px}
 .phd .hact{display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
 #csDlg{max-width:min(440px,calc(100vw - 32px))}
 #csDlg h2{font-family:var(--disp);font-size:22px;margin-bottom:14px}
@@ -2105,7 +2106,7 @@ function platosBody() {
     h('div', { class: 'subfoot' }, h('button', { type: 'button', id: 'catNew', on: { click: openCatNew } }, '+ Subcategoría'), h('div', { class: 'help' }, '↑ ↓ mover · Enter abre · Esc cancela · Alt + ↑ ↓ ordenar')));
   const pmain = h('div', { class: 'pmain' },
     h('div', { class: 'phd' }, h('div', {}, h('div', { class: 'cap', id: 'pCap' }), h('h2', { class: 'disp ellip', id: 'pTitle' })),
-      h('div', { class: 'hact' }, h('button', { type: 'button', id: 'editSec', class: 'btn ghost sm', on: { click: () => { const g = curSec(); if (g && !g.pseudo) openNewSection(g); } } }, '✎ Sección'), h('button', { type: 'button', id: 'editCat', class: 'btn ghost sm', on: { click: () => { const c = effCat(); if (c) openCatEdit(c); } } }, '✎ Subcategoría'),
+      h('div', { class: 'hact' }, h('button', { type: 'button', id: 'editSec', class: 'btn ghost sm', on: { click: () => { const g = curSec(); if (g && !g.pseudo) openNewSection(g); } } }, ic('gear', 16), ' Sección'), h('button', { type: 'button', id: 'editCat', class: 'btn ghost sm', on: { click: () => { const c = effCat(); if (c) openCatEdit(c); } } }, ic('gear', 16), ' Subcategoría'),
       h('button', { type: 'button', id: 'addDeskItem', class: 'btn primary sm', on: { click: () => { newDraft(); S.selK = ''; go('#nuevo'); } } }, '+ Plato'))),
     h('div', { class: 'pscroll scr' }, h('div', { id: 'deskTable', 'data-testid': 'cards' })));
   const ed = h('aside', { class: 'edwrap', 'aria-label': 'Editor del plato' }, h('div', { id: 'aside', style: 'height:100%' }));
@@ -2124,7 +2125,7 @@ function drawSubs(r) {
   vis.forEach(c => frag.append(h('div', { role: 'option', id: optId(c.id), class: 'copt', 'data-c': c.id, 'data-k': c._k, 'aria-selected': 'false', tabindex: '-1' },
     q ? null : h('button', { type: 'button', class: 'handle', tabindex: '-1', 'aria-label': 'Arrastrar para ordenar (o Alt con flecha arriba o abajo)', title: 'Arrastrar para ordenar' }, '⋮⋮'),
     h('span', { class: 'nm ellip' }, c.name || '(sin nombre)'), h('span', { class: 'cnt' }, String(byC[c.id] || 0)),
-    h('button', { type: 'button', class: 'cedit', tabindex: '-1', 'aria-label': 'Editar subcategoría ' + (c.name || ''), title: 'Renombrar o quitar' }, '✎'))));
+    h('button', { type: 'button', class: 'cedit', tabindex: '-1', 'aria-label': 'Editar subcategoría ' + (c.name || ''), title: 'Renombrar o quitar' }, ic('gear', 16)))));
   list.replaceChildren(frag);
   paintSubSel(r);
 }
