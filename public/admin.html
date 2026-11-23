@@ -1383,6 +1383,7 @@ function applyRoute(R) {
   if (S.open && !D.items.some(i => i._k === S.open)) S.open = '';
 }
 
+let lastChip = {};
 /* igual que keepVisible() del menú del cliente: solo se mueve si la elegida queda tapada, y centrada */
 function keepChipVisible(btn) {
   const c = btn.parentElement; if (!c) return;
@@ -1406,7 +1407,11 @@ function render(o) {
   const root = $('#root'); root.replaceChildren(m === 'm' ? shellM(R) : m === 't' ? shellT(R) : shellD(R));
   $$('.scroll').forEach((e, i) => { if (xs[i]) e.scrollLeft = xs[i]; });
   $$('.scr').forEach((e, i) => { if (ys[i]) e.scrollTop = ys[i]; });
-  $$('.scroll').forEach(sc => { const on = sc.querySelector('.chip.on'); if (on) keepChipVisible(on); });   // igual que en el menú del cliente: se centra solo si queda tapada
+  $$('.scroll').forEach(sc => {   // solo se mueve la fila cuya selección realmente cambió (así elegir una subcategoría no toca la fila de secciones, y al revés)
+    const on = sc.querySelector('.chip.on'); if (!on) return;
+    const key = sc.getAttribute('aria-label'), id = on.dataset.g || on.dataset.c || on.textContent;
+    if (lastChip[key] !== id) { keepChipVisible(on); lastChip[key] = id; }
+  });
   updateSaveUI(); renderPreview(); postRender();
   if (S.focusSearch) { S.focusSearch = false; const s = $('#deskSearch') || $('#cardSearch'); if (s) s.focus({ preventScroll: true }); }
   else if (o.focus) focusHandle(o.focus);
