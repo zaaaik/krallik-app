@@ -1269,6 +1269,12 @@ function qrCard() {
   } } }, 'Descargar imagen');
   return h('div', { class: 'card cardp' }, box, h('div', { class: 'field', style: 'text-align:center' }, h('span', { class: 'help', id: 'qrUrl' }, url)), msg, h('div', { class: 'row', style: 'justify-content:center' }, dl));
 }
+function pwField(inp, label) {
+  const b = h('button', { type: 'button', 'aria-label': 'Mostrar ' + label, 'aria-pressed': 'false' });
+  const paint = () => { const on = inp.type === 'text'; b.replaceChildren(ic(on ? 'eyeoff' : 'eye', 22, 1.8)); b.setAttribute('aria-label', (on ? 'Ocultar ' : 'Mostrar ') + label); b.setAttribute('aria-pressed', String(on)); };
+  b.addEventListener('click', () => { inp.type = inp.type === 'password' ? 'text' : 'password'; paint(); inp.focus(); });
+  paint(); return h('div', { class: 'pw' }, inp, b);
+}
 function passwordCard() {
   const o = h('input', { type: 'password', id: 'pwOld', autocomplete: 'current-password', placeholder: 'Contraseña actual' });
   const n = h('input', { type: 'password', id: 'pwNew', autocomplete: 'new-password', placeholder: 'Mínimo 8 caracteres' });
@@ -1279,7 +1285,7 @@ function passwordCard() {
     try { await api('password', 'POST', { old: o.value, new: n.value }); o.value = n.value = ''; msg.className = 'err ok'; msg.textContent = 'Contraseña cambiada.'; }
     catch (e) { if (e.status === 401 && e.message === 'Tu sesión terminó.') showLogin(); else msg.textContent = e.message; }
   } } }, 'Cambiar contraseña');
-  return h('div', { class: 'card cardp' }, h('div', { class: 'field' }, h('label', { for: 'pwOld' }, 'Contraseña actual'), o), h('div', { class: 'field' }, h('label', { for: 'pwNew' }, 'Nueva contraseña'), n), msg, btn);
+  return h('div', { class: 'card cardp' }, h('div', { class: 'field' }, h('label', { for: 'pwOld' }, 'Contraseña actual'), pwField(o, 'contraseña actual')), h('div', { class: 'field' }, h('label', { for: 'pwNew' }, 'Nueva contraseña'), pwField(n, 'nueva contraseña')), msg, btn);
 }
 
 /* ---------- vista previa ---------- */
