@@ -413,13 +413,13 @@ function openDetail(i, fromPop){
   $('#dcrumb').textContent = [grp && grp.name, cat && cat.name].filter((x,i,a)=>x && a.indexOf(x)===i).join(' › ');
   const tg = $('#dtags'); tg.replaceChildren();
   if(it.veg) tg.append(el('span',{className:'v',textContent:'Veggie'}));
-  if(curM) tg.append(el('span',{textContent:'Realidad aumentada'}));
+  if(curM && AR_ALLOWED) tg.append(el('span',{textContent:'Realidad aumentada'}));
   const has3d = !!curM, hasImg = !!it.img;
   /* el plato se ve solo con su foto; la realidad aumentada (si tiene modelo) se activa con el botón de abajo */
   dimg.onerror = ()=>{ if(openIt === it){ dimg.hidden = true; dph.hidden = false; $('#stage').hidden = true; } }; /* foto rota: se oculta el recuadro */
   if(hasImg){ dimg.loading = 'eager'; dimg.alt = it.n; dimg.src = it.img; dimg.hidden = false; dph.hidden = true; }
   else { dimg.removeAttribute('src'); dimg.hidden = true; dph.hidden = false; }
-  $('#stage').hidden = !hasImg; $('#arbar').hidden = !has3d;
+  $('#stage').hidden = !hasImg; $('#arbar').hidden = !(has3d && AR_ALLOWED);
   arReset();
   detail.hidden = false; detail.scrollTop = 0;
   document.body.style.overflow = 'hidden';
@@ -438,6 +438,10 @@ addEventListener('keydown',e=>{ if(e.key==='Escape' && !detail.hidden) $('#back'
 const UA = navigator.userAgent || '';
 const IS_IOS = /iPad|iPhone|iPod/.test(UA) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 const IS_ANDROID = /Android/i.test(UA);
+/* Realidad aumentada solo en iPhone (AR Quick Look de Apple: nativo y estable). En Android y en computador no se ofrece;
+   para probarla en Android se abre la carta con ?ar=android (usa el visor nativo de Google, Scene Viewer). */
+const AR_ALLOWED = IS_IOS || (IS_ANDROID && /[?&]ar=android\b/.test(location.search));
+mv.setAttribute('ar-modes', IS_IOS ? 'quick-look' : 'scene-viewer');
 const AR_HINT = 'Abre la cámara y pone el plato frente a ti';
 const arCopy = $('#arcopy'), arChrome = $('#archrome');
 /* navegadores de Android que no se conectan a la realidad aumentada, y las vistas internas de apps (Instagram, Facebook, etc.) */
