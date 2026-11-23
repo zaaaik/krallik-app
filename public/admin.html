@@ -1227,6 +1227,28 @@ function localCard() {
   nm.addEventListener('input', () => { D.name = nm.value; markChanged(); });
   return h('div', { class: 'card cardp' }, h('div', { class: 'field' }, h('label', { for: 'lcName' }, 'Nombre del local'), nm, h('span', { class: 'help' }, 'Aparece arriba en el menú del cliente.')));
 }
+function qrCard() {
+  const url = location.origin + location.pathname.replace(/\/admin\/?$/, '');
+  const box = h('div', { id: 'qrBox', style: 'background:#fff;padding:14px;border-radius:12px;width:min(100%,280px);margin:0 auto;line-height:0' });
+  const msg = h('div', { class: 'err', role: 'status' });
+  let svgText = '';
+  const draw = () => {
+    const q = window.qrcode(0, 'M'); q.addData(url); q.make();
+    const n = q.getModuleCount(); let d = '';
+    for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (q.isDark(r, c)) d += 'M' + c + ' ' + r + 'h1v1h-1z';
+    svgText = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="-2 -2 ' + (n + 4) + ' ' + (n + 4) + '" shape-rendering="crispEdges"><rect x="-2" y="-2" width="' + (n + 4) + '" height="' + (n + 4) + '" fill="#fff"/><path d="' + d + '" fill="#000"/></svg>';
+    box.style.padding = '0'; box.innerHTML = svgText; box.firstChild.style.cssText = 'width:100%;height:auto;display:block;border-radius:12px';
+  };
+  const load = () => new Promise((ok, no) => { if (window.qrcode) return ok(); const sc = document.createElement('script'); sc.src = '/vendor/qrcode.min.js'; sc.onload = ok; sc.onerror = no; document.head.append(sc); });
+  load().then(draw).catch(() => { msg.textContent = 'No se pudo crear el código.'; });
+  const dl = h('button', { type: 'button', id: 'qrDl', class: 'btn dark', on: { click: () => {
+    if (!svgText) return;
+    const img = new Image(), cv = document.createElement('canvas'); cv.width = cv.height = 1024;
+    img.onload = () => { const x = cv.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, 1024, 1024); x.imageSmoothingEnabled = false; x.drawImage(img, 0, 0, 1024, 1024); cv.toBlob(b => { const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'krallik-qr.png'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); }); };
+    img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svgText);
+  } } }, 'Descargar imagen');
+  return h('div', { class: 'card cardp' }, h('div', { class: 'field' }, h('span', { class: 'help' }, 'Abre el menú: ' + url)), box, msg, h('div', { class: 'row', style: 'justify-content:center;margin-top:12px' }, dl));
+}
 function passwordCard() {
   const o = h('input', { type: 'password', id: 'pwOld', autocomplete: 'current-password', placeholder: 'Contraseña actual' });
   const n = h('input', { type: 'password', id: 'pwNew', autocomplete: 'new-password', placeholder: 'Mínimo 8 caracteres' });
@@ -1314,7 +1336,7 @@ const MODE = () => mqD.matches ? 'd' : mqT.matches ? 't' : 'm';
 function route() { const p = decodeURIComponent(location.hash.slice(1)).split('/'); return { name: p[0] || 'inicio', a: p[1] || '', b: p[2] || '' }; }
 function go(hash) { if (location.hash === hash) render(); else location.hash = hash; }
 const platosHash = (gid, cid) => '#platos/' + (gid || '_') + '/' + (cid || '');
-const SET_TABS = [['local', 'Datos del local'], ['secciones', 'Secciones'], ['password', 'Contraseña'], ['respaldo', 'Respaldo'], ['versiones', 'Versiones']];
+const SET_TABS = [['local', 'Datos del local'], ['secciones', 'Secciones'], ['password', 'Contraseña'], ['qr', 'Código QR'], ['respaldo', 'Respaldo'], ['versiones', 'Versiones']];
 function effCat() { const cs = catsOf(S.g); return cs.find(c => c.id === S.c) || (MODE() === 'm' ? cs[0] : null) || null; }
 function curHash() { const c = effCat(); return platosHash(S.g, c ? c.id : ''); }
 
@@ -1778,6 +1800,7 @@ function setTabs(cur) {
 function setPane(k, m) {
   if (k === 'secciones') return h('div', {}, h('h2', { class: 'disp', style: 'font-size:22px;margin-bottom:12px' }, 'Secciones y subcategorías'), sectionsForm());
   if (k === 'password') return h('div', {}, h('h2', { class: 'disp', style: 'font-size:22px;margin-bottom:12px' }, 'Cambiar contraseña'), passwordCard());
+  if (k === 'qr') return h('div', {}, h('h2', { class: 'disp', style: 'font-size:22px;margin-bottom:12px' }, 'Código QR'), qrCard());
   if (k === 'respaldo') return h('div', {}, h('h2', { class: 'disp', style: 'font-size:22px;margin-bottom:12px' }, 'Respaldo'), backupCard());
   if (k === 'versiones') return h('div', {}, h('h2', { class: 'disp', style: 'font-size:22px;margin-bottom:12px' }, 'Versiones anteriores'), versionsCard());
   const w = h('div', { class: 'col', style: 'gap:14px' }, h('h2', { class: 'disp', style: 'font-size:22px' }, 'Datos del local'), localCard());
@@ -1786,16 +1809,16 @@ function setPane(k, m) {
 }
 function scrAjustes(R, m) {
   if (m !== 'm') { const k = SET_TABS.some(t => t[0] === R.a) ? R.a : 'local'; return h('div', { class: 'pad wrapc', style: 'max-width:760px', 'data-testid': 'settings' }, setTabs(k), setPane(k, m)); }
-  const sub = ['local', 'secciones', 'password', 'versiones'].includes(R.a) ? R.a : '';
+  const sub = ['local', 'secciones', 'password', 'qr', 'versiones'].includes(R.a) ? R.a : '';
   if (sub) {
-    const T = { local: 'Datos del local', secciones: 'Secciones y subcategorías', password: 'Cambiar contraseña', versiones: 'Versiones anteriores' }[sub];
-    const body = sub === 'local' ? localCard() : sub === 'secciones' ? sectionsForm() : sub === 'password' ? passwordCard() : versionsCard();
+    const T = { local: 'Datos del local', secciones: 'Secciones y subcategorías', password: 'Cambiar contraseña', qr: 'Código QR', versiones: 'Versiones anteriores' }[sub];
+    const body = sub === 'local' ? localCard() : sub === 'secciones' ? sectionsForm() : sub === 'password' ? passwordCard() : sub === 'qr' ? qrCard() : versionsCard();
     return h('div', { class: 'pad', 'data-testid': 'settings-' + sub }, h('div', { class: 'row', style: 'margin:0 -8px' }, h('a', { class: 'bk', href: '#ajustes', 'aria-label': 'Volver a Ajustes', style: 'width:48px;height:48px;display:grid;place-items:center' }, ic('back', 24, 2.2)), h('h1', { class: 'disp h1' }, T)), body);
   }
   const it = (href, i, t, hp) => h('a', { href, class: 'it', 'data-set': href.split('/')[1] }, h('span', { class: 'iic' }, ic(i, 20)), h('div', { class: 'grow' }, h('b', {}, t), hp ? h('div', { class: 'help' }, hp) : null), h('span', { class: 'chev' }, ic('chev', 18)));
   const secs = D.groups.length + (D.cats.some(loose) ? 1 : 0);
   return h('div', { class: 'pad', 'data-testid': 'settings' }, h('h1', { class: 'disp h1' }, 'Ajustes'),
-    h('div', { class: 'card' }, it('#ajustes/local', 'shop', 'Datos del local', D.name || ''), h('div', { class: 'sep' }), it('#ajustes/secciones', 'list', 'Secciones y subcategorías', plural(secs, 'sección', 'secciones') + ' · ' + plural(D.cats.length, 'subcategoría', 'subcategorías')), h('div', { class: 'sep' }), it('#ajustes/password', 'lock', 'Cambiar contraseña')),
+    h('div', { class: 'card' }, it('#ajustes/local', 'shop', 'Datos del local', D.name || ''), h('div', { class: 'sep' }), it('#ajustes/secciones', 'list', 'Secciones y subcategorías', plural(secs, 'sección', 'secciones') + ' · ' + plural(D.cats.length, 'subcategoría', 'subcategorías')), h('div', { class: 'sep' }), it('#ajustes/password', 'lock', 'Cambiar contraseña'), h('div', { class: 'sep' }), it('#ajustes/qr', 'shop', 'Código QR', 'Para pegar en las mesas')),
     h('div', { class: 'cap', style: 'padding:4px 4px 0' }, 'Respaldo'), backupCard(),
     h('div', { class: 'card' }, it('#ajustes/versiones', 'history', 'Versiones anteriores', 'Vuelve a una versión de los últimos cambios')),
     h('button', { type: 'button', class: 'btn danger block', id: 'logout', style: 'margin-top:auto', on: { click: logout } }, 'Salir'));
