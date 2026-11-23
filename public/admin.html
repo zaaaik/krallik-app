@@ -2106,7 +2106,7 @@ function platosBody() {
     h('div', { class: 'subfoot' }, h('button', { type: 'button', id: 'catNew', on: { click: openCatNew } }, '+ Subcategoría'), h('div', { class: 'help' }, '↑ ↓ mover · Enter abre · Esc cancela · Alt + ↑ ↓ ordenar')));
   const pmain = h('div', { class: 'pmain' },
     h('div', { class: 'phd' }, h('div', {}, h('div', { class: 'cap', id: 'pCap' }), h('h2', { class: 'disp ellip', id: 'pTitle' })),
-      h('div', { class: 'hact' }, h('button', { type: 'button', id: 'editSec', class: 'btn ghost sm', on: { click: () => { const g = curSec(); if (g && !g.pseudo) openNewSection(g); } } }, ic('gear', 16), ' Sección'), h('button', { type: 'button', id: 'editCat', class: 'btn ghost sm', on: { click: () => { const c = effCat(); if (c) openCatEdit(c); } } }, ic('gear', 16), ' Subcategoría'),
+      h('div', { class: 'hact' }, h('button', { type: 'button', id: 'editSec', class: 'btn ghost sm', on: { click: () => { const g = curSec(); if (g && !g.pseudo) openNewSection(g); } } }, ic('gear', 16), ' Ajustar categoría'), h('button', { type: 'button', id: 'editCat', class: 'btn ghost sm', on: { click: () => { const c = effCat(); if (c) openCatEdit(c); } } }, ic('gear', 16), ' Subcategoría'),
       h('button', { type: 'button', id: 'addDeskItem', class: 'btn primary sm', on: { click: () => { newDraft(); S.selK = ''; go('#nuevo'); } } }, '+ Plato'))),
     h('div', { class: 'pscroll scr' }, h('div', { id: 'deskTable', 'data-testid': 'cards' })));
   const ed = h('aside', { class: 'edwrap', 'aria-label': 'Editor del plato' }, h('div', { id: 'aside', style: 'height:100%' }));
