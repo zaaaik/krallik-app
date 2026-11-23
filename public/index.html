@@ -9,7 +9,7 @@
 :root{--bg:#fff;--ink:#111;--mute:#55554f;--soft:#6b6b6b;--line:#e4e4e0;--panel:#f3f2ee;--accent:#d62a14;--mark:#ffe45c;--dot:#bdbdb6}
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
 html{scroll-behavior:smooth}
-body{background:var(--bg);color:var(--ink);font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;line-height:1.4;padding-bottom:calc(76px + env(safe-area-inset-bottom))}
+body{background:var(--bg);color:var(--ink);font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;line-height:1.4;padding-bottom:calc(var(--promoh,0px) + 20px + env(safe-area-inset-bottom))}
 [hidden]{display:none!important}
 button{font:inherit;color:inherit;cursor:pointer}
 :focus-visible{outline:3px solid var(--ink);outline-offset:2px}
@@ -80,8 +80,8 @@ body{overflow-wrap:anywhere}
 .veg{font-size:10px;font-weight:600;background:#dff3d6;border-radius:5px;padding:1px 5px;margin-left:6px;vertical-align:middle}
 .empty{text-align:center;color:var(--soft);padding:48px 0}
 
-.promo{position:fixed;left:0;right:0;bottom:0;z-index:30;background:#fff;border-top:1px solid var(--line);padding:12px 20px calc(12px + env(safe-area-inset-bottom));text-align:center;font-size:12px}
-.promo.live{background:var(--mark)}
+.promo{position:fixed;left:0;right:0;bottom:0;z-index:30;background:var(--mark);border-top:1px solid var(--line);padding:10px 20px calc(10px + env(safe-area-inset-bottom));text-align:center;font-size:12px;display:flex;flex-direction:column;gap:4px}
+.promo div{overflow-wrap:anywhere}
 
 /* detalle */
 #detail{position:fixed;inset:0;z-index:60;background:#fff;overflow-y:auto;padding-bottom:calc(120px + env(safe-area-inset-bottom))}
@@ -254,9 +254,11 @@ $('#q').addEventListener('input',()=>{ $('#qx').hidden = !$('#q').value; render(
 $('#qx').addEventListener('click',()=>{ const q = $('#q'); q.value = ''; $('#qx').hidden = true; render(); q.focus(); });
 
 /* barra fija: la sección activa se marca y sus subcategorías aparecen como botones */
-const nav = $('#nav'), subs = $('#subs'), tabsEl = $('#tabs');
+const nav = $('#nav'), subs = $('#subs'), tabsEl = $('#tabs'), promoEl = $('#promo');
 function measure(){ document.documentElement.style.setProperty('--navh', nav.offsetHeight+'px'); }
 new ResizeObserver(measure).observe(nav);
+function measurePromo(){ document.documentElement.style.setProperty('--promoh', (promoEl.hidden ? 0 : promoEl.offsetHeight)+'px'); }
+new ResizeObserver(measurePromo).observe(promoEl);
 let kvT = 0, kvBtn = null;
 const kvArm = () => { clearTimeout(kvT); kvT = setTimeout(()=>{ const b = kvBtn; kvBtn = null; if(b) keepVisible(b); },180); };
 addEventListener('scroll',()=>{ if(kvBtn) kvArm(); },{passive:true});
@@ -326,13 +328,15 @@ tabsEl.addEventListener('click',e=>{
   else toTop();
 });
 
-function applyPromo(p){
-  PROMO = p; const box = $('#promo');
-  if(!p || !p.text){ box.hidden = true; return; }
+/* varias promociones pueden estar activas a la vez: se muestran todas apiladas, cada una con su propio horario */
+function applyPromo(list){
+  PROMO = Array.isArray(list) ? list : []; const box = $('#promo');
   const t = nowCL();
-  const live = !!p.liveText && (p.days||[]).includes(t.day) && t.h>=p.from && t.h<p.to;
-  box.hidden = false; box.classList.toggle('live',live);
-  box.textContent = live ? p.liveText : p.text;
+  const live = PROMO.filter(p => p.on !== false && p.text && (p.days||[]).includes(t.day) && t.h>=p.from && t.h<p.to);
+  if(!live.length){ box.hidden = true; box.replaceChildren(); measurePromo(); return; }
+  box.hidden = false;
+  box.replaceChildren(...live.map(p=>{ const d = document.createElement('div'); d.textContent = p.text; return d; }));
+  measurePromo();
 }
 
 /* la carta puede quedar abierta horas: cada 30 s se revisa si cambió la promoción activa o el orden de secciones por horario (hora de Chile) */
@@ -355,7 +359,7 @@ async function load(){
     const used = new Set(ITEMS.map(i=>i.c));
     CATS = (d.cats||[]).filter(c=>used.has(c.id));
     GROUPS = d.groups||[];
-    applyPromo(d.promo);
+    applyPromo(d.promos);
     render(); SIG = sigNow();
   }catch(e){ $('#empty').textContent='Carta no disponible por ahora.'; $('#empty').hidden=false; }
 }

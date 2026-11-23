@@ -108,13 +108,21 @@ function clean(d) {
       ...(dimsOf(i.md) ? { md: dimsOf(i.md) } : {}),
     });
   }
-  let promo = null;
-  const p = d.promo;
-  if (p && typeof p === 'object' && str(p.text, 200)) {
-    promo = { text: str(p.text, 200), liveText: str(p.liveText, 200), days: daysOf(p.days), from: hourOf(p.from, 18), to: hourOf(p.to, 23) };
+  // promociones: antes había una sola (texto normal + texto mientras estaba activa); ahora son varias independientes,
+  // cada una con su propio interruptor, y solo se muestran al cliente mientras están activas.
+  const rawPromos = Array.isArray(d.promos) ? d.promos
+    : (d.promo && typeof d.promo === 'object' ? [{ ...d.promo, text: d.promo.liveText || d.promo.text, on: true }] : []);
+  const promos = [], pids = new Set();
+  for (const p of rawPromos.slice(0, 30)) {
+    if (!p || typeof p !== 'object') continue;
+    const text = str(p.text, 200); if (!text) continue;
+    let id = typeof p.id === 'string' ? p.id.replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 40) : '';
+    if (!id || pids.has(id)) id = crypto.randomBytes(6).toString('hex');
+    pids.add(id);
+    promos.push({ id, text, on: p.on !== false, days: daysOf(p.days), from: hourOf(p.from, 18), to: hourOf(p.to, 23) });
   }
   const url = str(d.url, 200);
-  return { name: str(d.name, 80) || 'Menú', ...(/^https?:\/\/[^\s<>"']+$/i.test(url) ? { url } : {}), groups, cats, items, promo };
+  return { name: str(d.name, 80) || 'Menú', ...(/^https?:\/\/[^\s<>"']+$/i.test(url) ? { url } : {}), groups, cats, items, promos };
 }
 
 // Reparte las categorías existentes en secciones, según su nombre. Solo si el menú aún no tiene secciones.
@@ -165,7 +173,8 @@ function ensureGroups() {
     else {
       const items = cur.items || [];
       const needNotes = items.some(i => i.nt === undefined && splitNotes(i.d).nt);
-      if (needNotes || items.some(i => titleCase(i.n) !== i.n)) saveMenu(slug, cur);   // y nombres a Title Case
+      const needPromos = cur.promo && !Array.isArray(cur.promos);   // datos antiguos: una sola promoción (ahora son varias)
+      if (needNotes || needPromos || items.some(i => titleCase(i.n) !== i.n)) saveMenu(slug, cur);   // y nombres a Title Case
     }
   }
 }

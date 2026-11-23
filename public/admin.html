@@ -223,7 +223,7 @@ h1.h1{font-size:26px;font-weight:700;line-height:1.15}
 .pv-tabs button.on{background:var(--cli);color:#fff;font-weight:700}
 .pv-subs{padding-top:8px}
 .pv-subs span{flex:none;border:1px solid #e5e5e0;background:#fff;border-radius:99px;padding:4px 10px;font-size:11px;white-space:nowrap}
-.pv-body{flex:1;min-height:0;overflow-y:auto;padding:4px 16px 56px}
+.pv-body{flex:1;min-height:0;overflow-y:auto;padding:4px 16px 78px}
 .pv-body h4{font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:#6b6b66;border-bottom:1px solid #111;padding-bottom:4px;margin:12px 0 8px}
 .pv-row{border:1px solid #e5e5e0;border-radius:12px;padding:10px 12px;margin-bottom:8px;font-size:13px}
 .pv-row .l{display:flex;align-items:baseline;gap:6px}
@@ -231,8 +231,7 @@ h1.h1{font-size:26px;font-weight:700;line-height:1.15}
 .pv-row .dots{flex:1;border-bottom:2px dotted #bdbdb6;transform:translateY(-3px);min-width:8px}
 .pv-row .p{font-weight:700;white-space:nowrap;font-family:ui-monospace,Menlo,Consolas,monospace}
 .pv-row .dd{font-size:11px;color:#6b6b66;margin-top:3px}
-.pv-promo{position:absolute;left:0;right:0;bottom:0;padding:12px 16px;text-align:center;font-size:11px;font-weight:600;font-family:ui-monospace,Menlo,Consolas,monospace;background:#fff;border-top:1px solid #e5e5e0}
-.pv-promo.live{background:#ffe45c}
+.pv-promo{position:absolute;left:0;right:0;bottom:0;padding:10px 16px;text-align:center;font-size:11px;font-weight:600;font-family:ui-monospace,Menlo,Consolas,monospace;background:#ffe45c;border-top:1px solid #e5e5e0;display:flex;flex-direction:column;gap:4px}
 .pv-empty{color:#6b6b66;font-size:12px;text-align:center;padding:30px 0}
 
 /* ajustes */
@@ -241,6 +240,11 @@ h1.h1{font-size:26px;font-weight:700;line-height:1.15}
 .it b{font-size:15px}
 .it .chev{color:#98a0a8}
 .cardp{padding:16px;display:flex;flex-direction:column;gap:14px}
+/* promociones */
+.promo-row{display:flex;align-items:center;gap:12px;min-height:64px;padding:10px 16px;cursor:pointer}
+.promo-row .chev{color:#98a0a8;flex:none}
+.promo-row.sel{background:var(--ember-soft)}
+.prnew{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:120px;border:1.5px dashed var(--line);border-radius:var(--r);color:var(--mute);text-align:center}
 .sec-item{display:flex;flex-direction:column;gap:12px;padding:16px}
 .shead{display:flex;gap:8px;align-items:center}
 .catrow{display:flex;flex-direction:column;gap:8px;border:1px solid var(--line);border-radius:12px;padding:10px;background:#f7f8f6}
@@ -518,7 +522,7 @@ const strip = o => JSON.parse(JSON.stringify(o, (k, v) => (k === '_k' || k === '
 const S = {
   slug: SLUG, baseJSON: '', base: null, baseMap: new Map(), D: null,
   g: '', c: '', q: '', open: '', ord: false, hl: '', selK: '', nw: null, focusSearch: false,
-  pvMode: '', pvg: null, promoStash: null, saving: false, changes: 0, pending: null
+  pvMode: '', pvg: null, saving: false, changes: 0, pending: null
 };
 let D = null;
 const setD = x => { S.D = D = x; };
@@ -880,10 +884,11 @@ function selectOf(opts, val, fn, attrs) {
 
 /* ---------- modelo ---------- */
 function tag(m) {
-  m.groups = m.groups || []; m.cats = m.cats || []; m.items = m.items || [];
+  m.groups = m.groups || []; m.cats = m.cats || []; m.items = m.items || []; m.promos = m.promos || [];
   m.groups.forEach(g => { g._k = 'g:' + g.id; });
   m.cats.forEach(c => { c._k = 'c:' + c.id; c.g = c.g || ''; });
   m.items.forEach((i, x) => { i._k = 'i' + x; });
+  m.promos.forEach(p => { p._k = 'pr:' + p.id; p.on = p.on !== false; });
   return m;
 }
 const loose = c => !c.g || !D.groups.some(g => g.id === c.g);
@@ -909,6 +914,8 @@ function moveGroup(f, t) { if (f < 0 || t < 0 || f >= D.groups.length || t >= D.
 function uid(p, list) { let id; do { id = p + Date.now().toString(36) + (NK++ % 1296).toString(36); } while (list.some(x => x.id === id)); return id; }
 function addGroup(o) { o = o || {}; const g = { id: uid('g', D.groups), name: o.name || 'Nueva sección', days: o.days || [], from: o.from == null ? 0 : o.from, to: o.to == null ? 24 : o.to, _k: nk() }; D.groups.push(g); return g; }
 function removeGroup(gid) { D.cats.forEach(c => { if (c.g === gid) c.g = ''; }); D.groups = D.groups.filter(g => g.id !== gid); }
+function addPromo() { const p = { id: uid('pr', D.promos), text: '', on: true, days: [], from: 18, to: 23, _k: nk() }; D.promos.push(p); return p; }
+function removePromo(id) { D.promos = D.promos.filter(p => p.id !== id); }
 function addCat(gid, name) { const c = { id: uid('c', D.cats), name: name || 'Nueva subcategoría', sub: '', g: gid || '', _k: nk() }; D.cats.push(c); return c; }
 function removeCat(cid) { if (D.cats.length <= 1) return false; D.items = D.items.filter(i => i.c !== cid); D.cats = D.cats.filter(c => c.id !== cid); return true; }
 function insertAfterCat(it, cid) {
@@ -923,17 +930,17 @@ function moveItemToCat(it, cid) { if (it.c === cid) return; D.items = D.items.fi
 const iSig = i => [i.c, i.n, i.d, i.nt || '', i.p, i.m || '', i.veg ? 1 : 0, i.off ? 1 : 0, i.img || '', i.glb || '', Array.isArray(i.md) ? i.md.join(',') : ''].join('\u0001');
 const cSig = c => [c.id, c.name, c.sub || '', c.g || ''].join('\u0001');
 const gSig = g => [g.id, g.name, (g.days || []).join(','), g.from, g.to].join('\u0001');
-const pSig = p => p ? [p.text, p.liveText || '', (p.days || []).join(','), p.from, p.to].join('\u0001') : '';
+const prSig = p => [p.text, p.on !== false ? 1 : 0, (p.days || []).join(','), p.from, p.to].join('\u0001');
 function countChanges() {
   const B = S.base; if (!B || !D) return 0;
   let n = 0;
   if ((D.name || '') !== (B.name || '')) n++;
-  if (pSig(D.promo) !== pSig(B.promo)) n++;
   const diff = (a, b, sig, skip) => {
     const bm = new Map(b.map(x => [x._k, x])), dk = new Set(a.map(x => x._k));
     a.forEach(x => { const y = bm.get(x._k); if (!y || sig(x) !== sig(y)) n++; });
     b.forEach(y => { if (!dk.has(y._k) && !(skip && skip(y))) n++; });
   };
+  diff(D.promos, B.promos, prSig);
   diff(D.groups, B.groups, gSig); diff(D.cats, B.cats, cSig);
   const cids = new Set(D.cats.map(c => c.id));
   diff(D.items, B.items, iSig, y => !cids.has(y.c));
@@ -952,17 +959,16 @@ function countChanges() {
 const dirtyItem = it => { const b = S.baseMap.get(it._k); return !b || iSig(b) !== iSig(it); };
 let raf = 0;
 function markChanged() {
-  S.changes = countChanges(); updateSaveUI(); refreshSide(); refreshCounts();
+  S.changes = countChanges(); updateSaveUI(); refreshSide(); refreshCounts(); refreshPromoList();
   if (raf) return;
   raf = requestAnimationFrame(() => { raf = 0; renderPreview(); saveDraft(); });
 }
 function flush() { cancelAnimationFrame(raf); raf = 0; S.changes = countChanges(); updateSaveUI(); renderPreview(); saveDraft(); }
-const draftKey = () => 'krallik-draft:' + SLUG, stashKey = () => 'krallik-promo:' + SLUG;
+const draftKey = () => 'krallik-draft:' + SLUG;
 function saveDraft() {
   try { if (S.changes) localStorage.setItem(draftKey(), JSON.stringify({ D, at: Date.now() })); else localStorage.removeItem(draftKey()); } catch (e) {}
 }
 function clearDraft() { try { localStorage.removeItem(draftKey()); } catch (e) {} }
-function saveStash() { try { if (S.promoStash) localStorage.setItem(stashKey(), JSON.stringify(S.promoStash)); } catch (e) {} }
 const nwDirty = () => !!(S.nw && (S.nw.n.trim() || S.nw.d.trim() || S.nw.p.trim() || S.nw.img || S.nw.glb));
 addEventListener('beforeunload', e => { if (S.changes || nwDirty()) { e.preventDefault(); e.returnValue = ''; } });
 
@@ -1146,42 +1152,53 @@ function daysRow(get, set, cls, labelPre, big) {
   });
   return box;
 }
-const promoLiveNow = p => { if (!p || !p.liveText) return false; const t = nowCL(); return (p.days || []).includes(t.day) && t.h >= p.from && t.h < p.to; };
-function promoBadge(p) { return !p ? h('span', { class: 'badge off' }, 'Apagada') : promoLiveNow(p) ? h('span', { class: 'badge warn' }, 'Activa ahora') : h('span', { class: 'badge off' }, 'Fuera de horario'); }
-function setPromoOn(v) {
-  if (v) D.promo = S.promoStash ? clone(S.promoStash) : { text: '', liveText: '', days: [], from: 18, to: 23 };
-  else if (D.promo) { S.promoStash = clone(D.promo); saveStash(); D.promo = null; }
-  markChanged();
+/* ---------- promociones: varias, independientes, cada una con su interruptor ---------- */
+const promoHash = id => '#promo' + (id ? '/' + id : '');
+const promoLiveNow = p => p.on !== false && !!p.text && (() => { const t = nowCL(); return (p.days || []).includes(t.day) && t.h >= p.from && t.h < p.to; })();
+const promosLiveNow = list => (list || []).filter(promoLiveNow);
+function promoStatusBadge(p) {
+  if (p.on === false) return h('span', { class: 'badge off' }, 'Apagada');
+  return promoLiveNow(p) ? h('span', { class: 'badge warn' }, 'Activa ahora') : h('span', { class: 'badge off' }, 'Fuera de horario');
 }
-function promoForm(o) {
-  o = o || {};
-  const wrap = h('div', { class: 'col', style: 'gap:16px' });
-  function draw() {
-    wrap.replaceChildren();
-    const p = D.promo, on = !!p, q = p || S.promoStash || { text: '', liveText: '', days: [], from: 18, to: 23 };
-    const dis = !on;
-    wrap.append(h('div', { class: 'card row', style: 'padding:14px 16px;min-height:64px' }, h('div', { class: 'grow' }, h('b', {}, o.wide ? 'Mostrar promoción en el menú' : 'Mostrar en el menú'), h('div', { class: 'help' }, o.wide ? 'La barra aparece fija abajo en el celular del cliente' : 'Barra visible abajo en el celular del cliente')),
-      sw(on, v => { setPromoOn(v); draw(); renderPreview(); }, 'Mostrar la promoción', { id: 'prToggle' })));
-    if (dis) wrap.append(h('p', { class: 'help' }, 'Promoción apagada. Enciéndela para editar.'));
-    const warn = h('div', { class: 'warn', role: 'status' });
-    const chk = () => { warn.textContent = D.promo && D.promo.from >= D.promo.to ? 'La hora de inicio debe ser anterior al fin.' : ''; };
-    const rows = o.wide ? 2 : 2;
-    const t1 = h('textarea', { id: 'prText', rows, disabled: dis, placeholder: 'Happy Hour 50% lunes y martes de 18:00 a 23:00', maxlength: 200, style: 'min-height:' + (o.wide ? 64 : 76) + 'px' }); t1.value = q.text || '';
-    t1.addEventListener('input', () => { D.promo.text = t1.value; markChanged(); });
-    const t2 = h('textarea', { id: 'prLive', rows, disabled: dis, placeholder: 'Happy Hour activo ahora', maxlength: 200, style: 'min-height:' + (o.wide ? 64 : 76) + 'px' }); t2.value = q.liveText || '';
-    t2.addEventListener('input', () => { D.promo.liveText = t2.value; markChanged(); });
-    wrap.append(h('div', { class: 'card cardp' },
-      h('div', { class: 'field' }, h('label', { for: 'prText' }, 'Texto normal'), t1, o.wide ? h('span', { class: 'help' }, 'Se muestra todo el día.') : null),
-      h('div', { class: 'field' }, h('label', { for: 'prLive' }, 'Texto mientras está activa'), t2, o.wide ? h('span', { class: 'help' }, 'Reemplaza al texto normal dentro del horario y se ve resaltado.') : null)));
-    const days = daysRow(() => (D.promo ? D.promo.days : []) || [], v => { D.promo.days = v; markChanged(); }, 'day', 'Activa el ', o.wide);
-    days.querySelectorAll('button').forEach(b => { b.disabled = dis; b.setAttribute('aria-pressed', String((q.days || []).includes(+b.dataset.d))); });
-    const f = hourSel(q.from, v => { D.promo.from = v; chk(); markChanged(); }, 'Desde'); f.id = 'prFrom'; f.disabled = dis;
-    const t = hourSel(q.to, v => { D.promo.to = v; chk(); markChanged(); }, 'Hasta'); t.id = 'prTo'; t.disabled = dis;
-    wrap.append(h('div', { class: 'card cardp' }, h('div', { class: 'field' }, h('span', { class: 'lbl' }, 'Días en que está activa'), days),
-      h('div', { class: 'two' }, h('div', { class: 'field' }, h('label', { for: 'prFrom' }, 'Desde'), f), h('div', { class: 'field' }, h('label', { for: 'prTo' }, 'Hasta'), t)), warn));
-    chk();
-  }
-  draw(); return wrap;
+function daysShort(days) {
+  const n = (days || []).length;
+  if (!n || n === 7) return 'Todos los días';
+  const names = DAYORD.filter(d => days.includes(d)).map(d => DAYN[d].slice(0, 3));
+  return names.length === 2 ? names[0] + ' y ' + names[1] : names.join(', ');
+}
+const hh = n => String(n).padStart(2, '0') + ':00';
+function promoRow(p, opts) {
+  opts = opts || {};
+  const t = h('div', { class: 'grow', style: 'min-width:0;display:flex;flex-direction:column;gap:3px' },
+    h('b', { style: 'display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap' }, p.text || '(sin texto)'),
+    h('div', { class: 'help', style: 'overflow:hidden;text-overflow:ellipsis;white-space:nowrap' }, daysShort(p.days) + ' · ' + hh(p.from) + ' a ' + hh(p.to)),
+    h('div', {}, promoStatusBadge(p)));
+  return h('div', { class: 'promo-row' + (opts.sel ? ' sel' : ''), 'data-pr': p.id, on: { click: e => { if (e.target.closest('.sw')) return; go(promoHash(p.id)); } } },
+    sw(p.on !== false, v => { p.on = v; markChanged(); }, (p.text || 'Esta promoción') + ': mostrar en el menú'), t, h('span', { class: 'chev' }, ic('chev', 18)));
+}
+function promoFields(p) {
+  const warn = h('div', { class: 'warn', role: 'status' });
+  const chk = () => { warn.textContent = p.from >= p.to ? 'La hora de inicio debe ser anterior al fin.' : ''; };
+  const t1 = h('textarea', { rows: 3, maxlength: 200, placeholder: 'Happy Hour 50% en shawarmas 🔥' }); t1.value = p.text || '';
+  t1.addEventListener('input', () => { p.text = t1.value; markChanged(); });
+  const days = daysRow(() => p.days || [], v => { p.days = v; markChanged(); }, 'prday', (p.text || 'La promoción') + ': activa el ', true);
+  const f = hourSel(p.from, v => { p.from = v; chk(); markChanged(); }, 'Desde');
+  const t = hourSel(p.to, v => { p.to = v; chk(); markChanged(); }, 'Hasta');
+  chk();
+  return h('div', { class: 'col', style: 'gap:16px' },
+    h('div', { class: 'card cardp' }, h('div', { class: 'field' }, h('label', {}, 'Texto'), t1, h('span', { class: 'help' }, 'Se muestra arriba en el menú del cliente mientras está activa.'))),
+    h('div', { class: 'card cardp' }, h('div', { class: 'field' }, h('span', { class: 'lbl' }, 'Días en que está activa'), days),
+      h('div', { class: 'two' }, h('div', { class: 'field' }, h('label', {}, 'Desde'), f), h('div', { class: 'field' }, h('label', {}, 'Hasta'), t)), warn));
+}
+async function askRemovePromo(p, after) {
+  if (!(await ask({ title: '¿Eliminar esta promoción?', text: '"' + (p.text || 'Sin texto') + '" se quitará al guardar.', ok: 'Eliminar', danger: true }))) return;
+  removePromo(p.id); markChanged(); after();
+}
+function sepRows(items) { const out = []; items.forEach((it, i) => { if (i) out.push(h('div', { class: 'sep' })); out.push(it); }); return out; }
+function refreshPromoList() {
+  const el = $('#prList'); if (!el || !D) return;
+  const sel = el.dataset.sel || '';
+  el.replaceChildren(...sepRows(D.promos.map(p => promoRow(p, { sel: p.id === sel }))));
 }
 function sectionsForm() {
   const wrap = h('div', { class: 'col', style: 'gap:14px' });
@@ -1291,7 +1308,14 @@ function passwordCard() {
 }
 
 /* ---------- vista previa ---------- */
-function pvState() { return S.pvMode || (promoLiveNow(D.promo) ? 'on' : 'off'); }
+function pvState() { return S.pvMode || (promosLiveNow(D.promos).length ? 'on' : 'off'); }
+/* simula "activas" (fuerza todas las encendidas, aunque no sea su horario) o "fuera de horario" (ninguna); sin tocar, se usa la hora real */
+function pvPromos() {
+  const list = (D.promos || []).filter(p => p.on !== false && p.text);
+  if (S.pvMode === 'on') return list;
+  if (S.pvMode === 'off') return [];
+  return list.filter(promoLiveNow);
+}
 function pvGroups() {
   const sim = S.pvMode === 'on', cl = nowCL(), day = cl.day, hr = cl.h;
   const items = D.items.filter(i => !i.off && i.n), used = new Set(items.map(i => i.c));
@@ -1309,7 +1333,6 @@ function pvGroups() {
   });
   return { groups: first.concat(mid, last), items };
 }
-function pvPromo(p) { if (!p || !p.text) return null; const live = !!p.liveText && pvState() === 'on'; return { live, text: live ? p.liveText : p.text }; }
 function fillPhone(el) {
   const { groups, items } = pvGroups();
   el.replaceChildren();
@@ -1329,26 +1352,13 @@ function fillPhone(el) {
     });
     phone.append(body);
   }
-  const pr = pvPromo(D.promo);
-  if (pr) phone.append(h('div', { class: 'pv-promo' + (pr.live ? ' live' : ''), id: 'pvPromo' }, pr.text));
+  const prs = pvPromos();
+  if (prs.length) phone.append(h('div', { class: 'pv-promo', id: 'pvPromo' }, ...prs.map(p => h('div', {}, p.text))));
   el.append(phone);
-}
-function fillBar(el) {
-  const pr = pvPromo(D.promo);
-  el.className = 'prbar' + (pr ? '' : ' norm');
-  el.textContent = pr ? pr.text : 'La promoción está apagada: no se muestra a los clientes.';
 }
 function renderPreview() {
   if (!D) return;
   const ph = $('#preview'); if (ph) fillPhone(ph);
-  const bar = $('#prBar'); if (bar) fillBar(bar);
-  const ts = $('#prNow'); if (ts) fillNow(ts);
-  const pb = $('#prBadge'); if (pb) pb.replaceChildren(promoBadge(D.promo));
-}
-function fillNow(el) {
-  const d = nowCL(), live = promoLiveNow(D.promo), hh = String(d.h).padStart(2, '0') + ':' + String(d.m).padStart(2, '0');
-  el.replaceChildren(h('span', { class: 'badge ' + (live ? 'ok' : 'off') }, live ? 'Activa ahora' : (D.promo ? 'Fuera de horario' : 'Apagada')),
-    h('span', {}, 'Hoy es ' + DAYN[d.day].toLowerCase() + ' y son las ' + hh + ' (hora de Chile)' + (live ? ': la promoción se muestra resaltada.' : ': se muestra el texto normal.')));
 }
 function pvToggle() {
   const w = h('div', { class: 'pvchips', role: 'group', 'aria-label': 'Estado a simular' });
@@ -1399,6 +1409,7 @@ function render(o) {
   if (!['inicio', 'platos', 'editar', 'nuevo', 'promo', 'ajustes'].includes(R.name)) R = { name: 'inicio', a: '', b: '' };
   applyRoute(R);
   if (R.name === 'editar' && m === 'm' && !D.items.some(i => i._k === R.a)) { history.replaceState(null, '', curHash()); R = route(); applyRoute(R); }
+  if (R.name === 'promo' && m === 'm' && R.a && !D.promos.some(p => p.id === R.a)) { history.replaceState(null, '', '#promo'); R = route(); applyRoute(R); }
   if (R.name === 'nuevo' && !S.nw) newDraft();
   const ys = o.keep ? $$('.scr').map(e => e.scrollTop) : [];
   const xs = $$('.scroll').map(e => e.scrollLeft);   // la fila de categorías/subcategorías sigue donde estaba, como en el menú del cliente
@@ -1442,13 +1453,11 @@ const savebar = () => h('div', { class: 'savebar', id: 'sbBar', hidden: true, ro
 
 /* ---------- INICIO ---------- */
 function homePromo() {
-  const p = D.promo;
-  const card = h('div', { class: 'card', style: 'padding:16px;display:flex;flex-direction:column;gap:12px', 'data-testid': 'home-promo' },
-    h('div', { class: 'row', style: 'justify-content:space-between' }, h('span', { class: 'cap' }, 'Promoción del encabezado'), promoBadge(p)),
-    h('div', { class: 'row', style: 'align-items:flex-start;gap:14px' }, h('p', { class: 'grow', style: 'font-weight:600;line-height:1.4;overflow-wrap:anywhere' }, p ? (p.text || '(sin texto)') : 'Apagada: no se muestra a los clientes'),
-      sw(!!p, on => { setPromoOn(on); const n = homePromo(); card.replaceWith(n); $('.sw', n).focus(); }, p ? 'Promoción activada' : 'Promoción apagada', { id: 'homePromoToggle' })),
-    h('a', { class: 'plink', 'data-testid': 'edit-promo', href: '#promo' }, 'Editar texto y horario ›'));
-  return card;
+  const list = D.promos || [], live = promosLiveNow(list).length;
+  const sub = !list.length ? 'Todavía no has creado ninguna.' : live ? plural(live, 'promoción activa', 'promociones activas') + ' ahora mismo' : plural(list.length, 'promoción creada', 'promociones creadas');
+  return h('div', { class: 'card', style: 'padding:16px;display:flex;flex-direction:column;gap:10px', 'data-testid': 'home-promo' },
+    h('div', {}, h('span', { class: 'cap' }, 'Promociones'), h('div', { style: 'font-weight:600;margin-top:2px' }, sub)),
+    h('a', { class: 'plink', 'data-testid': 'edit-promo', href: '#promo' }, list.length ? 'Ver todas ›' : 'Crear una ›'));
 }
 function scrHome() {
   const m = MODE() === 'm', off = D.items.filter(i => i.off);
@@ -1823,17 +1832,48 @@ function syncEditor(it) {
   const bd = $('#aside .edh .badge'); if (bd) { bd.className = 'badge ' + (it.off ? 'off' : 'ok'); bd.textContent = it.off ? 'Agotado' : 'Disponible'; }
 }
 
-/* ---------- PROMOCIÓN ---------- */
-function scrPromo(m) {
-  const w = h('div', { class: 'pad' + (m === 'm' ? '' : ' wrapc'), 'data-testid': 'promo' });
-  w.append(h('div', { class: 'row', style: 'justify-content:space-between' }, h('h1', { class: 'disp h1' }, 'Promoción'), h('span', { id: 'prBadge' }, promoBadge(D.promo))));
-  w.append(promoForm({ wide: false }));
-  w.append(h('div', { class: 'field' }, h('div', { class: 'row', style: 'justify-content:space-between;gap:8px;flex-wrap:wrap' }, h('span', { class: 'cap' }, 'Así lo ve el cliente'), pvToggle()), h('div', { id: 'prBar', class: 'prbar' })));
+/* ---------- PROMOCIONES ---------- */
+function scrPromoEdit(p, m) {
+  const w = h('div', { class: 'pad' + (m === 'm' ? '' : ' wrapc'), 'data-testid': 'promo-edit' });
+  w.append(h('div', { class: 'row', style: 'justify-content:space-between;gap:10px' },
+    h('div', { class: 'row', style: 'gap:2px' }, h('a', { class: 'bk', href: '#promo', 'aria-label': 'Volver a Promociones', style: 'width:48px;height:48px;display:grid;place-items:center;flex:none' }, ic('back', 24, 2.2)), h('h1', { class: 'disp h1' }, 'Promoción')),
+    sw(p.on !== false, v => { p.on = v; markChanged(); }, (p.text || 'Esta promoción') + ': mostrar en el menú')));
+  w.append(promoFields(p));
+  w.append(h('button', { type: 'button', class: 'btn danger', on: { click: () => askRemovePromo(p, () => go('#promo')) } }, 'Eliminar promoción'));
   return w;
 }
-function scrPromoD() {
-  const w = h('div', { class: 'dbody', style: 'max-width:760px', 'data-testid': 'promo' });
-  w.append(promoForm({ wide: true }), h('div', { class: 'row help', id: 'prNow', style: 'gap:10px;flex-wrap:wrap' }));
+function scrPromoList(m) {
+  const w = h('div', { class: 'pad' + (m === 'm' ? '' : ' wrapc'), 'data-testid': 'promo' });
+  w.append(h('div', { class: 'row', style: 'justify-content:space-between' }, h('h1', { class: 'disp h1' }, 'Promociones'),
+    h('button', { type: 'button', class: 'btn primary sm', on: { click: () => go(promoHash(addPromo().id)) } }, '+ Nueva')));
+  if (!D.promos.length) w.append(h('div', { class: 'prnew' }, h('b', {}, 'Todavía no tienes ninguna'), h('span', { class: 'help' }, 'Créala para mostrarla en el menú del cliente mientras esté activa.')));
+  else w.append(h('div', { class: 'card', id: 'prList', style: 'overflow:hidden' }, ...sepRows(D.promos.map(p => promoRow(p)))));
+  return w;
+}
+function scrPromo(R, m) {
+  const p = R.a && D.promos.find(x => x.id === R.a);
+  return p ? scrPromoEdit(p, m) : scrPromoList(m);
+}
+function scrPromoD(R) {
+  const w = h('div', { class: 'dbody', 'data-testid': 'promo' });
+  const list = h('div', { class: 'card', id: 'prList', style: 'overflow:hidden' });
+  const listCol = h('div', { class: 'col', style: 'gap:10px;width:300px;flex:none' },
+    h('div', { class: 'row', style: 'justify-content:space-between' }, h('span', { class: 'cap' }, 'Promociones'),
+      h('button', { type: 'button', class: 'btn primary sm', on: { click: () => go(promoHash(addPromo().id)) } }, '+ Nueva')),
+    list);
+  const ed = h('div', { class: 'grow', id: 'prEd', style: 'min-width:0' });
+  w.append(h('div', { class: 'row', style: 'gap:14px;align-items:flex-start' }, listCol, ed));
+  const sel = (R.a && D.promos.some(x => x.id === R.a)) ? R.a : (D.promos[0] ? D.promos[0].id : '');
+  list.dataset.sel = sel;
+  list.replaceChildren(...sepRows(D.promos.map(p => promoRow(p, { sel: p.id === sel }))));
+  const cur = D.promos.find(x => x.id === sel);
+  if (!cur) ed.append(h('div', { class: 'prnew' }, h('b', {}, 'Todavía no tienes ninguna promoción'), h('span', { class: 'help' }, 'Créala para mostrarla en el menú del cliente mientras esté activa.'),
+    h('button', { type: 'button', class: 'btn primary sm', style: 'margin-top:6px', on: { click: () => go(promoHash(addPromo().id)) } }, '+ Nueva promoción')));
+  else {
+    ed.append(h('div', { class: 'row', style: 'justify-content:space-between;margin-bottom:14px' }, h('h2', { class: 'disp', style: 'font-size:20px' }, cur.text || '(sin texto)'),
+      h('button', { type: 'button', class: 'btn ghost sm', on: { click: () => askRemovePromo(cur, () => go('#promo')) } }, 'Eliminar')),
+      promoFields(cur));
+  }
   return w;
 }
 
@@ -2258,7 +2298,7 @@ function shellM(R) {
   const n = R.name;
   if (n === 'editar' || n === 'nuevo') { app.append(...editorM(R)); return app; }
   if (n === 'platos') app.append(...platosM());
-  else app.append(h('div', { class: 'scr' }, n === 'promo' ? scrPromo('m') : n === 'ajustes' ? scrAjustes(R, 'm') : scrHome()));
+  else app.append(h('div', { class: 'scr' }, n === 'promo' ? scrPromo(R, 'm') : n === 'ajustes' ? scrAjustes(R, 'm') : scrHome()));
   app.append(savebar(), tabbar(n));
   return app;
 }
@@ -2284,7 +2324,7 @@ function shellT(R) {
     const pl = platosT(); app.append(pl);
     drawLi($('#liList', pl)); $('#aside', pl).append(editorPanel(false));
     const sel = $('.li.sel', pl); if (sel) setTimeout(() => sel.scrollIntoView({ block: 'nearest' }), 0);
-  } else app.append(h('div', { class: 'scr' }, n === 'promo' ? scrPromo('t') : n === 'ajustes' ? scrAjustes(R, 't') : scrHome()));
+  } else app.append(h('div', { class: 'scr' }, n === 'promo' ? scrPromo(R, 't') : n === 'ajustes' ? scrAjustes(R, 't') : scrHome()));
   return app;
 }
 function buildSide(R) {
@@ -2293,7 +2333,8 @@ function buildSide(R) {
   const a = (href, cur, ...k) => h('a', { href, class: 'sn', 'aria-current': cur ? 'page' : null }, ...k);
   side.append(a('#inicio', R.name === 'inicio', h('span', {}, 'Inicio')));
   const pl = a(curHash(), onPl, h('span', {}, 'Platos'), h('small', {}, String(D.items.length))); pl.setAttribute('data-nav', 'platos'); side.append(pl);
-  side.append(a('#promo', R.name === 'promo', h('span', {}, 'Promoción'), D.promo ? h('span', { class: 'badge warn', style: 'min-height:20px;font-size:11px' }, promoLiveNow(D.promo) ? 'Activa' : 'Encendida') : null));
+  const liveN = promosLiveNow(D.promos).length;
+  side.append(a('#promo', R.name === 'promo', h('span', {}, 'Promoción'), liveN ? h('span', { class: 'badge warn', style: 'min-height:20px;font-size:11px' }, liveN === 1 ? 'Activa' : liveN + ' activas') : null));
   side.append(a('#ajustes', R.name === 'ajustes', h('span', {}, 'Ajustes')));
   side.append(h('div', { class: 'foot' }, h('button', { type: 'button', class: 'btn sm', id: 'viewClient', on: { click: viewClient } }, 'Ver como cliente'), h('button', { type: 'button', class: 'quiet', id: 'logout', on: { click: logout } }, 'Salir')));
   return side;
@@ -2320,7 +2361,7 @@ function shellD(R) {
     return app;
   }
   if (n === 'promo') {
-    main.append(h('div', { class: 'scr' }, scrPromoD()));
+    main.append(h('div', { class: 'scr' }, scrPromoD(R)));
     grid.append(h('aside', { class: 'dpv', 'aria-label': 'Vista previa' }, h('div', { class: 'row', style: 'width:100%;justify-content:space-between;gap:8px' }, h('span', { class: 'cap' }, 'Vista previa en vivo'), pvToggle()), h('div', { id: 'preview', style: 'flex:1;min-height:0;width:100%;display:flex;justify-content:center' })));
   } else main.append(h('div', { class: 'scr' }, n === 'ajustes' ? scrAjustes(R, 'd') : scrHome()));
   app.append(grid);
@@ -2350,8 +2391,6 @@ const menuPre = { t: Date.now(), m: null, p: null }; menuPre.p = fetchMenu().the
 /* deja el panel dibujado con los datos del menú */
 function enterApp(m) {
   setBase(clone(m)); S.changes = 0;   // copia: setBase marca el objeto, y el menú precargado puede usarse otra vez si la contraseña fallaba
-  try { const st = JSON.parse(localStorage.getItem(stashKey()) || 'null'); S.promoStash = D.promo ? clone(D.promo) : st; } catch (e) { S.promoStash = D.promo ? clone(D.promo) : null; }
-  if (D.promo) saveStash();
   document.title = (D.name || 'Menú') + ' · Administrar';
   offerDraft();   // antes de flush(): flush borra el borrador si no hay cambios
   render(); flush(); hideLogin();
