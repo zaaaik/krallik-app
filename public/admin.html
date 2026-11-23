@@ -1442,7 +1442,7 @@ function scrHome() {
     h('div', {}, m ? h('div', { class: 'mark' }, (D.name || 'Menú').toUpperCase()) : null, h('h1', { class: 'disp h1', style: m ? 'margin-top:6px' : '' }, 'Hola, ¿qué cambiamos?')),
     h('button', { type: 'button', class: 'btn ghost sm', id: 'homeView', on: { click: viewClient } }, 'Ver menú')));
   w.append(h('div', { class: 'card row', style: 'padding:14px 16px;gap:14px' }, h('span', { class: 'dot js-hdot' }), h('div', { class: 'grow' }, h('b', {}, 'Menú publicado'), h('div', { class: 'help', id: 'homeCount' }, plural(D.items.length, 'plato', 'platos') + ' · ' + plural(off.length, 'agotado', 'agotados') + ' ahora')), h('span', { class: 'badge ok js-hbadge' }, 'Al día')));
-  const sc = [['price', 'Cambiar un precio', 'pencil'], ['off', 'Marcar agotado', 'ban'], ['add', 'Agregar un plato', 'plus'], ['order', 'Ordenar el menú', 'list']];
+  const sc = [['qr', 'Ver QR', 'shop'], ['off', 'Marcar agotado', 'ban'], ['add', 'Agregar un plato', 'plus'], ['order', 'Ordenar el menú', 'list']];
   w.append(h('div', { class: 'shorts' }, sc.map(([k, t, i]) => h('button', { type: 'button', class: 'card qa', 'data-go': k, on: { click: () => goHome(k) } }, h('span', { class: 'qi' }, ic(i, 22)), t))));
   w.append(homePromo());
   const lst = h('div', { class: 'card', style: 'overflow:hidden', 'data-testid': 'soldout' }, h('div', { class: 'cardh' }, h('span', { class: 'cap' }, 'Agotados ahora'), h('span', { class: 'help' }, String(off.length))));
@@ -1454,6 +1454,7 @@ function scrHome() {
   return w;
 }
 function goHome(k) {
+  if (k === 'qr') return go('#ajustes/qr');
   if (k === 'add') { newDraft(); return go('#nuevo'); }
   if (k === 'order') S.ord = true;
   S.focusSearch = k !== 'order'; go(curHash());
