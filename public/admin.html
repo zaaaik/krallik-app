@@ -1481,7 +1481,7 @@ const thumb = (it, s) => {
 const availBadge = it => h('span', { class: 'badge ' + (it.off ? 'off' : 'ok') }, it.off ? 'Agotado' : 'Disponible');
 function tabbar(name) {
   const act = name === 'editar' || name === 'nuevo' ? 'platos' : name;
-  return h('nav', { class: 'tabbar', 'aria-label': 'Secciones del panel' }, [['inicio', 'Inicio', '#inicio', 'home'], ['platos', 'Platos', curHash(), 'dish'], ['promo', 'Promo', '#promo', 'tag'], ['ajustes', 'Ajustes', '#ajustes', 'gear']].map(([k, l, href, i]) =>
+  return h('nav', { class: 'tabbar', 'aria-label': 'Secciones del panel' }, [['inicio', 'Inicio', '#inicio', 'home'], ['platos', 'Carta', curHash(), 'dish'], ['promo', 'Promo', '#promo', 'tag'], ['ajustes', 'Ajustes', '#ajustes', 'gear']].map(([k, l, href, i]) =>
     h('a', { href, 'data-tab': k, 'aria-current': act === k ? 'page' : null }, ic(i, 24), l)));
 }
 const savebar = () => h('div', { class: 'savebar', id: 'sbBar', hidden: true, role: 'region', 'aria-label': 'Cambios sin guardar' },
@@ -1511,7 +1511,7 @@ function scrHome() {
   if (!off.length) lst.append(h('div', { class: 'hrow help' }, 'Nada agotado: todo está disponible.'));
   off.slice(0, 8).forEach(it => lst.append(h('div', { class: 'hrow', 'data-name': it.n }, h('span', { class: 'grow nm ellip' }, it.n || '(sin nombre)'),
     h('button', { type: 'button', class: 'btn sm ghost rep', 'aria-label': 'Reponer ' + (it.n || 'plato'), on: { click: () => { it.off = 0; markChanged(); render({ keep: true }); toast('Repuesto: ' + (it.n || 'plato')); } } }, 'Reponer'))));
-  if (off.length > 8) lst.append(h('div', { class: 'hrow help' }, 'y ' + (off.length - 8) + ' más: búscalos en Platos.'));
+  if (off.length > 8) lst.append(h('div', { class: 'hrow help' }, 'y ' + (off.length - 8) + ' más: búscalos en Carta.'));
   w.append(lst);
   return w;
 }
@@ -1546,7 +1546,7 @@ function searchList(q) { const all = D.items.filter(i => norm(i.n + ' ' + i.d).i
 function platosM() {
   const secs = sections(), sec = secs.find(s => s.id === S.g) || secs[0];
   const head = h('div', { class: 'phead' },
-    h('div', { class: 'row', style: 'justify-content:space-between' }, h('h1', { class: 'disp h1' }, 'Platos'),
+    h('div', { class: 'row', style: 'justify-content:space-between' }, h('h1', { class: 'disp h1' }, 'Carta'),
       h('div', { class: 'row', style: 'gap:8px' },
         h('button', { type: 'button', id: 'ordBtn', class: 'btn sm ' + (S.ord ? 'dark' : 'ghost'), 'aria-pressed': String(S.ord), disabled: !!S.q.trim(), title: 'Ordenar los platos', on: { click: () => { S.ord = !S.ord; render({ keep: true }); } } }, S.ord ? 'Listo' : 'Ordenar'),
         h('button', { type: 'button', id: 'addDish', class: 'btn primary sm', on: { click: () => { newDraft(); go('#nuevo'); } } }, '+ Plato'))),
@@ -2343,14 +2343,14 @@ function shellM(R) {
 function topbarT(R) {
   const act = R.name === 'editar' || R.name === 'nuevo' ? 'platos' : R.name;
   return h('header', { class: 'tb' }, h('span', { class: 'mark' }, (D.name || 'Menú').toUpperCase()),
-    h('nav', { 'aria-label': 'Secciones del panel' }, [['inicio', 'Inicio', '#inicio'], ['platos', 'Platos', curHash()], ['promo', 'Promoción', '#promo'], ['ajustes', 'Ajustes', '#ajustes']].map(([k, l, href]) => h('a', { href, 'data-tab': k, 'aria-current': act === k ? 'page' : null }, l))),
+    h('nav', { 'aria-label': 'Secciones del panel' }, [['inicio', 'Inicio', '#inicio'], ['platos', 'Carta', curHash()], ['promo', 'Promoción', '#promo'], ['ajustes', 'Ajustes', '#ajustes']].map(([k, l, href]) => h('a', { href, 'data-tab': k, 'aria-current': act === k ? 'page' : null }, l))),
     h('span', { class: 'badge ember js-badge', hidden: true }), h('button', { type: 'button', class: 'lnkb js-discard', 'data-hide': '1', hidden: true, on: { click: discard } }, 'Descartar'),
     h('button', { type: 'button', class: 'btn primary sm js-save', id: 'tbSave', 'data-lbl': 'Guardar', 'data-hide': '1', hidden: true, on: { click: save } }, 'Guardar'));
 }
 function platosT() {
   const secs = sections(), sec = secs.find(s => s.id === S.g) || secs[0];
   const left = h('div', { class: 'lcol' }, h('div', { class: 'lh' },
-    h('div', { class: 'row', style: 'justify-content:space-between' }, h('h1', { class: 'disp', style: 'font-size:24px;font-weight:700' }, sec ? sec.name : 'Platos'), h('button', { type: 'button', id: 'addDish', class: 'btn primary sm', on: { click: () => { newDraft(); S.selK = ''; go('#nuevo'); } } }, '+ Plato')),
+    h('div', { class: 'row', style: 'justify-content:space-between' }, h('h1', { class: 'disp', style: 'font-size:24px;font-weight:700' }, sec ? sec.name : 'Carta'), h('button', { type: 'button', id: 'addDish', class: 'btn primary sm', on: { click: () => { newDraft(); S.selK = ''; go('#nuevo'); } } }, '+ Plato')),
     searchBox('Buscar en todo el menú', drawLi), ...chipRows('t')), h('div', { class: 'scr', id: 'liList', 'data-testid': 'cards' }));
   const right = h('div', { class: 'scr' }, h('div', { class: 'rcol', id: 'aside' }));
   return h('div', { class: 't2' }, left, right);
@@ -2370,7 +2370,7 @@ function buildSide(R) {
   const side = h('aside', { class: 'side', id: 'side', 'aria-label': 'Navegación' }, h('div', { class: 'mark' }, (D.name || 'Menú').toUpperCase()));
   const a = (href, cur, ...k) => h('a', { href, class: 'sn', 'aria-current': cur ? 'page' : null }, ...k);
   side.append(a('#inicio', R.name === 'inicio', h('span', {}, 'Inicio')));
-  const pl = a(curHash(), onPl, h('span', {}, 'Platos'), h('small', {}, String(D.items.length))); pl.setAttribute('data-nav', 'platos'); side.append(pl);
+  const pl = a(curHash(), onPl, h('span', {}, 'Carta'), h('small', {}, String(D.items.length))); pl.setAttribute('data-nav', 'platos'); side.append(pl);
   const liveN = promosLiveNow(D.promos).length;
   side.append(a('#promo', R.name === 'promo', h('span', {}, 'Promoción'), liveN ? h('span', { class: 'badge warn', style: 'min-height:20px;font-size:11px' }, liveN === 1 ? 'Activa' : liveN + ' activas') : null));
   side.append(a('#ajustes', R.name === 'ajustes', h('span', {}, 'Ajustes')));
@@ -2386,7 +2386,7 @@ function shellD(R) {
     h('button', { type: 'button', id: 'publish', class: 'btn primary sm js-save', 'data-lbl': 'Publicar cambios', on: { click: save } }, 'Publicar cambios')];
   const badge = h('span', { class: 'badge ember js-badge', 'data-full': n === 'promo' ? null : '1', hidden: true });
   const top = pl
-    ? h('div', { class: 'dtop' }, h('div', { class: 'tot grow' }, h('h1', { class: 'disp' }, 'Platos'), badge), searchBox('Buscar en todos los platos', onDeskSearch, 'deskSearch'), ...btns)
+    ? h('div', { class: 'dtop' }, h('div', { class: 'tot grow' }, h('h1', { class: 'disp' }, 'Carta'), badge), searchBox('Buscar en todos los platos', onDeskSearch, 'deskSearch'), ...btns)
     : h('div', { class: 'dtop' }, h('div', { class: 'grow' }, h('div', { class: 'cap' }, title[0]), h('h1', { class: 'disp ellip' }, title[1])), badge, ...btns);
   const main = h('div', { class: 'dmain' }, top);
   const grid = h('div', { class: 'dsk' + (n === 'promo' ? ' cp' : ''), 'data-testid': 'desk' }, buildSide(R), main);
