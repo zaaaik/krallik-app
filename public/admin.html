@@ -505,13 +505,13 @@ h1.h1{font-size:26px;font-weight:700;line-height:1.15}
 </dialog>
 <dialog id="nsDlg" aria-labelledby="nsTitle">
   <form id="nsForm" novalidate>
-    <h2 id="nsTitle">Nueva sección</h2>
+    <h2 id="nsTitle">Nueva categoría</h2>
     <div class="field"><label for="nsName">Nombre</label><input id="nsName" maxlength="60" autocomplete="off" placeholder="Ej.: Pizzas" aria-describedby="nsErr"><div class="err" id="nsErr" role="alert"></div></div>
     <div class="field"><span class="lbl" id="nsWhenL">¿Cuándo se muestra?</span>
       <div class="seg" role="radiogroup" aria-labelledby="nsWhenL"><button type="button" role="radio" id="nsAlways" aria-checked="true">Siempre</button><button type="button" role="radio" id="nsTimed" aria-checked="false">Días y horas</button></div></div>
     <div id="nsTimedBox" hidden></div>
     <p class="help" id="nsHelp">Después puedes agregarle subcategorías y platos.</p>
-    <div class="acts"><button type="button" id="nsDel" class="btn danger" hidden>Quitar</button><button type="button" id="nsCancel" class="btn ghost">Cancelar</button><button type="submit" id="nsOk" class="btn primary">Crear sección</button></div>
+    <div class="acts"><button type="button" id="nsDel" class="btn danger" hidden>Quitar</button><button type="button" id="nsCancel" class="btn ghost">Cancelar</button><button type="submit" id="nsOk" class="btn primary">Crear categoría</button></div>
   </form>
 </dialog>
 <dialog id="csDlg" aria-labelledby="csTitle">
@@ -519,7 +519,7 @@ h1.h1{font-size:26px;font-weight:700;line-height:1.15}
     <h2 id="csTitle">Subcategoría</h2>
     <div class="field"><label for="csName">Nombre</label><input id="csName" maxlength="80" autocomplete="off" aria-describedby="csErr"><div class="err" id="csErr" role="alert"></div></div>
     <div class="field"><label for="csNote">Nota (opcional)</label><input id="csNote" maxlength="200" autocomplete="off"></div>
-    <div class="field"><label for="csSec">Sección</label><div id="csSecBox"></div></div>
+    <div class="field"><label for="csSec">Categoría</label><div id="csSecBox"></div></div>
     <div class="acts"><button type="button" id="csDel" class="btn danger">Quitar</button><button type="button" id="csCancel" class="btn ghost">Cancelar</button><button type="submit" class="btn primary">Guardar</button></div>
   </form>
 </dialog>
@@ -923,14 +923,14 @@ function tag(m) {
 const loose = c => !c.g || !D.groups.some(g => g.id === c.g);
 function sections() {
   const s = D.groups.slice();
-  if (D.cats.some(loose)) s.push({ id: '', name: 'Sin sección', days: [], from: 0, to: 24, pseudo: true });
+  if (D.cats.some(loose)) s.push({ id: '', name: 'Sin categoría', days: [], from: 0, to: 24, pseudo: true });
   return s;
 }
 const catsOf = gid => gid ? D.cats.filter(c => c.g === gid) : D.cats.filter(loose);
 const itemsOf = cid => D.items.filter(i => i.c === cid);
 const secCount = s => catsOf(s.id).reduce((n, c) => n + itemsOf(c.id).length, 0);
 const catById = id => D.cats.find(c => c.id === id);
-const secOfCat = c => c && (D.groups.find(g => g.id === c.g) || { id: '', name: 'Sin sección' });
+const secOfCat = c => c && (D.groups.find(g => g.id === c.g) || { id: '', name: 'Sin categoría' });
 function moveInSubseq(arr, pred, from, to) {
   const idx = []; arr.forEach((x, i) => { if (pred(x)) idx.push(i); });
   if (from < 0 || to < 0 || from >= idx.length || to >= idx.length || from === to) return false;
@@ -941,7 +941,7 @@ const reorderItems = (cid, f, t) => moveInSubseq(D.items, i => i.c === cid, f, t
 const moveCat = (gid, f, t) => moveInSubseq(D.cats, c => gid ? c.g === gid : loose(c), f, t);
 function moveGroup(f, t) { if (f < 0 || t < 0 || f >= D.groups.length || t >= D.groups.length || f === t) return false; const [g] = D.groups.splice(f, 1); D.groups.splice(t, 0, g); return true; }
 function uid(p, list) { let id; do { id = p + Date.now().toString(36) + (NK++ % 1296).toString(36); } while (list.some(x => x.id === id)); return id; }
-function addGroup(o) { o = o || {}; const g = { id: uid('g', D.groups), name: o.name || 'Nueva sección', days: o.days || [], from: o.from == null ? 0 : o.from, to: o.to == null ? 24 : o.to, _k: nk() }; D.groups.push(g); return g; }
+function addGroup(o) { o = o || {}; const g = { id: uid('g', D.groups), name: o.name || 'Nueva categoría', days: o.days || [], from: o.from == null ? 0 : o.from, to: o.to == null ? 24 : o.to, _k: nk() }; D.groups.push(g); return g; }
 function removeGroup(gid) { D.cats.forEach(c => { if (c.g === gid) c.g = ''; }); D.groups = D.groups.filter(g => g.id !== gid); }
 function addPromo() { const p = { id: uid('pr', D.promos), title: '', text: '', on: true, days: [], from: 18, to: 23, pct: 0, scopeG: '*', scopeCs: [], _k: nk() }; D.promos.push(p); return p; }
 function removePromo(id) { D.promos = D.promos.filter(p => p.id !== id); }
@@ -1226,9 +1226,9 @@ function promoFields(p) {
     subWrap.replaceChildren();
     if (p.scopeG === '*') return;
     const cs = catsOf(p.scopeG);
-    p.scopeCs = (p.scopeCs || []).filter(id => cs.some(c => c.id === id));   // al cambiar de sección, se olvidan las que ya no pertenecen
+    p.scopeCs = (p.scopeCs || []).filter(id => cs.some(c => c.id === id));   // al cambiar de categoría, se olvidan las que ya no pertenecen
     const help = h('span', { class: 'help' });
-    const paintHelp = () => { const n = p.scopeCs.length; help.textContent = n ? n + ' de ' + cs.length + ' elegidas.' : 'Ninguna marcada: aplica a todas las subcategorías de esa sección.'; help.style.color = n ? '' : '#d92d20'; help.style.fontWeight = n ? '' : '600'; };
+    const paintHelp = () => { const n = p.scopeCs.length; help.textContent = n ? n + ' de ' + cs.length + ' elegidas.' : 'Ninguna marcada: aplica a todas las subcategorías de esa categoría.'; help.style.color = n ? '' : '#d92d20'; help.style.fontWeight = n ? '' : '600'; };
     const list = h('div', { class: 'row', role: 'group', 'aria-label': 'Subcategorías con descuento', style: 'flex-wrap:wrap;gap:8px' }, cs.map(c => {
       const on = p.scopeCs.includes(c.id);
       const chip = h('button', { type: 'button', class: 'chip sub' + (on ? ' on' : ''), 'aria-pressed': String(on), on: { click: () => {
@@ -1242,7 +1242,7 @@ function promoFields(p) {
     paintHelp();
     subWrap.append(h('div', { class: 'field' }, h('label', {}, 'Subcategorías'), list, help));
   }
-  const scopeSel = selectOf([['*', 'Todo el menú']].concat(secs.map(s => [s.id, s.name || '(sin nombre)'])), p.scopeG, v => { p.scopeG = v; p.scopeCs = []; markChanged(); paintSub(); }, { 'aria-label': 'Sección con descuento' });
+  const scopeSel = selectOf([['*', 'Todo el menú']].concat(secs.map(s => [s.id, s.name || '(sin nombre)'])), p.scopeG, v => { p.scopeG = v; p.scopeCs = []; markChanged(); paintSub(); }, { 'aria-label': 'Categoría con descuento' });
   paintSub();
   return h('div', { class: 'col', style: 'gap:16px' },
     h('div', { class: 'card cardp' }, h('div', { class: 'field' }, h('label', {}, 'Título'), t0, h('span', { class: 'help' }, 'Para encontrarla en la lista. El cliente no lo ve.')),
@@ -1268,17 +1268,17 @@ function sectionsForm() {
     wrap.replaceChildren();
     wrap.append(h('p', { class: 'help', style: 'line-height:1.45' }, 'Agrupan las subcategorías en la barra del menú.'));
     sections().forEach((s, si) => wrap.append(secCard(s, si)));
-    wrap.append(h('button', { type: 'button', id: 'addSection', class: 'btn ghost', on: { click: () => { addGroup(); markChanged(); draw(); } } }, '+ Agregar sección'));
+    wrap.append(h('button', { type: 'button', id: 'addSection', class: 'btn ghost', on: { click: () => { addGroup(); markChanged(); draw(); } } }, '+ Agregar categoría'));
   }
   function secCard(s, si) {
     const card = h('div', { class: 'card sec-item', 'data-sec': s.id });
-    if (s.pseudo) card.append(h('b', {}, 'Sin sección'), h('p', { class: 'help' }, 'Subcategorías que no están en ninguna sección: aparecen como pestaña propia.'));
+    if (s.pseudo) card.append(h('b', {}, 'Sin categoría'), h('p', { class: 'help' }, 'Subcategorías que no están en ninguna categoría: aparecen como pestaña propia.'));
     else {
-      const nm = h('input', { value: s.name, 'aria-label': 'Nombre de la sección', placeholder: 'Nombre de la sección', maxlength: 60 });
+      const nm = h('input', { value: s.name, 'aria-label': 'Nombre de la categoría', placeholder: 'Nombre de la categoría', maxlength: 60 });
       nm.addEventListener('input', () => { s.name = nm.value; markChanged(); });
       card.append(h('div', { class: 'shead' }, nm,
-        h('button', { type: 'button', class: 'ibtn', 'aria-label': 'Subir sección', title: 'Subir', on: { click: () => { if (moveGroup(si, si - 1)) { markChanged(); draw(); } } } }, '↑'),
-        h('button', { type: 'button', class: 'ibtn', 'aria-label': 'Bajar sección', title: 'Bajar', on: { click: () => { if (moveGroup(si, si + 1)) { markChanged(); draw(); } } } }, '↓')));
+        h('button', { type: 'button', class: 'ibtn', 'aria-label': 'Subir categoría', title: 'Subir', on: { click: () => { if (moveGroup(si, si - 1)) { markChanged(); draw(); } } } }, '↑'),
+        h('button', { type: 'button', class: 'ibtn', 'aria-label': 'Bajar categoría', title: 'Bajar', on: { click: () => { if (moveGroup(si, si + 1)) { markChanged(); draw(); } } } }, '↓')));
       card.append(h('div', { class: 'field' }, h('span', { class: 'lbl' }, 'Días en que se destaca (vacío = siempre igual)'), daysRow(() => s.days || [], v => { s.days = v; markChanged(); }, 'gday', s.name + ': ', true)));
       card.append(h('div', { class: 'two' }, h('div', { class: 'field' }, h('label', {}, 'Desde'), hourSel(s.from, v => { s.from = v; markChanged(); }, 'Desde')), h('div', { class: 'field' }, h('label', {}, 'Hasta'), hourSel(s.to, v => { s.to = v; markChanged(); }, 'Hasta'))));
     }
@@ -1288,9 +1288,9 @@ function sectionsForm() {
     const acts = h('div', { class: 'row', style: 'flex-wrap:wrap;gap:10px' },
       h('button', { type: 'button', class: 'btn ghost sm add-cat', on: { click: () => { addCat(s.id); markChanged(); draw(); } } }, '+ Subcategoría'));
     if (!s.pseudo) acts.append(h('button', { type: 'button', class: 'btn danger sm rm-sec', on: { click: async () => {
-      if (!(await ask({ title: '¿Quitar la sección "' + (s.name || 'sin nombre') + '"?', text: 'Sus subcategorías no se borran: quedan sueltas, sin sección.', ok: 'Quitar sección', danger: true }))) return;
+      if (!(await ask({ title: '¿Quitar la categoría "' + (s.name || 'sin nombre') + '"?', text: 'Sus subcategorías no se borran: quedan sueltas, sin categoría.', ok: 'Quitar categoría', danger: true }))) return;
       removeGroup(s.id); if (S.g === s.id) S.g = ''; markChanged(); draw();
-    } } }, 'Quitar sección'));
+    } } }, 'Quitar categoría'));
     card.append(acts); return card;
   }
   function catRow(c, s, ci, len) {
@@ -1298,7 +1298,7 @@ function sectionsForm() {
     nm.addEventListener('input', () => { c.name = nm.value; markChanged(); });
     const nt = h('input', { value: c.sub || '', 'aria-label': 'Nota de la subcategoría', placeholder: 'Nota (opcional)', maxlength: 200 });
     nt.addEventListener('input', () => { c.sub = nt.value; markChanged(); });
-    const sg = selectOf([['', 'Sin sección']].concat(D.groups.map(g => [g.id, g.name || '(sin nombre)'])), c.g || '', v => { c.g = v; markChanged(); draw(); }, { 'aria-label': 'Sección de ' + (c.name || 'la subcategoría') });
+    const sg = selectOf([['', 'Sin categoría']].concat(D.groups.map(g => [g.id, g.name || '(sin nombre)'])), c.g || '', v => { c.g = v; markChanged(); draw(); }, { 'aria-label': 'Categoría de ' + (c.name || 'la subcategoría') });
     const mv = d => { if (moveCat(s.id, ci, ci + d)) { markChanged(); draw(); } };
     const del = h('button', { type: 'button', class: 'ibtn danger rm-cat', 'aria-label': 'Quitar subcategoría', title: 'Quitar', on: { click: async () => {
       if (D.cats.length <= 1) { toast('Debe quedar al menos una subcategoría'); return; }
@@ -1436,7 +1436,7 @@ const MODE = () => mqD.matches ? 'd' : mqT.matches ? 't' : 'm';
 function route() { const p = decodeURIComponent(location.hash.slice(1)).split('/'); return { name: p[0] || 'inicio', a: p[1] || '', b: p[2] || '' }; }
 function go(hash) { if (location.hash === hash) render(); else location.hash = hash; }
 const platosHash = (gid, cid) => '#platos/' + (gid || '_') + '/' + (cid || '');
-const SET_TABS = [['local', 'Datos del local'], ['secciones', 'Secciones'], ['password', 'Contraseña'], ['qr', 'Código QR'], ['respaldo', 'Respaldo'], ['versiones', 'Versiones']];
+const SET_TABS = [['local', 'Datos del local'], ['secciones', 'Categorías'], ['password', 'Contraseña'], ['qr', 'Código QR'], ['respaldo', 'Respaldo'], ['versiones', 'Versiones']];
 function effCat() { const cs = catsOf(S.g); return cs.find(c => c.id === S.c) || (MODE() === 'm' ? cs[0] : null) || null; }
 function curHash() { const c = effCat(); return platosHash(S.g, c ? c.id : ''); }
 
@@ -1480,7 +1480,7 @@ function render(o) {
   const root = $('#root'); root.replaceChildren(m === 'm' ? shellM(R) : m === 't' ? shellT(R) : shellD(R));
   $$('.scroll').forEach((e, i) => { if (xs[i]) e.scrollLeft = xs[i]; });
   $$('.scr').forEach((e, i) => { if (ys[i]) e.scrollTop = ys[i]; });
-  $$('.scroll').forEach(sc => {   // solo se mueve la fila cuya selección realmente cambió (así elegir una subcategoría no toca la fila de secciones, y al revés)
+  $$('.scroll').forEach(sc => {   // solo se mueve la fila cuya selección realmente cambió (así elegir una subcategoría no toca la fila de categorías, y al revés)
     const on = sc.querySelector('.chip.on'); if (!on) return;
     const key = sc.getAttribute('aria-label'), id = on.dataset.g || on.dataset.c || on.textContent;
     if (lastChip[key] !== id) { keepChipVisible(on); lastChip[key] = id; }
@@ -1550,7 +1550,7 @@ function goHome(k) {
 function chipRows(m) {
   const secs = sections(), sec = secs.find(s => s.id === S.g) || secs[0], cats = sec ? catsOf(sec.id) : [], cur = effCat();
   const rows = [];
-  rows.push(h('div', { class: 'scroll', role: 'navigation', 'aria-label': 'Secciones' }, secs.map(s => h('a', { class: 'chip gchip' + (s === sec ? ' on' : ''), href: platosHash(s.id, ''), 'data-g': s.id, 'aria-current': s === sec ? 'page' : null }, s.name || '(sin nombre)'))));
+  rows.push(h('div', { class: 'scroll', role: 'navigation', 'aria-label': 'Categorías' }, secs.map(s => h('a', { class: 'chip gchip' + (s === sec ? ' on' : ''), href: platosHash(s.id, ''), 'data-g': s.id, 'aria-current': s === sec ? 'page' : null }, s.name || '(sin nombre)'))));
   if (cats.length > 1 || m !== 'm') {
     const row = h('div', { class: 'scroll', role: 'navigation', 'aria-label': 'Subcategorías' });
     if (m !== 'm') row.append(h('a', { class: 'chip sub cchip' + (!cur ? ' on' : ''), href: platosHash(sec ? sec.id : '', ''), 'data-c': '' }, 'Todas'));
@@ -1586,7 +1586,7 @@ function buildDishes(box) {
   const q = norm(S.q.trim()), sh = box.parentElement && box.parentElement.querySelector('#sortHint'); if (sh) sh.hidden = !(q && S.ord);
   let list, extra = 0; const cat = effCat();
   if (q) { const r = searchList(q); list = r.list; extra = r.extra; } else list = cat ? itemsOf(cat.id) : [];
-  if (!list.length) { box.append(h('div', { class: 'empty' }, q ? 'Nada coincide con la búsqueda.' : (cat ? 'Esta subcategoría no tiene platos. Toca "+ Plato".' : 'Esta sección no tiene subcategorías. Agrégalas en Ajustes.'))); return; }
+  if (!list.length) { box.append(h('div', { class: 'empty' }, q ? 'Nada coincide con la búsqueda.' : (cat ? 'Esta subcategoría no tiene platos. Toca "+ Plato".' : 'Esta categoría no tiene subcategorías. Agrégalas en Ajustes.'))); return; }
   const wrap = h('div', { class: 'dishes' });
   list.forEach(it => wrap.append(dishCard(it, !!q)));
   if (extra > 0) wrap.append(h('div', { class: 'hint' }, 'Hay ' + extra + ' resultados más. Escribe más letras para afinar.'));
@@ -1944,7 +1944,7 @@ function setTabs(cur) {
   return h('div', { class: 'atabs', role: 'tablist', 'aria-label': 'Ajustes' }, SET_TABS.map(([k, l]) => h('button', { type: 'button', role: 'tab', 'data-tab': k, 'aria-selected': String(cur === k), on: { click: () => go('#ajustes/' + k) } }, l)));
 }
 function setPane(k, m) {
-  if (k === 'secciones') return h('div', {}, h('h2', { class: 'disp', style: 'font-size:22px;margin-bottom:12px' }, 'Secciones y subcategorías'), sectionsForm());
+  if (k === 'secciones') return h('div', {}, h('h2', { class: 'disp', style: 'font-size:22px;margin-bottom:12px' }, 'Categorías y subcategorías'), sectionsForm());
   if (k === 'password') return h('div', {}, h('h2', { class: 'disp', style: 'font-size:22px;margin-bottom:12px' }, 'Cambiar contraseña'), passwordCard());
   if (k === 'qr') return h('div', {}, h('h2', { class: 'disp', style: 'font-size:22px;margin-bottom:12px' }, 'Código QR'), qrCard());
   if (k === 'respaldo') return h('div', {}, h('h2', { class: 'disp', style: 'font-size:22px;margin-bottom:12px' }, 'Respaldo'), backupCard());
@@ -1955,8 +1955,8 @@ function setPane(k, m) {
 }
 /* Escritorio y tableta: una sola página con índice que acompaña */
 function settingsPage(R, m) {
-  const secs = (R.a === 'local' ? [['local', 'Local', () => localCard()]] : []).concat([['secciones', 'Secciones', () => sectionsForm()], ['qr', 'Código QR', () => qrCard()], ['password', 'Contraseña', () => passwordCard()], ['respaldo', 'Respaldo', () => backupCard()], ['versiones', 'Versiones', () => versionsCard()]]);   // «Local» queda oculto: solo se abre con #ajustes/local (para el programador)
-  const full = { local: 'Datos del local', secciones: 'Secciones y subcategorías', qr: 'Código QR', password: 'Cambiar contraseña', respaldo: 'Respaldo', versiones: 'Versiones anteriores' };
+  const secs = (R.a === 'local' ? [['local', 'Local', () => localCard()]] : []).concat([['secciones', 'Categorías', () => sectionsForm()], ['qr', 'Código QR', () => qrCard()], ['password', 'Contraseña', () => passwordCard()], ['respaldo', 'Respaldo', () => backupCard()], ['versiones', 'Versiones', () => versionsCard()]]);   // «Local» queda oculto: solo se abre con #ajustes/local (para el programador)
+  const full = { local: 'Datos del local', secciones: 'Categorías y subcategorías', qr: 'Código QR', password: 'Cambiar contraseña', respaldo: 'Respaldo', versiones: 'Versiones anteriores' };
   const idx = h('nav', { class: 'aidx', 'aria-label': 'En esta página' }, ...secs.map(([k, l]) => h('a', { href: '#ajustes/' + k, 'data-k': k, on: { click: e => { e.preventDefault(); goSec(k, true); } } }, l)));
   const body = h('div', { class: 'abody' }, ...secs.map(([k, , f]) => h('section', { class: 'asec', id: 'aj-' + k, 'data-k': k, 'aria-labelledby': 'ajh-' + k }, h('h2', { class: 'disp', id: 'ajh-' + k }, full[k]), f())));
   if (m === 't') body.append(h('div', { class: 'row', style: 'gap:10px;flex-wrap:wrap' }, h('button', { type: 'button', class: 'btn ghost', id: 'viewClient', on: { click: viewClient } }, 'Ver como cliente'), h('button', { type: 'button', class: 'btn danger', id: 'logout', on: { click: logout } }, 'Salir')));
@@ -1992,14 +1992,14 @@ function scrAjustes(R, m) {
   if (m !== 'm') return settingsPage(R, m);
   const sub = ['local', 'secciones', 'password', 'qr', 'versiones'].includes(R.a) ? R.a : '';
   if (sub) {
-    const T = { local: 'Datos del local', secciones: 'Secciones y subcategorías', password: 'Cambiar contraseña', qr: 'Código QR', versiones: 'Versiones anteriores' }[sub];
+    const T = { local: 'Datos del local', secciones: 'Categorías y subcategorías', password: 'Cambiar contraseña', qr: 'Código QR', versiones: 'Versiones anteriores' }[sub];
     const body = sub === 'local' ? localCard() : sub === 'secciones' ? sectionsForm() : sub === 'password' ? passwordCard() : sub === 'qr' ? qrCard() : versionsCard();
     return h('div', { class: 'pad', 'data-testid': 'settings-' + sub }, h('div', { class: 'row', style: 'margin:0 -8px' }, h('a', { class: 'bk', href: '#ajustes', 'aria-label': 'Volver a Ajustes', style: 'width:48px;height:48px;display:grid;place-items:center' }, ic('back', 24, 2.2)), h('h1', { class: 'disp h1' }, T)), body);
   }
   const it = (href, i, t, hp) => h('a', { href, class: 'it', 'data-set': href.split('/')[1] }, h('span', { class: 'iic' }, ic(i, 20)), h('div', { class: 'grow' }, h('b', {}, t), hp ? h('div', { class: 'help' }, hp) : null), h('span', { class: 'chev' }, ic('chev', 18)));
   const secs = D.groups.length + (D.cats.some(loose) ? 1 : 0);
   return h('div', { class: 'pad', 'data-testid': 'settings' }, h('h1', { class: 'disp h1' }, 'Ajustes'),
-    h('div', { class: 'card' }, it('#ajustes/secciones', 'list', 'Secciones y subcategorías', plural(secs, 'sección', 'secciones') + ' · ' + plural(D.cats.length, 'subcategoría', 'subcategorías')), h('div', { class: 'sep' }), it('#ajustes/password', 'lock', 'Cambiar contraseña'), h('div', { class: 'sep' }), it('#ajustes/qr', 'shop', 'Código QR', 'Para pegar en las mesas')),
+    h('div', { class: 'card' }, it('#ajustes/secciones', 'list', 'Categorías y subcategorías', plural(secs, 'categoría', 'secciones') + ' · ' + plural(D.cats.length, 'subcategoría', 'subcategorías')), h('div', { class: 'sep' }), it('#ajustes/password', 'lock', 'Cambiar contraseña'), h('div', { class: 'sep' }), it('#ajustes/qr', 'shop', 'Código QR', 'Para pegar en las mesas')),
     h('div', { class: 'cap', style: 'padding:4px 4px 0' }, 'Respaldo'), backupCard(),
     h('div', { class: 'card' }, it('#ajustes/versiones', 'history', 'Versiones anteriores', 'Vuelve a una versión de los últimos cambios')),
     h('button', { type: 'button', class: 'btn danger block', id: 'logout', style: 'margin-top:auto', on: { click: logout } }, 'Salir'));
@@ -2038,20 +2038,20 @@ function tabEl(s, byS) {
 }
 function secBar() {
   const secs = sections(), { byS } = counts();
-  const tabs = h('div', { id: 'secTabs', role: 'tablist', 'aria-label': 'Secciones', on: { keydown: tabsKey, focusout: e => { if (!e.currentTarget.contains(e.relatedTarget)) { e.currentTarget.classList.remove('quiet'); $$('#secTabs .tab').forEach(x => { x.tabIndex = x.getAttribute('aria-selected') === 'true' ? 0 : -1; }); } }, click: e => { const t = e.target.closest('[role=tab]'); if (t) selectSection(t.dataset.g, { focus: true }); } } }, secs.map(s => tabEl(s, byS)));
+  const tabs = h('div', { id: 'secTabs', role: 'tablist', 'aria-label': 'Categorías', on: { keydown: tabsKey, focusout: e => { if (!e.currentTarget.contains(e.relatedTarget)) { e.currentTarget.classList.remove('quiet'); $$('#secTabs .tab').forEach(x => { x.tabIndex = x.getAttribute('aria-selected') === 'true' ? 0 : -1; }); } }, click: e => { const t = e.target.closest('[role=tab]'); if (t) selectSection(t.dataset.g, { focus: true }); } } }, secs.map(s => tabEl(s, byS)));
   sortableH(tabs, (f, t) => moveSecTo(f, t));
-  const plus = h('button', { type: 'button', id: 'secPlus', class: 'tab-plus', 'aria-label': 'Nueva sección', title: 'Nueva sección', on: { click: e => openNewSection(e.currentTarget) } }, '+');
+  const plus = h('button', { type: 'button', id: 'secPlus', class: 'tab-plus', 'aria-label': 'Nueva categoría', title: 'Nueva categoría', on: { click: e => openNewSection(e.currentTarget) } }, '+');
   const sc = h('div', { id: 'secScroll', class: 'tabs-scroll' }, tabs, plus);
   const step = d => () => sc.scrollBy({ left: d * Math.max(160, sc.clientWidth * .7), behavior: 'smooth' });
-  const prev = h('button', { type: 'button', class: 'tabs-prev', 'aria-label': 'Secciones anteriores', hidden: true, on: { click: step(-1) } }, '‹');
-  const next = h('button', { type: 'button', class: 'tabs-next', 'aria-label': 'Secciones siguientes', hidden: true, on: { click: step(1) } }, '›');
+  const prev = h('button', { type: 'button', class: 'tabs-prev', 'aria-label': 'Categorías anteriores', hidden: true, on: { click: step(-1) } }, '‹');
+  const next = h('button', { type: 'button', class: 'tabs-next', 'aria-label': 'Categorías siguientes', hidden: true, on: { click: step(1) } }, '›');
   const all = h('button', { type: 'button', id: 'secAll', title: '← → moverse · Enter abre · Esc cancela · Alt + ← → ordenar', 'aria-description': '← → moverse · Enter abre · Esc cancela · Alt + ← → ordenar', 'aria-haspopup': 'dialog', 'aria-expanded': 'false', on: { click: () => ($('#secPop').hidden ? openPop() : closePop()) } }, h('span', { 'aria-hidden': 'true' }, '☰'), h('span', { class: 'al' }, 'Todas · ' + secs.length));
   const list = h('div', { id: 'secList', class: 'seclist', on: { keydown: popKey, click: e => { const b = e.target.closest('.sname'); if (b) { closePop({ focus: false }); selectSection(b.parentElement.dataset.g, { focus: true }); } } } });
   sortableGrid(list, (f, t) => moveSecTo(f, t));
-  const search = h('input', { id: 'secSearch', type: 'search', placeholder: 'Buscar sección', 'aria-label': 'Buscar sección', autocomplete: 'off', on: { input: () => rebuildPop(), keydown: e => { if (e.key === 'Enter') { e.preventDefault(); const b = $('#secList .sname'); if (b) b.click(); } } } });
-  const pop = h('div', { id: 'secPop', class: 'pop', role: 'dialog', 'aria-label': 'Todas las secciones', hidden: true, on: { keydown: e => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); closePop(); } }, focusout: e => { const p = $('#secPop'); if (p && !p.hidden && e.relatedTarget && !p.contains(e.relatedTarget) && e.relatedTarget !== $('#secAll')) closePop({ focus: false }); } } },
+  const search = h('input', { id: 'secSearch', type: 'search', placeholder: 'Buscar categoría', 'aria-label': 'Buscar categoría', autocomplete: 'off', on: { input: () => rebuildPop(), keydown: e => { if (e.key === 'Enter') { e.preventDefault(); const b = $('#secList .sname'); if (b) b.click(); } } } });
+  const pop = h('div', { id: 'secPop', class: 'pop', role: 'dialog', 'aria-label': 'Todas las categorías', hidden: true, on: { keydown: e => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); closePop(); } }, focusout: e => { const p = $('#secPop'); if (p && !p.hidden && e.relatedTarget && !p.contains(e.relatedTarget) && e.relatedTarget !== $('#secAll')) closePop({ focus: false }); } } },
     h('div', { class: 'sbox' }, ic('search', 18), search), h('div', { class: 'popbody' }, list),
-    h('div', { class: 'popfoot' }, h('span', { class: 'help' }, 'Arrastra ⋮⋮ o Alt + ↑ ↓'), h('button', { type: 'button', id: 'secNew', class: 'btn primary sm', on: { click: e => openNewSection($('#secAll')) } }, '+ Nueva sección')));
+    h('div', { class: 'popfoot' }, h('span', { class: 'help' }, 'Arrastra ⋮⋮ o Alt + ↑ ↓'), h('button', { type: 'button', id: 'secNew', class: 'btn primary sm', on: { click: e => openNewSection($('#secAll')) } }, '+ Nueva categoría')));
   const bar = h('div', { class: 'stabs', id: 'secBar' }, prev, sc, next, all, pop);
   sc.addEventListener('scroll', updateTabNav, { passive: true });
   return bar;
@@ -2096,7 +2096,7 @@ function onDeskSearch() { drawHead(); drawTable(); dimNav(); }
 function drawHead(r) {
   r = r || document; const cap = $('#pCap', r), t = $('#pTitle', r); if (!cap) return;
   const q = S.q.trim(), sec = curSec(), cur = effCat();
-  if (q) { cap.textContent = 'Todas las secciones ›'; t.textContent = 'Resultados'; }
+  if (q) { cap.textContent = 'Todas las categorías ›'; t.textContent = 'Resultados'; }
   else { cap.textContent = (sec ? sec.name : '') + ' ›'; t.textContent = cur ? (cur.name || '(sin nombre)') : 'Todos los platos'; }
   const eS = $('#editSec', r), eC = $('#editCat', r); if (eS) eS.hidden = !!q || !sec || !!sec.pseudo; if (eC) eC.hidden = !!q || !cur;
   const add = $('#addDeskItem', r); if (add) { const ok = !!(sec && catsOf(sec.id).length); add.disabled = !ok; add.title = ok ? '' : 'Primero crea una subcategoría'; }
@@ -2205,7 +2205,7 @@ async function selectSection(gid, o) {
 function tabsKey(e) {
   const t = e.target.closest('[role=tab]'); if (!t || modalOpen() || e.ctrlKey || e.metaKey) return;
   const k = e.key;
-  if (k === 'Escape') { e.preventDefault(); t.blur(); return; }   // cancela: se quita el cursor (sin cuadro de foco) y la sección abierta no cambia
+  if (k === 'Escape') { e.preventDefault(); t.blur(); return; }   // cancela: se quita el cursor (sin cuadro de foco) y la categoría abierta no cambia
   if ((k === 'Enter' || k === ' ') && !e.altKey && !e.shiftKey) { e.currentTarget.classList.add('quiet'); return; }   // abre (el clic nativo del botón) y el cuadro de foco desaparece
   if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(k)) return;
   e.currentTarget.classList.remove('quiet');
@@ -2221,7 +2221,7 @@ function moveSecTo(f, t) {
   const inPop = $('#secPop') && $('#secPop').contains(document.activeElement);
   markChanged(); rebuildTabs(); rebuildPop();
   if (inPop) { const b = $('#secList .sitem[data-g="' + CSS.escape(g.id) + '"] .sname'); if (b) b.focus({ preventScroll: true }); } else focusTab(g.id);
-  say((g.name || 'Sección') + ': posición ' + (t + 1) + ' de ' + D.groups.length);
+  say((g.name || 'Categoría') + ': posición ' + (t + 1) + ' de ' + D.groups.length);
   return true;
 }
 function moveSecBy(gid, d) { const i = D.groups.findIndex(g => g.id === gid); if (i >= 0) moveSecTo(i, i + d); }
@@ -2344,7 +2344,7 @@ async function closeEditor(o) {
   return true;
 }
 /* Escape en Platos (escritorio), de a un paso por vez: 1) borra el texto del buscador, 2) deselecciona el plato y cierra el editor,
-   3) deselecciona la subcategoría (vuelve a "Todas"). Los diálogos y el popover de secciones atienden su propio Escape. */
+   3) deselecciona la subcategoría (vuelve a "Todas"). Los diálogos y el popover de categorías atienden su propio Escape. */
 addEventListener('keydown', async e => {
   if (e.key !== 'Escape' || !D || e.defaultPrevented || modalOpen() || MODE() !== 'd' || route().name !== 'platos') return;
   const pop = $('#secPop'); if (pop && !pop.hidden) return;
@@ -2367,7 +2367,7 @@ function openNewSection(g) {
   g = g && g.id ? g : null;
   const tm = !!(g && g.days && g.days.length);
   Object.assign(NS, { mode: tm ? 'timed' : 'always', days: tm ? g.days.slice() : [], from: tm ? g.from : 18, to: tm ? g.to : 23, done: false, edit: g });
-  $('#nsTitle').textContent = g ? 'Editar sección' : 'Nueva sección'; $('#nsOk').textContent = g ? 'Guardar' : 'Crear sección';
+  $('#nsTitle').textContent = g ? 'Editar categoría' : 'Nueva categoría'; $('#nsOk').textContent = g ? 'Guardar' : 'Crear categoría';
   $('#nsDel').hidden = !g; $('#nsHelp').hidden = !!g;
   $('#nsName').value = g ? g.name : ''; $('#nsErr').textContent = '';
   const chk = () => { $('#nsErr').textContent = NS.from >= NS.to ? 'La hora de inicio debe ser anterior al fin.' : ''; };
@@ -2381,7 +2381,7 @@ async function nsCreate() {
   const name = $('#nsName').value.trim(), err = t => { $('#nsErr').textContent = t; };
   if (!name) { err('Escribe un nombre.'); $('#nsName').focus(); return; }
   const nn = norm(name);
-  if (nn === 'sin seccion' || D.groups.some(g => g !== NS.edit && norm(g.name).trim() === nn)) { err('Ya existe una sección con ese nombre.'); $('#nsName').focus(); return; }
+  if (nn === 'sin categoria' || D.groups.some(g => g !== NS.edit && norm(g.name).trim() === nn)) { err('Ya existe una categoría con ese nombre.'); $('#nsName').focus(); return; }
   if (NS.mode === 'timed') {
     if (!NS.days.length) { err('Elige al menos un día.'); return; }
     if (NS.from >= NS.to) { err('La hora de inicio debe ser anterior al fin.'); return; }
@@ -2390,7 +2390,7 @@ async function nsCreate() {
     const e = NS.edit; NS.done = true; $('#nsDlg').close();
     e.name = name; e.days = NS.mode === 'timed' ? NS.days.slice().sort((a, b) => a - b) : []; e.from = NS.mode === 'timed' ? NS.from : 0; e.to = NS.mode === 'timed' ? NS.to : 24;
     markChanged(); rebuildTabs(); rebuildPop(); drawSubs(); drawHead(); drawTable(); renderAside(); dimNav(); focusTab(e.id);
-    toast('Sección guardada'); return;
+    toast('Categoría guardada'); return;
   }
   if (!(await closeEditor())) return;
   NS.done = true; $('#nsDlg').close();
@@ -2398,7 +2398,7 @@ async function nsCreate() {
   markChanged(); S.g = g.id; S.c = ''; S.q = '';
   const si = $('#deskSearch'); if (si) si.value = ''; const cq = $('#catSearch'); if (cq) cq.value = '';
   syncUrl(); rebuildTabs(); rebuildPop(); drawSubs(); drawHead(); drawTable(); renderAside(); dimNav(); focusTab(g.id);
-  toast('Sección creada');
+  toast('Categoría creada');
 }
 /* ----- ventana "Subcategoría": renombrar, nota, cambiar de sección, quitar ----- */
 const CS = { c: null, g: '' };
@@ -2406,7 +2406,7 @@ function openCatEdit(c) {
   if (!c) return; closePop({ focus: false });
   CS.c = c; CS.g = c.g || '';
   $('#csName').value = c.name || ''; $('#csNote').value = c.sub || ''; $('#csErr').textContent = '';
-  const sel = selectOf([['', 'Sin sección']].concat(D.groups.map(g => [g.id, g.name || '(sin nombre)'])), CS.g, v => { CS.g = v; }, { id: 'csSec' });
+  const sel = selectOf([['', 'Sin categoría']].concat(D.groups.map(g => [g.id, g.name || '(sin nombre)'])), CS.g, v => { CS.g = v; }, { id: 'csSec' });
   $('#csSecBox').replaceChildren(sel);
   $('#csDlg').showModal(); $('#csName').focus(); $('#csName').select();
 }
@@ -2440,10 +2440,10 @@ function csRefresh() { rebuildTabs(); rebuildPop(); drawSubs(); drawHead(); draw
   $('#nsCancel').addEventListener('click', () => d.close());
   $('#nsDel').addEventListener('click', async () => {
     const g = NS.edit; if (!g) return;
-    if (!(await ask({ title: '¿Quitar la sección "' + (g.name || 'sin nombre') + '"?', text: 'Sus subcategorías y platos no se borran: quedan sueltos, sin sección.', ok: 'Quitar sección', danger: true }))) return;
+    if (!(await ask({ title: '¿Quitar la categoría "' + (g.name || 'sin nombre') + '"?', text: 'Sus subcategorías y platos no se borran: quedan sueltos, sin categoría.', ok: 'Quitar categoría', danger: true }))) return;
     if (!(await closeEditor())) return;
     NS.done = true; d.close(); removeGroup(g.id); if (S.g === g.id) { S.g = ''; S.c = ''; }
-    markChanged(); syncUrl(); rebuildTabs(); rebuildPop(); drawSubs(); drawHead(); drawTable(); renderAside(); dimNav(); toast('Sección quitada');
+    markChanged(); syncUrl(); rebuildTabs(); rebuildPop(); drawSubs(); drawHead(); drawTable(); renderAside(); dimNav(); toast('Categoría quitada');
   });
   $('#nsName').addEventListener('input', () => { $('#nsErr').textContent = ''; });
   $('#nsAlways').addEventListener('click', () => { NS.mode = 'always'; $('#nsErr').textContent = ''; nsPaint(); });
