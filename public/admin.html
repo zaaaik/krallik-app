@@ -508,7 +508,7 @@ function nowCL() {
   return { day: WD_EN[o.weekday] !== undefined ? WD_EN[o.weekday] : d.getDay(), h: (+o.hour) % 24, m: +o.minute };
 }
 const DAYN = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
-const DAYL = ['D', 'L', 'M', 'X', 'J', 'V', 'S'];
+const DAYL = ['D', 'L', 'M', 'M', 'J', 'V', 'S'];
 const DAYORD = [1, 2, 3, 4, 5, 6, 0];
 const norm = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 const clone = o => JSON.parse(JSON.stringify(o));
