@@ -1397,6 +1397,7 @@ function render(o) {
   document.body.className = 'mode-' + m;
   const root = $('#root'); root.replaceChildren(m === 'm' ? shellM(R) : m === 't' ? shellT(R) : shellD(R));
   $$('.scr').forEach((e, i) => { if (ys[i]) e.scrollTop = ys[i]; });
+  $$('.scroll').forEach(sc => { const on = sc.querySelector('.chip.on'); if (on) on.scrollIntoView({ block: 'nearest', inline: 'nearest' }); });   // la fila de chips no vuelve al inicio: se queda donde está la que elegiste
   updateSaveUI(); renderPreview(); postRender();
   if (S.focusSearch) { S.focusSearch = false; const s = $('#deskSearch') || $('#cardSearch'); if (s) s.focus({ preventScroll: true }); }
   else if (o.focus) focusHandle(o.focus);
