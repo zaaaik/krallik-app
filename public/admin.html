@@ -1383,6 +1383,13 @@ function applyRoute(R) {
   if (S.open && !D.items.some(i => i._k === S.open)) S.open = '';
 }
 
+/* igual que keepVisible() del menú del cliente: solo se mueve si la elegida queda tapada, y centrada */
+function keepChipVisible(btn) {
+  const c = btn.parentElement; if (!c) return;
+  const l = btn.offsetLeft, r = l + btn.offsetWidth;
+  if (l < c.scrollLeft + 20 || r > c.scrollLeft + c.clientWidth - 20)
+    c.scrollTo({ left: Math.max(0, l - (c.clientWidth - btn.offsetWidth) / 2), behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' });
+}
 function render(o) {
   if (!D) return;
   o = o || {};
@@ -1397,7 +1404,7 @@ function render(o) {
   document.body.className = 'mode-' + m;
   const root = $('#root'); root.replaceChildren(m === 'm' ? shellM(R) : m === 't' ? shellT(R) : shellD(R));
   $$('.scr').forEach((e, i) => { if (ys[i]) e.scrollTop = ys[i]; });
-  $$('.scroll').forEach(sc => { const on = sc.querySelector('.chip.on'); if (on) on.scrollIntoView({ block: 'nearest', inline: 'nearest' }); });   // la fila de chips no vuelve al inicio: se queda donde está la que elegiste
+  $$('.scroll').forEach(sc => { const on = sc.querySelector('.chip.on'); if (on) keepChipVisible(on); });   // igual que en el menú del cliente: se centra solo si queda tapada
   updateSaveUI(); renderPreview(); postRender();
   if (S.focusSearch) { S.focusSearch = false; const s = $('#deskSearch') || $('#cardSearch'); if (s) s.focus({ preventScroll: true }); }
   else if (o.focus) focusHandle(o.focus);
