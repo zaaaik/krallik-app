@@ -113,7 +113,8 @@ function clean(d) {
   if (p && typeof p === 'object' && str(p.text, 200)) {
     promo = { text: str(p.text, 200), liveText: str(p.liveText, 200), days: daysOf(p.days), from: hourOf(p.from, 18), to: hourOf(p.to, 23) };
   }
-  return { name: str(d.name, 80) || 'Menú', groups, cats, items, promo };
+  const url = str(d.url, 200);
+  return { name: str(d.name, 80) || 'Menú', ...(/^https?:\/\/[^\s<>"']+$/i.test(url) ? { url } : {}), groups, cats, items, promo };
 }
 
 // Reparte las categorías existentes en secciones, según su nombre. Solo si el menú aún no tiene secciones.

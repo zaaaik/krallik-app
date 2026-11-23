@@ -1228,26 +1228,35 @@ function localCard() {
   return h('div', { class: 'card cardp' }, h('div', { class: 'field' }, h('label', { for: 'lcName' }, 'Nombre del local'), nm, h('span', { class: 'help' }, 'Aparece arriba en el menú del cliente.')));
 }
 function qrCard() {
-  const url = location.origin + location.pathname.replace(/\/admin\/?$/, '');
-  const box = h('div', { id: 'qrBox', style: 'background:#fff;padding:14px;border-radius:12px;width:min(100%,280px);margin:0 auto;line-height:0' });
+  const local = /^(localhost|127\.|0\.0\.0\.0)/.test(location.hostname);
+  const def = location.origin + location.pathname.replace(/\/admin\/?$/, '');
+  if (!D.url && !local) { D.url = def; markChanged(); }   // se fija la primera vez: el QR impreso no cambia nunca
+  const url = D.url || def;
+  const box = h('div', { id: 'qrBox', style: 'width:min(100%,300px);margin:0 auto;line-height:0;border-radius:16px;box-shadow:0 0 0 1px var(--line)' });
   const msg = h('div', { class: 'err', role: 'status' });
   let svgText = '';
   const draw = () => {
-    const q = window.qrcode(0, 'M'); q.addData(url); q.make();
-    const n = q.getModuleCount(); let d = '';
-    for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (q.isDark(r, c)) d += 'M' + c + ' ' + r + 'h1v1h-1z';
-    svgText = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="-2 -2 ' + (n + 4) + ' ' + (n + 4) + '" shape-rendering="crispEdges"><rect x="-2" y="-2" width="' + (n + 4) + '" height="' + (n + 4) + '" fill="#fff"/><path d="' + d + '" fill="#000"/></svg>';
-    box.style.padding = '0'; box.innerHTML = svgText; box.firstChild.style.cssText = 'width:100%;height:auto;display:block;border-radius:12px';
+    const q = window.qrcode(0, 'H'); q.addData(url); q.make();
+    const n = q.getModuleCount(), m = Math.round(n * 0.22) | 1, c0 = (n - m) >> 1;
+    const inEye = (r, c) => (r < 8 && c < 8) || (r < 8 && c >= n - 8) || (r >= n - 8 && c < 8);
+    const inLogo = (r, c) => r >= c0 - 1 && r <= c0 + m && c >= c0 - 1 && c <= c0 + m;
+    let d = '';
+    for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (q.isDark(r, c) && !inEye(r, c) && !inLogo(r, c)) d += '<circle cx="' + (c + .5) + '" cy="' + (r + .5) + '" r=".46"/>';
+    const eye = (x, y) => '<rect x="' + (x + .5) + '" y="' + (y + .5) + '" width="6" height="6" rx="1.8" fill="none" stroke="#c9341b" stroke-width="1"/><rect x="' + (x + 2) + '" y="' + (y + 2) + '" width="3" height="3" rx="1" fill="#c9341b"/>';
+    const lt = c0 + m / 2;
+    svgText = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="-3 -3 ' + (n + 6) + ' ' + (n + 6) + '"><rect x="-3" y="-3" width="' + (n + 6) + '" height="' + (n + 6) + '" rx="2" fill="#fff"/><g fill="#15181c">' + d + '</g>' + eye(0, 0) + eye(n - 7, 0) + eye(0, n - 7) +
+      '<rect x="' + c0 + '" y="' + c0 + '" width="' + m + '" height="' + m + '" rx="' + (m * .28) + '" fill="#c9341b"/><text x="' + lt + '" y="' + (lt + m * .24) + '" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-weight="700" font-size="' + (m * .68) + '" fill="#fff">K</text></svg>';
+    box.innerHTML = svgText; box.firstChild.style.cssText = 'width:100%;height:auto;display:block;border-radius:16px';
   };
   const load = () => new Promise((ok, no) => { if (window.qrcode) return ok(); const sc = document.createElement('script'); sc.src = '/vendor/qrcode.min.js'; sc.onload = ok; sc.onerror = no; document.head.append(sc); });
   load().then(draw).catch(() => { msg.textContent = 'No se pudo crear el código.'; });
   const dl = h('button', { type: 'button', id: 'qrDl', class: 'btn dark', on: { click: () => {
     if (!svgText) return;
-    const img = new Image(), cv = document.createElement('canvas'); cv.width = cv.height = 1024;
-    img.onload = () => { const x = cv.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, 1024, 1024); x.imageSmoothingEnabled = false; x.drawImage(img, 0, 0, 1024, 1024); cv.toBlob(b => { const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'krallik-qr.png'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); }); };
+    const img = new Image(), cv = document.createElement('canvas'); cv.width = cv.height = 1200;
+    img.onload = () => { const x = cv.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, 1200, 1200); x.drawImage(img, 0, 0, 1200, 1200); cv.toBlob(b => { const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'krallik-qr.png'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); }); };
     img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svgText);
   } } }, 'Descargar imagen');
-  return h('div', { class: 'card cardp' }, h('div', { class: 'field' }, h('span', { class: 'help' }, 'Abre el menú: ' + url)), box, msg, h('div', { class: 'row', style: 'justify-content:center;margin-top:12px' }, dl));
+  return h('div', { class: 'card cardp' }, box, h('div', { class: 'field', style: 'text-align:center' }, h('span', { class: 'help', id: 'qrUrl' }, url), h('span', { class: 'help' }, 'Siempre el mismo código: puedes imprimirlo sin miedo.')), msg, h('div', { class: 'row', style: 'justify-content:center' }, dl));
 }
 function passwordCard() {
   const o = h('input', { type: 'password', id: 'pwOld', autocomplete: 'current-password', placeholder: 'Contraseña actual' });
