@@ -119,7 +119,7 @@ function clean(d) {
     let id = typeof p.id === 'string' ? p.id.replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 40) : '';
     if (!id || pids.has(id)) id = crypto.randomBytes(6).toString('hex');
     pids.add(id);
-    promos.push({ id, text, on: p.on !== false, days: daysOf(p.days), from: hourOf(p.from, 18), to: hourOf(p.to, 23) });
+    promos.push({ id, title: str(p.title, 80), text, on: p.on !== false, days: daysOf(p.days), from: hourOf(p.from, 18), to: hourOf(p.to, 23) });
   }
   const url = str(d.url, 200);
   return { name: str(d.name, 80) || 'Menú', ...(/^https?:\/\/[^\s<>"']+$/i.test(url) ? { url } : {}), groups, cats, items, promos };
