@@ -1400,9 +1400,11 @@ function render(o) {
   if (R.name === 'editar' && m === 'm' && !D.items.some(i => i._k === R.a)) { history.replaceState(null, '', curHash()); R = route(); applyRoute(R); }
   if (R.name === 'nuevo' && !S.nw) newDraft();
   const ys = o.keep ? $$('.scr').map(e => e.scrollTop) : [];
+  const xs = $$('.scroll').map(e => e.scrollLeft);   // la fila de categorías/subcategorías sigue donde estaba, como en el menú del cliente
   const fid = document.activeElement && document.activeElement.id;
   document.body.className = 'mode-' + m;
   const root = $('#root'); root.replaceChildren(m === 'm' ? shellM(R) : m === 't' ? shellT(R) : shellD(R));
+  $$('.scroll').forEach((e, i) => { if (xs[i]) e.scrollLeft = xs[i]; });
   $$('.scr').forEach((e, i) => { if (ys[i]) e.scrollTop = ys[i]; });
   $$('.scroll').forEach(sc => { const on = sc.querySelector('.chip.on'); if (on) keepChipVisible(on); });   // igual que en el menú del cliente: se centra solo si queda tapada
   updateSaveUI(); renderPreview(); postRender();
