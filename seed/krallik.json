@@ -80,8 +80,12 @@
   {
    "id": "c4",
    "name": "Arma tu ass",
-   "sub": "(Pollo caramelizado o salado) CHOCLO - CEBOLLIN - QUESO CABRA - QUESO MANTECOSO - REPOLLO MORADO - TOMATE - TRILOGIA DE PIMIENTOS - LECHUGA - PEPINILLOS - HUMMUS - CEBOLLA CARAMELIZADA - CHAMPIÑON - PALTA - TOCINO",
+   "sub": "",
    "ex": [
+    {
+     "n": "Pollo Caramelizado o Salado",
+     "p": ""
+    },
     {
      "n": "Choclo",
      "p": ""
@@ -91,15 +95,15 @@
      "p": ""
     },
     {
-     "n": "Queso de cabra",
+     "n": "Queso Cabra",
      "p": ""
     },
     {
-     "n": "Queso mantecoso",
+     "n": "Queso Mantecoso",
      "p": ""
     },
     {
-     "n": "Repollo morado",
+     "n": "Repollo Morado",
      "p": ""
     },
     {
@@ -107,7 +111,7 @@
      "p": ""
     },
     {
-     "n": "Trilogia de pimientos",
+     "n": "Trilogia de Pimientos",
      "p": ""
     },
     {
@@ -123,11 +127,11 @@
      "p": ""
     },
     {
-     "n": "Cebolla caramelizada",
+     "n": "Cebolla Caramelizada",
      "p": ""
     },
     {
-     "n": "Champiñones",
+     "n": "Champiñon",
      "p": ""
     }
    ],
