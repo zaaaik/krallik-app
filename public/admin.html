@@ -374,7 +374,9 @@ h1.h1{font-size:26px;font-weight:700;line-height:1.15}
 @keyframes csnudge{0%,100%{box-shadow:0 0 0 0 rgba(200,48,28,.55)}50%{box-shadow:0 0 0 8px rgba(200,48,28,0)}}
 #csOk.nudge,#nsOk.nudge{animation:csnudge .7s ease-in-out 2}
 #csOk:disabled,#nsOk:disabled{opacity:.45;cursor:not-allowed}
-.exrow{display:grid;grid-template-columns:1fr 104px 48px;gap:8px;margin-bottom:8px}
+.exrow{display:grid;grid-template-columns:32px 1fr 104px 48px;gap:8px;align-items:center;margin-bottom:8px;border-radius:12px}
+.exrow .handle{width:32px;min-width:32px;height:48px;font-size:16px;letter-spacing:0;color:#b4bbc2}
+.exrow.dragging{background:var(--surface)}
 .exrow .btn{padding:0;min-width:0}
 .sname{flex:1;min-width:0;display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px;border:0;background:none;text-align:left;padding:0 10px 0 2px;font-weight:600;font-size:14px;border-radius:10px}
 .sitem:hover:not(.on){background:var(--fill)}
@@ -2386,15 +2388,17 @@ function csDrawEx() {
   exd.addEventListener('input', () => { CS.exd = exd.value; });
   const ext = h('input', { id: 'csExTitle', value: CS.ext || '', maxlength: 40, autocomplete: 'off', placeholder: 'Ej.: Elige tus ingredientes', 'aria-label': 'Título del cuadro rojo' });
   ext.addEventListener('input', () => { CS.ext = ext.value; });
+  const reorder = (f, t) => { const [x] = CS.ex.splice(f, 1); CS.ex.splice(t, 0, x); csDrawEx(); CSG.sync(); };
   box.replaceChildren(h('label', {}, 'Cuadro rojo en los platos'), h('div', { class: 'help', style: 'margin-bottom:6px' }, 'Aparece en todos los platos de esta subcategoría. Si dejas todo vacío, no se muestra.'), h('label', { for: 'csExTitle', style: 'margin-top:6px' }, 'Título'), ext, h('label', { for: 'csExDesc', style: 'margin-top:10px' }, 'Texto de ayuda'), exd, h('label', { style: 'margin-top:10px' }, 'Opciones'),
-    ...CS.ex.map((x, i) => {
+    h('div', { class: 'exlist' }, ...CS.ex.map((x, i) => {
       const n = h('input', { value: x.n, maxlength: 80, autocomplete: 'off', placeholder: 'Ej.: Salsa árabe', 'aria-label': 'Nombre de la opción' });
       n.addEventListener('input', () => { x.n = n.value; });
       const p = priceInput(x, 'p', { placeholder: '$0', class: 'num', 'aria-label': 'Precio de la opción' });
-      return h('div', { class: 'exrow' }, n, p, h('button', { type: 'button', class: 'btn ghost sm', 'aria-label': 'Quitar opción', on: { click: () => { CS.ex.splice(i, 1); csDrawEx(); CSG.sync(); } } }, '✕'));
-    }),
+      return h('div', { class: 'exrow' }, h('button', { type: 'button', class: 'handle', tabindex: '-1', 'aria-label': 'Arrastrar para ordenar', title: 'Arrastrar para ordenar' }, '⋮⋮'), n, p, h('button', { type: 'button', class: 'btn ghost sm', 'aria-label': 'Quitar opción', on: { click: () => { CS.ex.splice(i, 1); csDrawEx(); CSG.sync(); } } }, '✕'));
+    })),
     h('button', { type: 'button', class: 'btn ghost sm', id: 'addEx', disabled: CS.ex.length >= 30, on: { click: () => { CS.ex.push({ n: '', p: '' }); csDrawEx(); CSG.sync(); const ins = box.querySelectorAll('.exrow input'); if (ins.length) ins[ins.length - 2].focus(); } } }, '+ Agregar opción'),
-    h('div', { class: 'help' }, CS.ex.length >= 30 ? 'Llegaste al máximo de 30 opciones.' : 'Cada fila es una opción; el precio es opcional.'));
+    h('div', { class: 'help' }, CS.ex.length >= 30 ? 'Llegaste al máximo de 30 opciones.' : 'Cada fila es una opción; el precio es opcional. Arrastra ⋮⋮ para ordenarlas.'));
+  const lst = box.querySelector('.exlist'); if (lst) sortable(lst, reorder);
 }
 function csRefresh() { deskRefresh(); }
 (function csInit() {
