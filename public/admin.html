@@ -2360,8 +2360,8 @@ function csDrawEx() {
       const p = priceInput(x, 'p', { placeholder: '$0', class: 'num', 'aria-label': 'Precio del extra' });
       return h('div', { class: 'exrow' }, n, p, h('button', { type: 'button', class: 'btn ghost sm', 'aria-label': 'Quitar extra', on: { click: () => { CS.ex.splice(i, 1); csDrawEx(); } } }, '✕'));
     }),
-    h('button', { type: 'button', class: 'btn ghost sm', id: 'addEx', on: { click: () => { CS.ex.push({ n: '', p: '' }); csDrawEx(); const ins = box.querySelectorAll('.exrow input'); if (ins.length) ins[ins.length - 2].focus(); } } }, '+ Agregar extra'),
-    h('div', { class: 'help' }, 'Aparecen en un cuadro rojo "Extras" en todos los platos de esta subcategoría. Sin nada, no se muestra.'));
+    h('button', { type: 'button', class: 'btn ghost sm', id: 'addEx', disabled: CS.ex.length >= 30, on: { click: () => { CS.ex.push({ n: '', p: '' }); csDrawEx(); const ins = box.querySelectorAll('.exrow input'); if (ins.length) ins[ins.length - 2].focus(); } } }, '+ Agregar extra'),
+    h('div', { class: 'help' }, CS.ex.length >= 30 ? 'Llegaste al máximo de 30 extras.' : 'Aparecen en un cuadro rojo "Extras" en todos los platos de esta subcategoría. Sin nada, no se muestra.'));
 }
 function csRefresh() { deskRefresh(); }
 (function csInit() {
