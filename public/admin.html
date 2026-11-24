@@ -53,9 +53,6 @@ body{overflow-wrap:anywhere}
 .btn.sm{min-height:44px;padding:0 14px;font-size:14px}
 .btn.block{width:100%}
 .btn:disabled{opacity:.45;cursor:default}
-.ibtn{width:44px;height:44px;flex:none;display:grid;place-items:center;border:1.5px solid var(--line);border-radius:var(--r-s);background:var(--surface);font-size:18px;font-weight:600;padding:0}
-.ibtn.danger{color:var(--ember);border-color:var(--ember)}
-.ibtn:disabled{opacity:.4;cursor:default}
 .lnkb{border:0;background:none;color:var(--ember);font-weight:700;font-size:14px;min-height:44px;padding:0 8px}
 
 /* campos */
@@ -164,7 +161,7 @@ h1.h1{font-size:26px;font-weight:700;line-height:1.15}
 .dacts .rm{color:var(--ember)}
 .handle{flex:none;width:44px;min-width:44px;height:44px;padding:0;border:0;background:transparent;color:#a4acb3;font-size:18px;letter-spacing:0;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}
 .dragging{position:relative;z-index:6;box-shadow:0 8px 24px rgba(21,24,28,.25);transition:none!important}
-.dish,.tr,.sec-item{transition:transform .12s}
+.dish,.tr{transition:transform .12s}
 .hint{font-size:13px;color:var(--mute)}
 .empty{text-align:center;color:var(--mute);padding:36px 12px}
 
@@ -246,16 +243,6 @@ h1.h1{font-size:26px;font-weight:700;line-height:1.15}
 .promo-row .chev{color:#98a0a8;flex:none}
 .promo-row.sel{background:var(--ember-soft)}
 .prnew{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:120px;border:1.5px dashed var(--line);border-radius:var(--r);color:var(--mute);text-align:center}
-.checklist{border:1px solid var(--line);border-radius:var(--r-s);overflow:hidden}
-.crow{display:flex;align-items:center;gap:10px;min-height:44px;padding:9px 12px;border-bottom:1px solid var(--line);width:100%;text-align:left;background:none}
-.crow:last-child{border-bottom:0}
-.cb{width:20px;height:20px;border-radius:6px;border:1.5px solid var(--line);flex:none;display:grid;place-items:center;color:#fff;font-size:13px;font-weight:700}
-.cb[aria-checked=true]{background:var(--ink);border-color:var(--ink)}
-.sec-item{display:flex;flex-direction:column;gap:12px;padding:16px}
-.shead{display:flex;gap:8px;align-items:center}
-.catrow{display:flex;flex-direction:column;gap:8px;border:1px solid var(--line);border-radius:12px;padding:10px;background:#f7f8f6}
-.catrow .r1{display:flex;gap:6px;align-items:center}
-.sub-h{font-size:11px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--mute);margin-top:4px}
 .vrow{display:flex;align-items:center;gap:12px;padding:10px 16px;min-height:64px;border-top:1px solid var(--line)}
 .vrow:first-child{border-top:0}
 .apage{display:grid;gap:24px;padding:22px 26px 60px;max-width:1000px;margin:0 auto;width:100%}
@@ -1262,56 +1249,6 @@ function refreshPromoList() {
   const sel = el.dataset.sel || '';
   el.replaceChildren(...sepRows(D.promos.map(p => promoRow(p, { sel: p.id === sel }))));
 }
-function sectionsForm() {
-  const wrap = h('div', { class: 'col', style: 'gap:14px' });
-  function draw() {
-    wrap.replaceChildren();
-    wrap.append(h('p', { class: 'help', style: 'line-height:1.45' }, 'Agrupan las subcategorías en la barra del menú.'));
-    sections().forEach((s, si) => wrap.append(secCard(s, si)));
-    wrap.append(h('button', { type: 'button', id: 'addSection', class: 'btn ghost', on: { click: () => { addGroup(); markChanged(); draw(); } } }, '+ Agregar categoría'));
-  }
-  function secCard(s, si) {
-    const card = h('div', { class: 'card sec-item', 'data-sec': s.id });
-    if (s.pseudo) card.append(h('b', {}, 'Sin categoría'), h('p', { class: 'help' }, 'Subcategorías que no están en ninguna categoría: aparecen como pestaña propia.'));
-    else {
-      const nm = h('input', { value: s.name, 'aria-label': 'Nombre de la categoría', placeholder: 'Nombre de la categoría', maxlength: 60 });
-      nm.addEventListener('input', () => { s.name = nm.value; markChanged(); });
-      card.append(h('div', { class: 'shead' }, nm,
-        h('button', { type: 'button', class: 'ibtn', 'aria-label': 'Subir categoría', title: 'Subir', on: { click: () => { if (moveGroup(si, si - 1)) { markChanged(); draw(); } } } }, '↑'),
-        h('button', { type: 'button', class: 'ibtn', 'aria-label': 'Bajar categoría', title: 'Bajar', on: { click: () => { if (moveGroup(si, si + 1)) { markChanged(); draw(); } } } }, '↓')));
-      card.append(h('div', { class: 'field' }, h('span', { class: 'lbl' }, 'Días en que se destaca (vacío = siempre igual)'), daysRow(() => s.days || [], v => { s.days = v; markChanged(); }, 'gday', s.name + ': ', true)));
-      card.append(h('div', { class: 'two' }, h('div', { class: 'field' }, h('label', {}, 'Desde'), hourSel(s.from, v => { s.from = v; markChanged(); }, 'Desde')), h('div', { class: 'field' }, h('label', {}, 'Hasta'), hourSel(s.to, v => { s.to = v; markChanged(); }, 'Hasta'))));
-    }
-    card.append(h('div', { class: 'sub-h' }, 'Subcategorías'));
-    const cs = catsOf(s.id);
-    cs.forEach((c, ci) => card.append(catRow(c, s, ci, cs.length)));
-    const acts = h('div', { class: 'row', style: 'flex-wrap:wrap;gap:10px' },
-      h('button', { type: 'button', class: 'btn ghost sm add-cat', on: { click: () => { addCat(s.id); markChanged(); draw(); } } }, '+ Subcategoría'));
-    if (!s.pseudo) acts.append(h('button', { type: 'button', class: 'btn danger sm rm-sec', on: { click: async () => {
-      if (!(await ask({ title: '¿Quitar la categoría "' + (s.name || 'sin nombre') + '"?', text: 'Sus subcategorías no se borran: quedan sueltas, sin categoría.', ok: 'Quitar categoría', danger: true }))) return;
-      removeGroup(s.id); if (S.g === s.id) S.g = ''; markChanged(); draw();
-    } } }, 'Quitar categoría'));
-    card.append(acts); return card;
-  }
-  function catRow(c, s, ci, len) {
-    const nm = h('input', { value: c.name, 'aria-label': 'Nombre de la subcategoría', placeholder: 'Nombre', maxlength: 80 });
-    nm.addEventListener('input', () => { c.name = nm.value; markChanged(); });
-    const nt = h('input', { value: c.sub || '', 'aria-label': 'Nota de la subcategoría', placeholder: 'Nota (opcional)', maxlength: 200 });
-    nt.addEventListener('input', () => { c.sub = nt.value; markChanged(); });
-    const sg = selectOf([['', 'Sin categoría']].concat(D.groups.map(g => [g.id, g.name || '(sin nombre)'])), c.g || '', v => { c.g = v; markChanged(); draw(); }, { 'aria-label': 'Categoría de ' + (c.name || 'la subcategoría') });
-    const mv = d => { if (moveCat(s.id, ci, ci + d)) { markChanged(); draw(); } };
-    const del = h('button', { type: 'button', class: 'ibtn danger rm-cat', 'aria-label': 'Quitar subcategoría', title: 'Quitar', on: { click: async () => {
-      if (D.cats.length <= 1) { toast('Debe quedar al menos una subcategoría'); return; }
-      const n = itemsOf(c.id).length;
-      if (!(await ask({ title: '¿Quitar "' + (c.name || 'esta subcategoría') + '"?', text: n ? 'También se quitarán sus ' + n + ' plato' + (n === 1 ? '' : 's') + '.' : 'No tiene platos.', ok: 'Quitar', danger: true }))) return;
-      removeCat(c.id); markChanged(); draw();
-    } } }, '✕');
-    return h('div', { class: 'catrow' }, h('div', { class: 'r1' }, h('div', { class: 'grow' }, nm),
-      h('button', { type: 'button', class: 'ibtn', 'aria-label': 'Subir subcategoría', disabled: ci === 0, on: { click: () => mv(-1) } }, '↑'),
-      h('button', { type: 'button', class: 'ibtn', 'aria-label': 'Bajar subcategoría', disabled: ci === len - 1, on: { click: () => mv(1) } }, '↓'), del), nt, sg);
-  }
-  draw(); return wrap;
-}
 function localCard() {
   const nm = h('input', { id: 'lcName', value: D.name || '', maxlength: 80, placeholder: 'Nombre del local' });
   nm.addEventListener('input', () => { D.name = nm.value; markChanged(); });
@@ -1436,7 +1373,6 @@ const MODE = () => mqD.matches ? 'd' : mqT.matches ? 't' : 'm';
 function route() { const p = decodeURIComponent(location.hash.slice(1)).split('/'); return { name: p[0] || 'inicio', a: p[1] || '', b: p[2] || '' }; }
 function go(hash) { if (location.hash === hash) render(); else location.hash = hash; }
 const platosHash = (gid, cid) => '#platos/' + (gid || '_') + '/' + (cid || '');
-const SET_TABS = [['local', 'Datos del local'], ['password', 'Contraseña'], ['qr', 'Código QR'], ['respaldo', 'Respaldo'], ['versiones', 'Versiones']];
 function effCat() { const cs = catsOf(S.g); return cs.find(c => c.id === S.c) || (MODE() === 'm' ? cs[0] : null) || null; }
 function curHash() { const c = effCat(); return platosHash(S.g, c ? c.id : ''); }
 
@@ -1945,18 +1881,6 @@ function scrPromoD(R) {
 }
 
 /* ---------- AJUSTES ---------- */
-function setTabs(cur) {
-  return h('div', { class: 'atabs', role: 'tablist', 'aria-label': 'Ajustes' }, SET_TABS.map(([k, l]) => h('button', { type: 'button', role: 'tab', 'data-tab': k, 'aria-selected': String(cur === k), on: { click: () => go('#ajustes/' + k) } }, l)));
-}
-function setPane(k, m) {
-  if (k === 'password') return h('div', {}, h('h2', { class: 'disp', style: 'font-size:22px;margin-bottom:12px' }, 'Cambiar contraseña'), passwordCard());
-  if (k === 'qr') return h('div', {}, h('h2', { class: 'disp', style: 'font-size:22px;margin-bottom:12px' }, 'Código QR'), qrCard());
-  if (k === 'respaldo') return h('div', {}, h('h2', { class: 'disp', style: 'font-size:22px;margin-bottom:12px' }, 'Respaldo'), backupCard());
-  if (k === 'versiones') return h('div', {}, h('h2', { class: 'disp', style: 'font-size:22px;margin-bottom:12px' }, 'Versiones anteriores'), versionsCard());
-  const w = h('div', { class: 'col', style: 'gap:14px' }, h('h2', { class: 'disp', style: 'font-size:22px' }, 'Datos del local'), localCard());
-  if (m === 't') w.append(h('div', { class: 'row', style: 'gap:10px;flex-wrap:wrap' }, h('button', { type: 'button', class: 'btn ghost', id: 'viewClient', on: { click: viewClient } }, 'Ver como cliente'), h('button', { type: 'button', class: 'btn danger', id: 'logout', on: { click: logout } }, 'Salir')));
-  return w;
-}
 /* Escritorio y tableta: una sola página con índice que acompaña */
 function settingsPage(R, m) {
   const secs = (R.a === 'local' ? [['local', 'Local', () => localCard()]] : []).concat([['qr', 'Código QR', () => qrCard()], ['password', 'Contraseña', () => passwordCard()], ['respaldo', 'Respaldo', () => backupCard()], ['versiones', 'Versiones', () => versionsCard()]]);   // «Local» queda oculto: solo se abre con #ajustes/local (para el programador)
