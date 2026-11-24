@@ -94,7 +94,7 @@ function clean(d) {
     const id = String(c.id ?? '').replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 40);
     if (!id || ids.has(id)) continue;
     ids.add(id);
-    cats.push({ id, name: str(c.name, 80), sub: str(c.sub, 200), g: gids.has(c.g) ? c.g : '' });
+    cats.push({ id, name: str(c.name, 80), sub: str(c.sub, 200), g: gids.has(c.g) ? c.g : '', ...(exOf(c.ex).length ? { ex: exOf(c.ex) } : {}), ...(str(c.exd, 200) ? { exd: str(c.exd, 200) } : {}) });
   }
   const items = [];
   for (const i of Array.isArray(d.items) ? d.items.slice(0, 3000) : []) {
@@ -104,8 +104,6 @@ function clean(d) {
       c: i.c, n: titleCase(str(i.n, 120)), d: sp ? str(sp.d, 400) : str(i.d, 400), nt: sp ? str(sp.nt, 300) : str(i.nt, 300), p: str(i.p, 40),
       m: ['shawarma', 'tabla'].includes(i.m) ? i.m : '',
       veg: i.veg ? 1 : 0, off: i.off ? 1 : 0,
-      ...(exOf(i.ex).length ? { ex: exOf(i.ex) } : {}),
-      ...(str(i.exd, 200) ? { exd: str(i.exd, 200) } : {}),
       img: IMG_RE.test(i.img) ? i.img : '',
       glb: GLB_RE.test(i.glb) ? i.glb : '',
       ...(dimsOf(i.md) ? { md: dimsOf(i.md) } : {}),

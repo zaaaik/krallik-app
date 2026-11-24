@@ -448,10 +448,11 @@ function renderDesc(text, nt){
   });
 }
 function renderExtras(it){
-  const ex = (it.ex || []).filter(x=>x && x.n);
-  if(!ex.length && !it.exd) return;
+  const cat = CATS.find(c=>c.id===it.c) || {};
+  const ex = (cat.ex || []).filter(x=>x && x.n);
+  if(!ex.length && !cat.exd) return;
   const box = el('div',{className:'dextra'}, el('div',{className:'dxt',textContent:'Extras'}));
-  if(it.exd) box.append(el('div',{className:'dxd',textContent:it.exd}));
+  if(cat.exd) box.append(el('div',{className:'dxd',textContent:cat.exd}));
   ex.forEach(x=>{ const r = el('div',{className:'dxr'}, el('span',{className:'dxn',textContent:x.n})); if(x.p) r.append(el('span',{className:'dxp mono',textContent:fmt(x.p)})); box.append(r); });
   $('#dd').append(box);
 }
