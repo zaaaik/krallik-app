@@ -1887,8 +1887,8 @@ function settingsPage(R, m) {
   const full = { local: 'Datos del local', qr: 'Código QR', password: 'Cambiar contraseña', respaldo: 'Respaldo', versiones: 'Versiones anteriores' };
   const idx = h('nav', { class: 'aidx', 'aria-label': 'En esta página' }, ...secs.map(([k, l]) => h('a', { href: '#ajustes/' + k, 'data-k': k, on: { click: e => { e.preventDefault(); goSec(k, true); } } }, l)));
   const body = h('div', { class: 'abody' }, ...secs.map(([k, , f]) => h('section', { class: 'asec', id: 'aj-' + k, 'data-k': k, 'aria-labelledby': 'ajh-' + k }, h('h2', { class: 'disp', id: 'ajh-' + k }, full[k]), f())));
-  if (m === 't') body.append(h('div', { class: 'row', style: 'gap:10px;flex-wrap:wrap' }, h('button', { type: 'button', class: 'btn ghost', id: 'viewClient', on: { click: viewClient } }, 'Ver menú como cliente'), h('button', { type: 'button', class: 'btn danger', id: 'logout', on: { click: logout } }, 'Salir')));
-  else body.append(h('div', { class: 'row' }, h('button', { type: 'button', class: 'btn ghost', id: 'ajView', on: { click: viewClient } }, 'Ver menú como cliente')));
+  if (m === 't') body.append(h('div', { class: 'row', style: 'gap:10px;flex-wrap:wrap' }, h('button', { type: 'button', class: 'btn primary', id: 'viewClient', on: { click: viewClient } }, 'Ver menú como cliente'), h('button', { type: 'button', class: 'btn danger', id: 'logout', on: { click: logout } }, 'Salir')));
+  else body.append(h('div', { class: 'row' }, h('button', { type: 'button', class: 'btn primary', id: 'ajView', on: { click: viewClient } }, 'Ver menú como cliente')));
   const wrap = h('div', { class: 'apage ' + (m === 't' ? 'is-tab' : 'is-desk'), 'data-testid': 'settings' }, idx, body);
   const mark = k => idx.querySelectorAll('a').forEach(a => { if (a.dataset.k === k) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current'); });
   let lock = 0;
@@ -1927,7 +1927,7 @@ function scrAjustes(R, m) {
   }
   const it = (href, i, t, hp) => h('a', { href, class: 'it', 'data-set': href.split('/')[1] }, h('span', { class: 'iic' }, ic(i, 20)), h('div', { class: 'grow' }, h('b', {}, t), hp ? h('div', { class: 'help' }, hp) : null), h('span', { class: 'chev' }, ic('chev', 18)));
   return h('div', { class: 'pad', 'data-testid': 'settings' }, h('h1', { class: 'disp h1' }, 'Ajustes'),
-    h('button', { type: 'button', class: 'btn ghost block', id: 'ajView', on: { click: viewClient } }, 'Ver menú como cliente'),
+    h('button', { type: 'button', class: 'btn primary block', id: 'ajView', on: { click: viewClient } }, 'Ver menú como cliente'),
     h('div', { class: 'card' }, it('#ajustes/password', 'lock', 'Cambiar contraseña'), h('div', { class: 'sep' }), it('#ajustes/qr', 'shop', 'Código QR', 'Para pegar en las mesas')),
     h('div', { class: 'cap', style: 'padding:4px 4px 0' }, 'Respaldo'), backupCard(),
     h('div', { class: 'card' }, it('#ajustes/versiones', 'history', 'Versiones anteriores', 'Vuelve a una versión de los últimos cambios')),
