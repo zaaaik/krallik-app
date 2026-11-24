@@ -105,6 +105,7 @@ function clean(d) {
       m: ['shawarma', 'tabla'].includes(i.m) ? i.m : '',
       veg: i.veg ? 1 : 0, off: i.off ? 1 : 0,
       ...(exOf(i.ex).length ? { ex: exOf(i.ex) } : {}),
+      ...(str(i.exd, 200) ? { exd: str(i.exd, 200) } : {}),
       img: IMG_RE.test(i.img) ? i.img : '',
       glb: GLB_RE.test(i.glb) ? i.glb : '',
       ...(dimsOf(i.md) ? { md: dimsOf(i.md) } : {}),

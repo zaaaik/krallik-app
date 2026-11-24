@@ -118,6 +118,7 @@ body{overflow-wrap:anywhere}
 .dxt{font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);margin-bottom:6px}
 .dxr{display:flex;justify-content:space-between;gap:12px;padding:6px 0;border-top:1px solid #f1d3ce}
 .dxr:first-of-type{border-top:0}
+.dxd{font-weight:600;color:#33332f;margin-bottom:4px;white-space:pre-line}
 .dxn{min-width:0;overflow-wrap:anywhere}
 .dxp{flex:none;font-weight:700}
 .dnote svg{flex:none;margin-top:2px;color:var(--accent)}
@@ -448,8 +449,9 @@ function renderDesc(text, nt){
 }
 function renderExtras(it){
   const ex = (it.ex || []).filter(x=>x && x.n);
-  if(!ex.length) return;
+  if(!ex.length && !it.exd) return;
   const box = el('div',{className:'dextra'}, el('div',{className:'dxt',textContent:'Extras'}));
+  if(it.exd) box.append(el('div',{className:'dxd',textContent:it.exd}));
   ex.forEach(x=>{ const r = el('div',{className:'dxr'}, el('span',{className:'dxn',textContent:x.n})); if(x.p) r.append(el('span',{className:'dxp mono',textContent:fmt(x.p)})); box.append(r); });
   $('#dd').append(box);
 }
