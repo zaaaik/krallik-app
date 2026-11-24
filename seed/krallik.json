@@ -20,7 +20,6 @@
    "id": "c3",
    "name": "Arma tu shawarma",
    "sub": "(Pollo caramelizado, crispy o salado) CHOCLO - CEBOLLIN - QUESO CABRA - QUESO MANTECOSO - REPOLLO MORADO - TOMATE - TRILOGIA DE PIMIENTOS - LECHUGA - PEPINILLOS - HUMMUS - CEBOLLA CARAMELIZADA - CHAMPIÑON - PALTA - TOCINO",
-   "exd": "Ingredientes:",
    "ex": [
     {
      "n": "Choclo",
@@ -70,13 +69,13 @@
      "n": "Champ",
      "p": ""
     }
-   ]
+   ],
+   "ext": "Ingredientes"
   },
   {
    "id": "c4",
    "name": "Arma tu ass",
    "sub": "(Pollo caramelizado o salado) CHOCLO - CEBOLLIN - QUESO CABRA - QUESO MANTECOSO - REPOLLO MORADO - TOMATE - TRILOGIA DE PIMIENTOS - LECHUGA - PEPINILLOS - HUMMUS - CEBOLLA CARAMELIZADA - CHAMPIÑON - PALTA - TOCINO",
-   "exd": "Ingredientes:",
    "ex": [
     {
      "n": "Choclo",
@@ -126,13 +125,13 @@
      "n": "Champ",
      "p": ""
     }
-   ]
+   ],
+   "ext": "Ingredientes"
   },
   {
    "id": "c5",
    "name": "Arma tu sándwich",
    "sub": "(Pollo caramelizado, crispy o salado) CHOCLO - CEBOLLIN - QUESO CABRA - QUESO MANTECOSO - REPOLLO MORADO - TOMATE - TRILOGIA DE PIMIENTOS - LECHUGA - PEPINILLOS - HUMMUS - CEBOLLA CARAMELIZADA - CHAMPIÑON - PALTA - TOCINO",
-   "exd": "Ingredientes:",
    "ex": [
     {
      "n": "Choclo",
@@ -182,13 +181,13 @@
      "n": "Champ",
      "p": ""
     }
-   ]
+   ],
+   "ext": "Ingredientes"
   },
   {
    "id": "c6",
    "name": "Hamburguesas con papas",
    "sub": "CHOCLO - CEBOLLIN - QUESO CABRA - QUESO MANTECOSO - REPOLLO MORADO - TOMATE - TRILOGIA DE PIMIENTOS - LECHUGA - PEPINILLOS - HUMMUS - CEBOLLA CARAMELIZADA - CHAMPIÑON - PALTA - TOCINO",
-   "exd": "Ingredientes:",
    "ex": [
     {
      "n": "Choclo",
@@ -238,13 +237,13 @@
      "n": "Champ",
      "p": ""
     }
-   ]
+   ],
+   "ext": "Ingredientes"
   },
   {
    "id": "c7",
    "name": "Arma tu tabla",
    "sub": "(Pollo caramelizado, crispy o salado) CHOCLO - CEBOLLIN - QUESO CABRA - QUESO MANTECOSO - REPOLLO MORADO - TOMATE - TRILOGIA DE PIMIENTOS - LECHUGA - PEPINILLOS - HUMMUS - CEBOLLA CARAMELIZADA - CHAMPIÑON - PALTA - TOCINO",
-   "exd": "Ingredientes:",
    "ex": [
     {
      "n": "Choclo",
@@ -294,7 +293,8 @@
      "n": "Champ",
      "p": ""
     }
-   ]
+   ],
+   "ext": "Ingredientes"
   },
   {
    "id": "c8",

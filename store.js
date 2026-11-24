@@ -94,7 +94,7 @@ function clean(d) {
     const id = String(c.id ?? '').replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 40);
     if (!id || ids.has(id)) continue;
     ids.add(id);
-    cats.push({ id, name: str(c.name, 80), sub: str(c.sub, 200), g: gids.has(c.g) ? c.g : '', ...(exOf(c.ex).length ? { ex: exOf(c.ex) } : {}), ...(str(c.exd, 200) ? { exd: str(c.exd, 200) } : {}) });
+    cats.push({ id, name: str(c.name, 80), sub: str(c.sub, 200), g: gids.has(c.g) ? c.g : '', ...(exOf(c.ex).length ? { ex: exOf(c.ex) } : {}), ...(str(c.exd, 200) ? { exd: str(c.exd, 200) } : {}), ...(str(c.ext, 40) ? { ext: str(c.ext, 40) } : {}) });
   }
   const items = [];
   for (const i of Array.isArray(d.items) ? d.items.slice(0, 3000) : []) {
