@@ -371,7 +371,7 @@ h1.h1{font-size:26px;font-weight:700;line-height:1.15}
 #csDlg h2{font-family:var(--disp);font-size:22px;margin-bottom:14px}
 #csDlg form{display:flex;flex-direction:column;gap:14px}
 #csDlg .acts{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap}
-.exrow{display:grid;grid-template-columns:1fr 48px;gap:8px;margin-bottom:8px}
+.exrow{display:grid;grid-template-columns:1fr 104px 48px;gap:8px;margin-bottom:8px}
 .exrow .btn{padding:0;min-width:0}
 .sname{flex:1;min-width:0;display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px;border:0;background:none;text-align:left;padding:0 10px 0 2px;font-weight:600;font-size:14px;border-radius:10px}
 .sitem:hover:not(.on){background:var(--fill)}
@@ -1637,10 +1637,11 @@ function editorFields(it, o) {
       ...it.ex.map((x, i) => {
         const n = h('input', { value: x.n || '', maxlength: 80, autocomplete: 'off', placeholder: 'Ej.: Salsa árabe', 'aria-label': 'Nombre del extra' });
         n.addEventListener('input', () => { x.n = n.value; touch(); });
-        return h('div', { class: 'exrow' }, n, h('button', { type: 'button', class: 'btn ghost sm', 'aria-label': 'Quitar extra', on: { click: () => { it.ex.splice(i, 1); touch(); drawEx(); } } }, '✕'));
+        const p = priceInput(x, 'p', { placeholder: '$0', class: 'num', 'aria-label': 'Precio del extra' }, touch);
+        return h('div', { class: 'exrow' }, n, p, h('button', { type: 'button', class: 'btn ghost sm', 'aria-label': 'Quitar extra', on: { click: () => { it.ex.splice(i, 1); touch(); drawEx(); } } }, '✕'));
       }),
-      h('button', { type: 'button', class: 'btn ghost sm', id: 'addEx', on: { click: () => { it.ex.push({ n: '', p: '' }); touch(); drawEx(); const ins = exBox.querySelectorAll('.exrow input'); if (ins.length) ins[ins.length - 1].focus(); } } }, '+ Agregar extra'),
-      h('div', { class: 'help' }, 'Escribe un texto (opcional) y agrega cada extra. El cliente los ve en un cuadro rojo "Extras"; si no hay nada, no aparece.'));
+      h('button', { type: 'button', class: 'btn ghost sm', id: 'addEx', on: { click: () => { it.ex.push({ n: '', p: '' }); touch(); drawEx(); const ins = exBox.querySelectorAll('.exrow input'); if (ins.length) ins[ins.length - 2].focus(); } } }, '+ Agregar extra'),
+      h('div', { class: 'help' }, 'Escribe un texto (opcional) y agrega cada extra con su precio. El cliente los ve en un cuadro rojo "Extras"; si no hay nada, no aparece.'));
   };
   drawEx();
   const pr = priceInput(it, 'p', { id: 'edPrice', placeholder: '$0', class: 'num' }, touch);
