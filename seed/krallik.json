@@ -13,8 +13,8 @@
   },
   {
    "id": "c2",
-   "name": "Salsas de la casa",
-   "sub": "Salsa árabe Salsa de ajo Salsa de cilantro Salsa picante Salsa de cebolla y repollo morado Salsa zanahoria (veggie) SALSA EXTRAS 2X$500"
+   "name": "Porciones extra",
+   "sub": ""
   },
   {
    "id": "c3",
@@ -332,7 +332,35 @@
   {
    "id": "c8",
    "name": "Papas y extras",
-   "sub": ""
+   "sub": "",
+   "ext": "Salsas a elección",
+   "exd": "Salsas extras 2x$500",
+   "ex": [
+    {
+     "n": "Salsa árabe",
+     "p": ""
+    },
+    {
+     "n": "Salsa de ajo",
+     "p": ""
+    },
+    {
+     "n": "Salsa de cilantro",
+     "p": ""
+    },
+    {
+     "n": "Salsa picante",
+     "p": ""
+    },
+    {
+     "n": "Salsa de cebolla y repollo morado",
+     "p": ""
+    },
+    {
+     "n": "Salsa zanahoria (veggie)",
+     "p": ""
+    }
+   ]
   },
   {
    "id": "c9",
