@@ -19,27 +19,282 @@
   {
    "id": "c3",
    "name": "Arma tu shawarma",
-   "sub": "(Pollo caramelizado, crispy o salado) CHOCLO - CEBOLLIN - QUESO CABRA - QUESO MANTECOSO - REPOLLO MORADO - TOMATE - TRILOGIA DE PIMIENTOS - LECHUGA - PEPINILLOS - HUMMUS - CEBOLLA CARAMELIZADA - CHAMPIÑON - PALTA - TOCINO"
+   "sub": "(Pollo caramelizado, crispy o salado) CHOCLO - CEBOLLIN - QUESO CABRA - QUESO MANTECOSO - REPOLLO MORADO - TOMATE - TRILOGIA DE PIMIENTOS - LECHUGA - PEPINILLOS - HUMMUS - CEBOLLA CARAMELIZADA - CHAMPIÑON - PALTA - TOCINO",
+   "exd": "Ingredientes:",
+   "ex": [
+    {
+     "n": "Choclo",
+     "p": ""
+    },
+    {
+     "n": "Cebollin",
+     "p": ""
+    },
+    {
+     "n": "Queso cabra",
+     "p": ""
+    },
+    {
+     "n": "Queso mantecoso",
+     "p": ""
+    },
+    {
+     "n": "Repollo morado",
+     "p": ""
+    },
+    {
+     "n": "Tomate",
+     "p": ""
+    },
+    {
+     "n": "Trilogia de pimientos",
+     "p": ""
+    },
+    {
+     "n": "Lechuga",
+     "p": ""
+    },
+    {
+     "n": "Pepinillos",
+     "p": ""
+    },
+    {
+     "n": "Hummus",
+     "p": ""
+    },
+    {
+     "n": "Cebolla caramelizada",
+     "p": ""
+    },
+    {
+     "n": "Champ",
+     "p": ""
+    }
+   ]
   },
   {
    "id": "c4",
    "name": "Arma tu ass",
-   "sub": "(Pollo caramelizado o salado) CHOCLO - CEBOLLIN - QUESO CABRA - QUESO MANTECOSO - REPOLLO MORADO - TOMATE - TRILOGIA DE PIMIENTOS - LECHUGA - PEPINILLOS - HUMMUS - CEBOLLA CARAMELIZADA - CHAMPIÑON - PALTA - TOCINO"
+   "sub": "(Pollo caramelizado o salado) CHOCLO - CEBOLLIN - QUESO CABRA - QUESO MANTECOSO - REPOLLO MORADO - TOMATE - TRILOGIA DE PIMIENTOS - LECHUGA - PEPINILLOS - HUMMUS - CEBOLLA CARAMELIZADA - CHAMPIÑON - PALTA - TOCINO",
+   "exd": "Ingredientes:",
+   "ex": [
+    {
+     "n": "Choclo",
+     "p": ""
+    },
+    {
+     "n": "Cebollin",
+     "p": ""
+    },
+    {
+     "n": "Queso cabra",
+     "p": ""
+    },
+    {
+     "n": "Queso mantecoso",
+     "p": ""
+    },
+    {
+     "n": "Repollo morado",
+     "p": ""
+    },
+    {
+     "n": "Tomate",
+     "p": ""
+    },
+    {
+     "n": "Trilogia de pimientos",
+     "p": ""
+    },
+    {
+     "n": "Lechuga",
+     "p": ""
+    },
+    {
+     "n": "Pepinillos",
+     "p": ""
+    },
+    {
+     "n": "Hummus",
+     "p": ""
+    },
+    {
+     "n": "Cebolla caramelizada",
+     "p": ""
+    },
+    {
+     "n": "Champ",
+     "p": ""
+    }
+   ]
   },
   {
    "id": "c5",
    "name": "Arma tu sándwich",
-   "sub": "(Pollo caramelizado, crispy o salado) CHOCLO - CEBOLLIN - QUESO CABRA - QUESO MANTECOSO - REPOLLO MORADO - TOMATE - TRILOGIA DE PIMIENTOS - LECHUGA - PEPINILLOS - HUMMUS - CEBOLLA CARAMELIZADA - CHAMPIÑON - PALTA - TOCINO"
+   "sub": "(Pollo caramelizado, crispy o salado) CHOCLO - CEBOLLIN - QUESO CABRA - QUESO MANTECOSO - REPOLLO MORADO - TOMATE - TRILOGIA DE PIMIENTOS - LECHUGA - PEPINILLOS - HUMMUS - CEBOLLA CARAMELIZADA - CHAMPIÑON - PALTA - TOCINO",
+   "exd": "Ingredientes:",
+   "ex": [
+    {
+     "n": "Choclo",
+     "p": ""
+    },
+    {
+     "n": "Cebollin",
+     "p": ""
+    },
+    {
+     "n": "Queso cabra",
+     "p": ""
+    },
+    {
+     "n": "Queso mantecoso",
+     "p": ""
+    },
+    {
+     "n": "Repollo morado",
+     "p": ""
+    },
+    {
+     "n": "Tomate",
+     "p": ""
+    },
+    {
+     "n": "Trilogia de pimientos",
+     "p": ""
+    },
+    {
+     "n": "Lechuga",
+     "p": ""
+    },
+    {
+     "n": "Pepinillos",
+     "p": ""
+    },
+    {
+     "n": "Hummus",
+     "p": ""
+    },
+    {
+     "n": "Cebolla caramelizada",
+     "p": ""
+    },
+    {
+     "n": "Champ",
+     "p": ""
+    }
+   ]
   },
   {
    "id": "c6",
    "name": "Hamburguesas con papas",
-   "sub": "CHOCLO - CEBOLLIN - QUESO CABRA - QUESO MANTECOSO - REPOLLO MORADO - TOMATE - TRILOGIA DE PIMIENTOS - LECHUGA - PEPINILLOS - HUMMUS - CEBOLLA CARAMELIZADA - CHAMPIÑON - PALTA - TOCINO"
+   "sub": "CHOCLO - CEBOLLIN - QUESO CABRA - QUESO MANTECOSO - REPOLLO MORADO - TOMATE - TRILOGIA DE PIMIENTOS - LECHUGA - PEPINILLOS - HUMMUS - CEBOLLA CARAMELIZADA - CHAMPIÑON - PALTA - TOCINO",
+   "exd": "Ingredientes:",
+   "ex": [
+    {
+     "n": "Choclo",
+     "p": ""
+    },
+    {
+     "n": "Cebollin",
+     "p": ""
+    },
+    {
+     "n": "Queso cabra",
+     "p": ""
+    },
+    {
+     "n": "Queso mantecoso",
+     "p": ""
+    },
+    {
+     "n": "Repollo morado",
+     "p": ""
+    },
+    {
+     "n": "Tomate",
+     "p": ""
+    },
+    {
+     "n": "Trilogia de pimientos",
+     "p": ""
+    },
+    {
+     "n": "Lechuga",
+     "p": ""
+    },
+    {
+     "n": "Pepinillos",
+     "p": ""
+    },
+    {
+     "n": "Hummus",
+     "p": ""
+    },
+    {
+     "n": "Cebolla caramelizada",
+     "p": ""
+    },
+    {
+     "n": "Champ",
+     "p": ""
+    }
+   ]
   },
   {
    "id": "c7",
    "name": "Arma tu tabla",
-   "sub": "(Pollo caramelizado, crispy o salado) CHOCLO - CEBOLLIN - QUESO CABRA - QUESO MANTECOSO - REPOLLO MORADO - TOMATE - TRILOGIA DE PIMIENTOS - LECHUGA - PEPINILLOS - HUMMUS - CEBOLLA CARAMELIZADA - CHAMPIÑON - PALTA - TOCINO"
+   "sub": "(Pollo caramelizado, crispy o salado) CHOCLO - CEBOLLIN - QUESO CABRA - QUESO MANTECOSO - REPOLLO MORADO - TOMATE - TRILOGIA DE PIMIENTOS - LECHUGA - PEPINILLOS - HUMMUS - CEBOLLA CARAMELIZADA - CHAMPIÑON - PALTA - TOCINO",
+   "exd": "Ingredientes:",
+   "ex": [
+    {
+     "n": "Choclo",
+     "p": ""
+    },
+    {
+     "n": "Cebollin",
+     "p": ""
+    },
+    {
+     "n": "Queso cabra",
+     "p": ""
+    },
+    {
+     "n": "Queso mantecoso",
+     "p": ""
+    },
+    {
+     "n": "Repollo morado",
+     "p": ""
+    },
+    {
+     "n": "Tomate",
+     "p": ""
+    },
+    {
+     "n": "Trilogia de pimientos",
+     "p": ""
+    },
+    {
+     "n": "Lechuga",
+     "p": ""
+    },
+    {
+     "n": "Pepinillos",
+     "p": ""
+    },
+    {
+     "n": "Hummus",
+     "p": ""
+    },
+    {
+     "n": "Cebolla caramelizada",
+     "p": ""
+    },
+    {
+     "n": "Champ",
+     "p": ""
+    }
+   ]
   },
   {
    "id": "c8",
