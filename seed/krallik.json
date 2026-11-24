@@ -19,7 +19,7 @@
   {
    "id": "c3",
    "name": "Arma tu shawarma",
-   "sub": "(Pollo caramelizado, crispy o salado) CHOCLO - CEBOLLIN - QUESO CABRA - QUESO MANTECOSO - REPOLLO MORADO - TOMATE - TRILOGIA DE PIMIENTOS - LECHUGA - PEPINILLOS - HUMMUS - CEBOLLA CARAMELIZADA - CHAMPIÑON - PALTA - TOCINO",
+   "sub": "",
    "ex": [
     {
      "n": "Choclo",
@@ -70,7 +70,8 @@
      "p": ""
     }
    ],
-   "ext": "Ingredientes"
+   "ext": "Elige tus ingredientes",
+   "exd": "Hasta 3 por Shawarma"
   },
   {
    "id": "c4",
