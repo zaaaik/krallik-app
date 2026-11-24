@@ -146,7 +146,7 @@ const plain = s => String(s).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCas
 const GROUP_RULES = [
   ['promos', 'Promos', /happy|promo|descuento/, [1, 2], 18, 23],
   ['tablas', 'Tablas', /tabla/],
-  ['comer', 'Para comer', /shawarma|shawama|\bass\b|sandwich|hamburguesa/],
+  ['comer', 'Para comer', /shawarma|shawama|\bass\b|sandwich|hamburguesa/, [], 0, 24, 'Elige uno de la casa o arma el tuyo con tus ingredientes favoritos.'],
   ['extras', 'Extras', /extra|salsa|nino/],
   ['tragos', 'Tragos', /cocteler|cocteles|destilad|sin alcohol|mocktail/],
   ['cervezas', 'Cervezas y vinos', /cerveza|vino/],
@@ -165,7 +165,7 @@ function autoGroup(menu) {
   if (!used.size) return null;
   const groups = GROUP_ORDER.filter(id => used.has(id)).map(id => {
     const r = GROUP_RULES.find(x => x[0] === id);
-    return { id, name: r[1], days: r[3] || [], from: r[4] ?? 0, to: r[5] ?? 24 };
+    return { id, name: r[1], ...(r[6] ? { desc: r[6] } : {}), days: r[3] || [], from: r[4] ?? 0, to: r[5] ?? 24 };
   });
   return { ...menu, groups, cats };
 }
