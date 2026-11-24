@@ -86,7 +86,7 @@ function clean(d) {
     const id = String(g.id ?? '').replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 40);
     if (!id || gids.has(id)) continue;
     gids.add(id);
-    groups.push({ id, name: str(g.name, 60), days: daysOf(g.days), from: hourOf(g.from, 0), to: hourOf(g.to, 24) });
+    groups.push({ id, name: str(g.name, 60), desc: str(g.desc, 200), days: daysOf(g.days), from: hourOf(g.from, 0), to: hourOf(g.to, 24) });
   }
   const cats = [], ids = new Set();
   for (const c of Array.isArray(d.cats) ? d.cats : []) {

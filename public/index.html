@@ -49,6 +49,7 @@ section.frame{border-color:var(--accent)}
 section h2{font-weight:800;font-size:26px;letter-spacing:-.025em}
 section .sub{color:var(--soft);font-size:13px;margin-top:2px}
 section .sub.ok{color:#1d7a35;font-weight:600}
+section .gdesc{white-space:pre-line;font-size:14px;margin:4px 0 6px}
 .cat{position:relative;margin:38px -8px 0;padding:26px 8px 8px;border:2px solid transparent;border-radius:16px;scroll-margin-top:calc(var(--navh,96px) + 30px)}
 .cat.on{border-color:var(--accent)}
 section > h2 + .cat, section > .sub + .cat{margin-top:20px}
@@ -252,6 +253,7 @@ function render(){
     if(g.live) a.append(el('i',{className:'live-dot',title:'Activo ahora'}));
     a.dataset.c = g.id; tabs.append(a);
     const sec = el('section',{id:'g-'+g.id}, el('h2',{textContent:g.name})); sec.dataset.label = g.name;
+    if(g.desc) sec.append(el('div',{className:'sub gdesc',textContent:g.desc}));
     if(g.scheduled){
       sec.append(el('div',{className:'sub'+(g.live?' ok':''),textContent: g.live ? 'Activo ahora · '+dayText(g) : (g.today ? 'Hoy · '+dayText(g) : 'Solo '+dayText(g))}));
     }

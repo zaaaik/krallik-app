@@ -494,6 +494,7 @@ h1.h1{font-size:26px;font-weight:700;line-height:1.15}
   <form id="nsForm" novalidate>
     <h2 id="nsTitle">Nueva categoría</h2>
     <div class="field"><label for="nsName">Nombre</label><input id="nsName" maxlength="60" autocomplete="off" placeholder="Ej.: Pizzas" aria-describedby="nsErr"><div class="err" id="nsErr" role="alert"></div></div>
+    <div class="field"><label for="nsDesc">Descripción (opcional)</label><textarea id="nsDesc" rows="3" maxlength="200" placeholder="Aparece bajo el título de la categoría"></textarea></div>
     <div class="field"><span class="lbl" id="nsWhenL">¿Cuándo se muestra?</span>
       <div class="seg" role="radiogroup" aria-labelledby="nsWhenL"><button type="button" role="radio" id="nsAlways" aria-checked="true">Siempre</button><button type="button" role="radio" id="nsTimed" aria-checked="false">Días y horas</button></div></div>
     <div id="nsTimedBox" hidden></div>
@@ -928,7 +929,7 @@ const reorderItems = (cid, f, t) => moveInSubseq(D.items, i => i.c === cid, f, t
 const moveCat = (gid, f, t) => moveInSubseq(D.cats, c => gid ? c.g === gid : loose(c), f, t);
 function moveGroup(f, t) { if (f < 0 || t < 0 || f >= D.groups.length || t >= D.groups.length || f === t) return false; const [g] = D.groups.splice(f, 1); D.groups.splice(t, 0, g); return true; }
 function uid(p, list) { let id; do { id = p + Date.now().toString(36) + (NK++ % 1296).toString(36); } while (list.some(x => x.id === id)); return id; }
-function addGroup(o) { o = o || {}; const g = { id: uid('g', D.groups), name: o.name || 'Nueva categoría', days: o.days || [], from: o.from == null ? 0 : o.from, to: o.to == null ? 24 : o.to, _k: nk() }; D.groups.push(g); return g; }
+function addGroup(o) { o = o || {}; const g = { id: uid('g', D.groups), name: o.name || 'Nueva categoría', desc: o.desc || '', days: o.days || [], from: o.from == null ? 0 : o.from, to: o.to == null ? 24 : o.to, _k: nk() }; D.groups.push(g); return g; }
 function removeGroup(gid) { D.cats.forEach(c => { if (c.g === gid) c.g = ''; }); D.groups = D.groups.filter(g => g.id !== gid); }
 function addPromo() { const p = { id: uid('pr', D.promos), title: '', text: '', on: true, days: [], from: 18, to: 23, pct: 0, scopeG: '*', scopeCs: [], _k: nk() }; D.promos.push(p); return p; }
 function removePromo(id) { D.promos = D.promos.filter(p => p.id !== id); }
@@ -945,7 +946,7 @@ function moveItemToCat(it, cid) { if (it.c === cid) return; D.items = D.items.fi
 /* ---------- cambios ---------- */
 const iSig = i => [i.c, i.n, i.d, i.nt || '', i.p, i.m || '', i.veg ? 1 : 0, i.off ? 1 : 0, i.img || '', i.glb || '', Array.isArray(i.md) ? i.md.join(',') : ''].join('\u0001');
 const cSig = c => [c.id, c.name, c.sub || '', c.g || ''].join('\u0001');
-const gSig = g => [g.id, g.name, (g.days || []).join(','), g.from, g.to].join('\u0001');
+const gSig = g => [g.id, g.name, g.desc || '', (g.days || []).join(','), g.from, g.to].join('\u0001');
 const prSig = p => [p.title || '', p.text, p.on !== false ? 1 : 0, (p.days || []).join(','), p.from, p.to, p.pct || 0, p.scopeG || '*', (p.scopeCs || []).slice().sort().join(',')].join('\u0001');
 function countChanges() {
   const B = S.base; if (!B || !D) return 0;
@@ -2298,7 +2299,7 @@ function openNewSection(g) {
   Object.assign(NS, { mode: tm ? 'timed' : 'always', days: tm ? g.days.slice() : [], from: tm ? g.from : 18, to: tm ? g.to : 23, done: false, edit: g });
   $('#nsTitle').textContent = g ? 'Editar categoría' : 'Nueva categoría'; $('#nsOk').textContent = g ? 'Guardar' : 'Crear categoría';
   $('#nsDel').hidden = !g; $('#nsHelp').hidden = !!g;
-  $('#nsName').value = g ? g.name : ''; $('#nsErr').textContent = '';
+  $('#nsName').value = g ? g.name : ''; $('#nsDesc').value = g ? (g.desc || '') : ''; $('#nsErr').textContent = '';
   const chk = () => { $('#nsErr').textContent = NS.from >= NS.to ? 'La hora de inicio debe ser anterior al fin.' : ''; };
   const f = hourSel(NS.from, v => { NS.from = v; chk(); }, 'Desde'), t = hourSel(NS.to, v => { NS.to = v; chk(); }, 'Hasta'); f.id = 'nsFrom'; t.id = 'nsTo';
   $('#nsTimedBox').replaceChildren(h('div', { class: 'col', style: 'gap:12px' },
@@ -2317,13 +2318,13 @@ async function nsCreate() {
   }
   if (NS.edit) {
     const e = NS.edit; NS.done = true; $('#nsDlg').close();
-    e.name = name; e.days = NS.mode === 'timed' ? NS.days.slice().sort((a, b) => a - b) : []; e.from = NS.mode === 'timed' ? NS.from : 0; e.to = NS.mode === 'timed' ? NS.to : 24;
+    e.name = name; e.desc = $('#nsDesc').value.trim(); e.days = NS.mode === 'timed' ? NS.days.slice().sort((a, b) => a - b) : []; e.from = NS.mode === 'timed' ? NS.from : 0; e.to = NS.mode === 'timed' ? NS.to : 24;
     markChanged(); deskRefresh(); focusTab(e.id);
     toast('Categoría guardada'); return;
   }
   if (!(await closeEditor())) return;
   NS.done = true; $('#nsDlg').close();
-  const g = addGroup(NS.mode === 'timed' ? { name, days: NS.days.slice().sort((a, b) => a - b), from: NS.from, to: NS.to } : { name });
+  const g = addGroup(NS.mode === 'timed' ? { name, desc: $('#nsDesc').value.trim(), days: NS.days.slice().sort((a, b) => a - b), from: NS.from, to: NS.to } : { name, desc: $('#nsDesc').value.trim() });
   markChanged(); S.g = g.id; S.c = ''; S.q = '';
   const si = $('#deskSearch'); if (si) si.value = ''; const cq = $('#catSearch'); if (cq) cq.value = '';
   syncUrl(); deskRefresh(); focusTab(g.id);
