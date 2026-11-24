@@ -114,6 +114,12 @@ body{overflow-wrap:anywhere}
 .dlist li::before{content:"";flex:none;width:7px;height:7px;border-radius:50%;background:var(--accent);transform:translateY(-2px)}
 .dnote{display:flex;gap:10px;align-items:flex-start;margin-top:10px;padding:12px 14px;border:1px solid var(--line);border-radius:14px;font-size:14px;line-height:1.45;color:#33332f}
 .dplain{font-size:16px;line-height:1.5;margin:18px 0 0}
+.dextra{margin-top:14px;padding:12px 14px;border:1.5px solid var(--accent);border-radius:14px;font-size:14px;line-height:1.45;color:#33332f}
+.dxt{font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);margin-bottom:6px}
+.dxr{display:flex;justify-content:space-between;gap:12px;padding:6px 0;border-top:1px solid #f1d3ce}
+.dxr:first-of-type{border-top:0}
+.dxn{min-width:0;overflow-wrap:anywhere}
+.dxp{flex:none;font-weight:700}
 .dnote svg{flex:none;margin-top:2px;color:var(--accent)}
 .bar{position:fixed;left:0;right:0;bottom:0;z-index:70;background:#fff;border-top:1px solid var(--line);padding:12px 20px calc(16px + env(safe-area-inset-bottom))}
 .bar .in{max-width:560px;margin:0 auto;display:grid;gap:8px}
@@ -440,13 +446,20 @@ function renderDesc(text, nt){
     d.append(el('span',{textContent:n})); box.append(d);
   });
 }
+function renderExtras(it){
+  const ex = (it.ex || []).filter(x=>x && x.n);
+  if(!ex.length) return;
+  const box = el('div',{className:'dextra'}, el('div',{className:'dxt',textContent:'Extras'}));
+  ex.forEach(x=>{ const r = el('div',{className:'dxr'}, el('span',{className:'dxn',textContent:x.n})); if(x.p) r.append(el('span',{className:'dxp mono',textContent:fmt(x.p)})); box.append(r); });
+  $('#dd').append(box);
+}
 let openIt = null;
 /* URL del modelo 3D: solo el .glb subido al plato (sin modelos de ejemplo) */
 const modelUrl = it => it.glb || '';
 function openDetail(i, fromPop){
   const it = ITEMS[i]; if(!it) return;
   openIt = it; curM = modelUrl(it);
-  $('#dn').textContent = it.n; fillPrice($('#dp'), it); renderDesc(it.d, it.nt);
+  $('#dn').textContent = it.n; fillPrice($('#dp'), it); renderDesc(it.d, it.nt); renderExtras(it);
   const cat = CATS.find(c=>c.id===it.c), grp = cat && GROUPS.find(g=>g.id===cat.g);
   $('#dcrumb').textContent = [grp && grp.name, cat && cat.name].filter((x,i,a)=>x && a.indexOf(x)===i).join(' › ');
   const tg = $('#dtags'); tg.replaceChildren();

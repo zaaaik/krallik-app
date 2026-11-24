@@ -371,6 +371,8 @@ h1.h1{font-size:26px;font-weight:700;line-height:1.15}
 #csDlg h2{font-family:var(--disp);font-size:22px;margin-bottom:14px}
 #csDlg form{display:flex;flex-direction:column;gap:14px}
 #csDlg .acts{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap}
+.exrow{display:grid;grid-template-columns:1fr 104px 48px;gap:8px;margin-bottom:8px}
+.exrow .btn{padding:0;min-width:0}
 .sname{flex:1;min-width:0;display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px;border:0;background:none;text-align:left;padding:0 10px 0 2px;font-weight:600;font-size:14px;border-radius:10px}
 .sitem:hover:not(.on){background:var(--fill)}
 .sitem.on{background:var(--ink);color:#fff}
@@ -944,7 +946,7 @@ function removeItem(it) { D.items = D.items.filter(x => x !== it); }
 function moveItemToCat(it, cid) { if (it.c === cid) return; D.items = D.items.filter(x => x !== it); it.c = cid; insertAfterCat(it, cid); }
 
 /* ---------- cambios ---------- */
-const iSig = i => [i.c, i.n, i.d, i.nt || '', i.p, i.m || '', i.veg ? 1 : 0, i.off ? 1 : 0, i.img || '', i.glb || '', Array.isArray(i.md) ? i.md.join(',') : ''].join('\u0001');
+const iSig = i => [i.c, i.n, i.d, i.nt || '', (i.ex || []).map(x => (x.n || '') + '|' + (x.p || '')).join(';'), i.p, i.m || '', i.veg ? 1 : 0, i.off ? 1 : 0, i.img || '', i.glb || '', Array.isArray(i.md) ? i.md.join(',') : ''].join('\u0001');
 const cSig = c => [c.id, c.name, c.sub || '', c.g || ''].join('\u0001');
 const gSig = g => [g.id, g.name, g.desc || '', (g.days || []).join(','), g.from, g.to].join('\u0001');
 const prSig = p => [p.title || '', p.text, p.on !== false ? 1 : 0, (p.days || []).join(','), p.from, p.to, p.pct || 0, p.scopeG || '*', (p.scopeCs || []).slice().sort().join(',')].join('\u0001');
@@ -1430,7 +1432,7 @@ function render(o) {
 }
 function newDraft() {
   const cs = catsOf(S.g), c = cs.find(x => x.id === S.c) || cs[0] || D.cats[0];
-  S.nw = { c: c ? c.id : '', n: '', d: '', nt: '', p: '', m: '', veg: 0, off: 0, img: '', glb: '' };
+  S.nw = { c: c ? c.id : '', n: '', d: '', nt: '', ex: [], p: '', m: '', veg: 0, off: 0, img: '', glb: '' };
 }
 
 /* ---------- piezas de pantalla ---------- */
@@ -1626,6 +1628,20 @@ function editorFields(it, o) {
   ds.addEventListener('input', () => { it.d = ds.value; paintDesc(); touch(); });
   ntx.addEventListener('input', () => { it.nt = ntx.value; paintDesc(); touch(); });
   paintDesc();
+  const exBox = h('div', { class: 'field' });
+  const drawEx = () => {
+    it.ex = Array.isArray(it.ex) ? it.ex : [];
+    exBox.replaceChildren(h('label', {}, 'Extras'),
+      ...it.ex.map((x, i) => {
+        const n = h('input', { value: x.n || '', maxlength: 80, autocomplete: 'off', placeholder: 'Ej.: Salsa árabe', 'aria-label': 'Nombre del extra' });
+        n.addEventListener('input', () => { x.n = n.value; touch(); });
+        const p = priceInput(x, 'p', { placeholder: '$0', class: 'num', 'aria-label': 'Precio del extra' }, touch);
+        return h('div', { class: 'exrow' }, n, p, h('button', { type: 'button', class: 'btn ghost sm', 'aria-label': 'Quitar extra', on: { click: () => { it.ex.splice(i, 1); touch(); drawEx(); } } }, '✕'));
+      }),
+      h('button', { type: 'button', class: 'btn ghost sm', id: 'addEx', on: { click: () => { it.ex.push({ n: '', p: '' }); touch(); drawEx(); const ins = exBox.querySelectorAll('.exrow input'); if (ins.length) ins[ins.length - 2].focus(); } } }, '+ Agregar extra'),
+      h('div', { class: 'help' }, 'El cliente los ve en un cuadro rojo "Extras". Si no hay ninguno, no aparece.'));
+  };
+  drawEx();
   const pr = priceInput(it, 'p', { id: 'edPrice', placeholder: '$0', class: 'num' }, touch);
   const cat = catSelect(it.c, cid => { if (o.isNew) it.c = cid; else moveItemToCat(it, cid); touch(); if (o.recat) o.recat(it); }, { id: 'edCat', 'aria-label': 'Subcategoría' });
   const off = sw(!it.off, v => { it.off = v ? 0 : 1; touch(); }, 'Disponible', { id: 'edOn' });
@@ -1636,6 +1652,7 @@ function editorFields(it, o) {
     h('div', { class: 'field' }, h('label', { for: 'edName' }, 'Nombre'), nm),
     h('div', { class: 'field' }, h('label', { for: 'edDesc' }, 'Descripción'), ds, h('div', { class: 'help' }, 'Un ingrediente por línea.')),
     h('div', { class: 'field' }, h('label', { for: 'edNote' }, 'Notas'), ntx, h('div', { class: 'help' }, 'Una nota por línea.'), dpv),
+    exBox,
     h('div', { class: 'g2' }, h('div', { class: 'field' }, h('label', { for: 'edPrice' }, 'Precio'), pr), h('div', { class: 'field' }, h('label', { for: 'edCat' }, 'Subcategoría'), cat)),
     h('div', { class: 'card' }, sr('Disponible', 'Si lo apagas, el cliente no lo ve', off), h('div', { class: 'sep' }), sr('Etiqueta Veggie', '', veg)),
     h('div', { class: 'field' }, h('label', {}, 'Modelo para AR'), mf.el));
@@ -1653,7 +1670,7 @@ async function commitNew(err) {
   const nw = S.nw;
   if (!nw.n.trim()) { err.textContent = 'El nombre es obligatorio.'; const e = $('#edName'); if (e) e.focus(); return false; }
   if (!catById(nw.c)) { err.textContent = 'Elige una subcategoría.'; return false; }
-  const it = addItem(nw.c, { n: nw.n.trim(), d: nw.d.trim(), nt: (nw.nt || '').trim(), p: nw.p.trim(), m: nw.m, veg: nw.veg, off: nw.off, img: nw.img || '', glb: nw.glb || '', md: nw.glb && nw.md ? nw.md : undefined });
+  const it = addItem(nw.c, { n: nw.n.trim(), d: nw.d.trim(), nt: (nw.nt || '').trim(), ex: (nw.ex || []).filter(x => (x.n || '').trim()).map(x => ({ n: x.n.trim(), p: (x.p || '').trim() })), p: nw.p.trim(), m: nw.m, veg: nw.veg, off: nw.off, img: nw.img || '', glb: nw.glb || '', md: nw.glb && nw.md ? nw.md : undefined });
   const c = catById(it.c); S.nw = null; S.selK = it._k; S.hl = it._k; S.q = ''; S.g = secOfCat(c).id; S.c = MODE() === 'm' ? c.id : (S.c && S.c !== c.id ? '' : S.c);
   markChanged(); go(platosHash(S.g, S.c));
   await save();

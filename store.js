@@ -56,6 +56,7 @@ function sessionSecret() {
 }
 
 // ---- limpieza de lo que llega del panel ----
+const exOf = v => (Array.isArray(v) ? v : []).slice(0, 30).map(x => ({ n: str(x && x.n, 80), p: str(x && x.p, 40) })).filter(x => x.n);
 const str = (v, n) => String(v ?? '').replace(/<[^>]*>/g, '').trim().slice(0, n);
 // Title Case en español: mayúscula inicial en cada palabra, salvo conectores (de, y, con...) que no abren el título.
 const SMALL = new Set(['de', 'del', 'la', 'las', 'el', 'los', 'y', 'e', 'o', 'u', 'a', 'al', 'con', 'sin', 'en', 'por', 'para', 'un', 'una', 'the', 'of', 'on', 'and', 'with']);
@@ -103,6 +104,7 @@ function clean(d) {
       c: i.c, n: titleCase(str(i.n, 120)), d: sp ? str(sp.d, 400) : str(i.d, 400), nt: sp ? str(sp.nt, 300) : str(i.nt, 300), p: str(i.p, 40),
       m: ['shawarma', 'tabla'].includes(i.m) ? i.m : '',
       veg: i.veg ? 1 : 0, off: i.off ? 1 : 0,
+      ...(exOf(i.ex).length ? { ex: exOf(i.ex) } : {}),
       img: IMG_RE.test(i.img) ? i.img : '',
       glb: GLB_RE.test(i.glb) ? i.glb : '',
       ...(dimsOf(i.md) ? { md: dimsOf(i.md) } : {}),
