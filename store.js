@@ -144,13 +144,13 @@ function clean(d) {
 // Reparte las categorías existentes en secciones, según su nombre. Solo si el menú aún no tiene secciones.
 const plain = s => String(s).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 const GROUP_RULES = [
-  ['promos', 'Promos', /happy|promo|descuento/, [1, 2], 18, 23],
-  ['tablas', 'Tablas', /tabla/],
+  ['promos', 'Promos', /happy|promo|descuento/, [1, 2], 18, 23, 'Descuentos y promociones del día. Revisa los días y horarios de cada una.'],
+  ['tablas', 'Tablas', /tabla/, [], 0, 24, 'Para compartir entre amigos, o arma la tuya con tus ingredientes.'],
   ['comer', 'Para comer', /shawarma|shawama|\bass\b|sandwich|hamburguesa/, [], 0, 24, 'Elige uno de la casa o arma el tuyo con tus ingredientes favoritos.'],
-  ['extras', 'Extras', /extra|salsa|nino/],
-  ['tragos', 'Tragos', /cocteler|cocteles|destilad|sin alcohol|mocktail/],
-  ['cervezas', 'Cervezas y vinos', /cerveza|vino/],
-  ['bebidas', 'Bebidas y postres', /bebest|bebidas|dulce|postre/],
+  ['extras', 'Extras', /extra|salsa|nino/, [], 0, 24, 'Papas, salsas y menú para los más chicos.'],
+  ['tragos', 'Tragos', /cocteler|cocteles|destilad|sin alcohol|mocktail/, [], 0, 24, 'Cócteles clásicos y de autor, destilados y opciones sin alcohol.'],
+  ['cervezas', 'Cervezas y vinos', /cerveza|vino/, [], 0, 24, 'Cervezas de botella y vinos para acompañar tu comida.'],
+  ['bebidas', 'Bebidas y postres', /bebest|bebidas|dulce|postre/, [], 0, 24, 'Bebidas para refrescarte y algo dulce para cerrar.'],
 ];
 const GROUP_ORDER = ['promos', 'comer', 'tablas', 'extras', 'tragos', 'cervezas', 'bebidas'];
 function autoGroup(menu) {
