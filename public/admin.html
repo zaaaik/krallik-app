@@ -93,6 +93,7 @@ input.num{font-size:18px}
 .chip.on{background:var(--ink);border-color:var(--ink);color:#fff}
 .chip.sub.on{background:var(--ember-soft);border-color:var(--ember-soft);color:var(--ember)}
 button.chip{font:inherit;font-weight:600;font-size:14px}
+.chip.cfg{border-style:dashed;color:var(--mute);gap:4px}
 .scroll{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:0 -16px;padding:0 16px}
 .scroll::-webkit-scrollbar{display:none}
 .badge{display:inline-flex;align-items:center;gap:6px;min-height:24px;padding:0 10px;border-radius:99px;font-size:12px;font-weight:700;white-space:nowrap;flex:none}
@@ -1435,7 +1436,7 @@ const MODE = () => mqD.matches ? 'd' : mqT.matches ? 't' : 'm';
 function route() { const p = decodeURIComponent(location.hash.slice(1)).split('/'); return { name: p[0] || 'inicio', a: p[1] || '', b: p[2] || '' }; }
 function go(hash) { if (location.hash === hash) render(); else location.hash = hash; }
 const platosHash = (gid, cid) => '#platos/' + (gid || '_') + '/' + (cid || '');
-const SET_TABS = [['local', 'Datos del local'], ['secciones', 'Categorías'], ['password', 'Contraseña'], ['qr', 'Código QR'], ['respaldo', 'Respaldo'], ['versiones', 'Versiones']];
+const SET_TABS = [['local', 'Datos del local'], ['password', 'Contraseña'], ['qr', 'Código QR'], ['respaldo', 'Respaldo'], ['versiones', 'Versiones']];
 function effCat() { const cs = catsOf(S.g); return cs.find(c => c.id === S.c) || (MODE() === 'm' ? cs[0] : null) || null; }
 function curHash() { const c = effCat(); return platosHash(S.g, c ? c.id : ''); }
 
@@ -1549,12 +1550,17 @@ function goHome(k) {
 function chipRows(m) {
   const secs = sections(), sec = secs.find(s => s.id === S.g) || secs[0], cats = sec ? catsOf(sec.id) : [], cur = effCat();
   const rows = [];
-  rows.push(h('div', { class: 'scroll', role: 'navigation', 'aria-label': 'Categorías' }, secs.map(s => h('a', { class: 'chip gchip' + (s === sec ? ' on' : ''), href: platosHash(s.id, ''), 'data-g': s.id, 'aria-current': s === sec ? 'page' : null }, s.name || '(sin nombre)'))));
-  if (cats.length > 1 || m !== 'm') {
+  rows.push(h('div', { class: 'scroll', role: 'navigation', 'aria-label': 'Categorías' }, secs.map(s => h('a', { class: 'chip gchip' + (s === sec ? ' on' : ''), href: platosHash(s.id, ''), 'data-g': s.id, 'aria-current': s === sec ? 'page' : null }, s.name || '(sin nombre)')).concat([
+    sec && !sec.pseudo ? h('button', { type: 'button', class: 'chip cfg', 'aria-label': 'Ajustar categoría ' + (sec.name || ''), on: { click: () => openNewSection(sec) } }, ic('gear', 16), ' Ajustar') : null,
+    h('button', { type: 'button', class: 'chip cfg', 'aria-label': 'Nueva categoría', on: { click: () => openNewSection() } }, '+ Categoría')])));
+  {
     const row = h('div', { class: 'scroll', role: 'navigation', 'aria-label': 'Subcategorías' });
     if (m !== 'm') row.append(h('a', { class: 'chip sub cchip' + (!cur ? ' on' : ''), href: platosHash(sec ? sec.id : '', ''), 'data-c': '' }, 'Todas'));
+    const cfgB = (txt, label, fn) => h('button', { type: 'button', class: 'chip cfg', 'aria-label': label, on: { click: fn } }, ic('gear', 16), txt ? ' ' + txt : '');
     cats.forEach(c => row.append(h('a', { class: 'chip sub cchip' + (cur === c ? ' on' : ''), href: platosHash(sec.id, c.id), 'data-c': c.id, 'aria-current': cur === c ? 'page' : null }, (c.name || '(sin nombre)') + ' · ' + itemsOf(c.id).length)));
-    if (cats.length > 1 || m !== 'm') rows.push(row);
+    if (cur) row.append(cfgB('', 'Ajustar subcategoría ' + (cur.name || ''), () => openCatEdit(cur)));
+    row.append(h('button', { type: 'button', class: 'chip cfg', on: { click: () => { const c = addCat(sec ? sec.id : '', ''); c.name = ''; openCatEdit(c, true); } } }, '+ Subcategoría'));
+    rows.push(row);
   }
   return rows;
 }
@@ -1585,7 +1591,7 @@ function buildDishes(box) {
   const q = norm(S.q.trim()), sh = box.parentElement && box.parentElement.querySelector('#sortHint'); if (sh) sh.hidden = !(q && S.ord);
   let list, extra = 0; const cat = effCat();
   if (q) { const r = searchList(q); list = r.list; extra = r.extra; } else list = cat ? itemsOf(cat.id) : [];
-  if (!list.length) { box.append(h('div', { class: 'empty' }, q ? 'Nada coincide con la búsqueda.' : (cat ? 'Esta subcategoría no tiene platos. Toca "+ Plato".' : 'Esta categoría no tiene subcategorías. Agrégalas en Ajustes.'))); return; }
+  if (!list.length) { box.append(h('div', { class: 'empty' }, q ? 'Nada coincide con la búsqueda.' : (cat ? 'Esta subcategoría no tiene platos. Toca "+ Plato".' : 'Esta categoría no tiene subcategorías. Agrégalas con + Subcategoría.'))); return; }
   const wrap = h('div', { class: 'dishes' });
   list.forEach(it => wrap.append(dishCard(it, !!q)));
   if (extra > 0) wrap.append(h('div', { class: 'hint' }, 'Hay ' + extra + ' resultados más. Escribe más letras para afinar.'));
@@ -1943,7 +1949,6 @@ function setTabs(cur) {
   return h('div', { class: 'atabs', role: 'tablist', 'aria-label': 'Ajustes' }, SET_TABS.map(([k, l]) => h('button', { type: 'button', role: 'tab', 'data-tab': k, 'aria-selected': String(cur === k), on: { click: () => go('#ajustes/' + k) } }, l)));
 }
 function setPane(k, m) {
-  if (k === 'secciones') return h('div', {}, h('h2', { class: 'disp', style: 'font-size:22px;margin-bottom:12px' }, 'Categorías y subcategorías'), sectionsForm());
   if (k === 'password') return h('div', {}, h('h2', { class: 'disp', style: 'font-size:22px;margin-bottom:12px' }, 'Cambiar contraseña'), passwordCard());
   if (k === 'qr') return h('div', {}, h('h2', { class: 'disp', style: 'font-size:22px;margin-bottom:12px' }, 'Código QR'), qrCard());
   if (k === 'respaldo') return h('div', {}, h('h2', { class: 'disp', style: 'font-size:22px;margin-bottom:12px' }, 'Respaldo'), backupCard());
@@ -1954,7 +1959,7 @@ function setPane(k, m) {
 }
 /* Escritorio y tableta: una sola página con índice que acompaña */
 function settingsPage(R, m) {
-  const secs = (R.a === 'local' ? [['local', 'Local', () => localCard()]] : []).concat(m === 'd' ? [] : [['secciones', 'Categorías', () => sectionsForm()]]).concat([['qr', 'Código QR', () => qrCard()], ['password', 'Contraseña', () => passwordCard()], ['respaldo', 'Respaldo', () => backupCard()], ['versiones', 'Versiones', () => versionsCard()]]);   // «Local» queda oculto: solo se abre con #ajustes/local (para el programador)
+  const secs = (R.a === 'local' ? [['local', 'Local', () => localCard()]] : []).concat([['qr', 'Código QR', () => qrCard()], ['password', 'Contraseña', () => passwordCard()], ['respaldo', 'Respaldo', () => backupCard()], ['versiones', 'Versiones', () => versionsCard()]]);   // «Local» queda oculto: solo se abre con #ajustes/local (para el programador)
   const full = { local: 'Datos del local', secciones: 'Categorías y subcategorías', qr: 'Código QR', password: 'Cambiar contraseña', respaldo: 'Respaldo', versiones: 'Versiones anteriores' };
   const idx = h('nav', { class: 'aidx', 'aria-label': 'En esta página' }, ...secs.map(([k, l]) => h('a', { href: '#ajustes/' + k, 'data-k': k, on: { click: e => { e.preventDefault(); goSec(k, true); } } }, l)));
   const body = h('div', { class: 'abody' }, ...secs.map(([k, , f]) => h('section', { class: 'asec', id: 'aj-' + k, 'data-k': k, 'aria-labelledby': 'ajh-' + k }, h('h2', { class: 'disp', id: 'ajh-' + k }, full[k]), f())));
@@ -1989,16 +1994,15 @@ function settingsPage(R, m) {
 }
 function scrAjustes(R, m) {
   if (m !== 'm') return settingsPage(R, m);
-  const sub = ['local', 'secciones', 'password', 'qr', 'versiones'].includes(R.a) ? R.a : '';
+  const sub = ['local', 'password', 'qr', 'versiones'].includes(R.a) ? R.a : '';
   if (sub) {
-    const T = { local: 'Datos del local', secciones: 'Categorías y subcategorías', password: 'Cambiar contraseña', qr: 'Código QR', versiones: 'Versiones anteriores' }[sub];
-    const body = sub === 'local' ? localCard() : sub === 'secciones' ? sectionsForm() : sub === 'password' ? passwordCard() : sub === 'qr' ? qrCard() : versionsCard();
+    const T = { local: 'Datos del local', password: 'Cambiar contraseña', qr: 'Código QR', versiones: 'Versiones anteriores' }[sub];
+    const body = sub === 'local' ? localCard() : sub === 'password' ? passwordCard() : sub === 'qr' ? qrCard() : versionsCard();
     return h('div', { class: 'pad', 'data-testid': 'settings-' + sub }, h('div', { class: 'row', style: 'margin:0 -8px' }, h('a', { class: 'bk', href: '#ajustes', 'aria-label': 'Volver a Ajustes', style: 'width:48px;height:48px;display:grid;place-items:center' }, ic('back', 24, 2.2)), h('h1', { class: 'disp h1' }, T)), body);
   }
   const it = (href, i, t, hp) => h('a', { href, class: 'it', 'data-set': href.split('/')[1] }, h('span', { class: 'iic' }, ic(i, 20)), h('div', { class: 'grow' }, h('b', {}, t), hp ? h('div', { class: 'help' }, hp) : null), h('span', { class: 'chev' }, ic('chev', 18)));
-  const secs = D.groups.length + (D.cats.some(loose) ? 1 : 0);
   return h('div', { class: 'pad', 'data-testid': 'settings' }, h('h1', { class: 'disp h1' }, 'Ajustes'),
-    h('div', { class: 'card' }, it('#ajustes/secciones', 'list', 'Categorías y subcategorías', plural(secs, 'categoría', 'categorías') + ' · ' + plural(D.cats.length, 'subcategoría', 'subcategorías')), h('div', { class: 'sep' }), it('#ajustes/password', 'lock', 'Cambiar contraseña'), h('div', { class: 'sep' }), it('#ajustes/qr', 'shop', 'Código QR', 'Para pegar en las mesas')),
+    h('div', { class: 'card' }, it('#ajustes/password', 'lock', 'Cambiar contraseña'), h('div', { class: 'sep' }), it('#ajustes/qr', 'shop', 'Código QR', 'Para pegar en las mesas')),
     h('div', { class: 'cap', style: 'padding:4px 4px 0' }, 'Respaldo'), backupCard(),
     h('div', { class: 'card' }, it('#ajustes/versiones', 'history', 'Versiones anteriores', 'Vuelve a una versión de los últimos cambios')),
     h('button', { type: 'button', class: 'btn danger block', id: 'logout', style: 'margin-top:auto', on: { click: logout } }, 'Salir'));
@@ -2388,7 +2392,7 @@ async function nsCreate() {
   if (NS.edit) {
     const e = NS.edit; NS.done = true; $('#nsDlg').close();
     e.name = name; e.days = NS.mode === 'timed' ? NS.days.slice().sort((a, b) => a - b) : []; e.from = NS.mode === 'timed' ? NS.from : 0; e.to = NS.mode === 'timed' ? NS.to : 24;
-    markChanged(); rebuildTabs(); rebuildPop(); drawSubs(); drawHead(); drawTable(); renderAside(); dimNav(); focusTab(e.id);
+    markChanged(); deskRefresh(); focusTab(e.id);
     toast('Categoría guardada'); return;
   }
   if (!(await closeEditor())) return;
@@ -2396,24 +2400,30 @@ async function nsCreate() {
   const g = addGroup(NS.mode === 'timed' ? { name, days: NS.days.slice().sort((a, b) => a - b), from: NS.from, to: NS.to } : { name });
   markChanged(); S.g = g.id; S.c = ''; S.q = '';
   const si = $('#deskSearch'); if (si) si.value = ''; const cq = $('#catSearch'); if (cq) cq.value = '';
-  syncUrl(); rebuildTabs(); rebuildPop(); drawSubs(); drawHead(); drawTable(); renderAside(); dimNav(); focusTab(g.id);
+  syncUrl(); deskRefresh(); focusTab(g.id);
   toast('Categoría creada');
 }
 /* ----- ventana "Subcategoría": renombrar, nota, cambiar de sección, quitar ----- */
 const CS = { c: null, g: '' };
-function openCatEdit(c) {
+function openCatEdit(c, isNew) {
   if (!c) return; closePop({ focus: false });
-  CS.c = c; CS.g = c.g || '';
+  CS.c = c; CS.g = c.g || ''; CS.isNew = !!isNew; CS.saved = false;
+  $('#csTitle').textContent = isNew ? 'Nueva subcategoría' : 'Subcategoría'; $('#csDel').hidden = !!isNew;
   $('#csName').value = c.name || ''; $('#csNote').value = c.sub || ''; $('#csErr').textContent = '';
   const sel = selectOf([['', 'Sin categoría']].concat(D.groups.map(g => [g.id, g.name || '(sin nombre)'])), CS.g, v => { CS.g = v; }, { id: 'csSec' });
   $('#csSecBox').replaceChildren(sel);
   $('#csDlg').showModal(); $('#csName').focus(); $('#csName').select();
 }
-function csRefresh() { rebuildTabs(); rebuildPop(); drawSubs(); drawHead(); drawTable(); renderAside(); dimNav(); }
+function deskRefresh() {
+  if (MODE() !== 'd') { render({ keep: true }); return; }
+  rebuildTabs(); rebuildPop(); drawSubs(); drawHead(); drawTable(); renderAside(); dimNav();
+}
+function csRefresh() { deskRefresh(); }
 (function csInit() {
   const d = $('#csDlg');
   $('#csName').addEventListener('input', () => { $('#csErr').textContent = ''; });
   $('#csCancel').addEventListener('click', () => d.close());
+  d.addEventListener('close', () => { if (CS.isNew && !CS.saved && CS.c) { D.cats = D.cats.filter(x => x !== CS.c); CS.c = null; csRefresh(); } });
   $('#csForm').addEventListener('submit', async e => {
     e.preventDefault(); const c = CS.c; if (!c) return;
     const name = $('#csName').value.trim(); if (!name) { $('#csErr').textContent = 'Escribe un nombre.'; $('#csName').focus(); return; }
@@ -2421,7 +2431,7 @@ function csRefresh() { rebuildTabs(); rebuildPop(); drawSubs(); drawHead(); draw
     if (moved && !(await closeEditor())) return;
     c.name = name; c.sub = $('#csNote').value.trim(); c.g = CS.g;
     if (moved && S.c === c.id) S.c = '';
-    d.close(); markChanged(); syncUrl(); csRefresh(); toast('Subcategoría guardada');
+    CS.saved = true; d.close(); markChanged(); syncUrl(); csRefresh(); toast(CS.isNew ? 'Subcategoría creada' : 'Subcategoría guardada');
   });
   $('#csDel').addEventListener('click', async () => {
     const c = CS.c; if (!c) return;
@@ -2442,7 +2452,7 @@ function csRefresh() { rebuildTabs(); rebuildPop(); drawSubs(); drawHead(); draw
     if (!(await ask({ title: '¿Quitar la categoría "' + (g.name || 'sin nombre') + '"?', text: 'Sus subcategorías y platos no se borran: quedan sueltos, sin categoría.', ok: 'Quitar categoría', danger: true }))) return;
     if (!(await closeEditor())) return;
     NS.done = true; d.close(); removeGroup(g.id); if (S.g === g.id) { S.g = ''; S.c = ''; }
-    markChanged(); syncUrl(); rebuildTabs(); rebuildPop(); drawSubs(); drawHead(); drawTable(); renderAside(); dimNav(); toast('Categoría quitada');
+    markChanged(); syncUrl(); deskRefresh(); toast('Categoría quitada');
   });
   $('#nsName').addEventListener('input', () => { $('#nsErr').textContent = ''; });
   $('#nsAlways').addEventListener('click', () => { NS.mode = 'always'; $('#nsErr').textContent = ''; nsPaint(); });
