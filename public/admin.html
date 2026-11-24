@@ -2351,19 +2351,19 @@ function deskRefresh() {
 }
 function csDrawEx() {
   const box = $('#csExBox'); if (!box) return;
-  const exd = h('textarea', { id: 'csExDesc', rows: 2, maxlength: 200, placeholder: 'Ej.: Salsas extras 2x$500', style: 'min-height:64px', 'aria-label': 'Descripción de extras' }); exd.value = CS.exd || '';
+  const exd = h('textarea', { id: 'csExDesc', rows: 2, maxlength: 200, placeholder: 'Ej.: Hasta 3 por Shawarma', style: 'min-height:64px', 'aria-label': 'Texto de ayuda' }); exd.value = CS.exd || '';
   exd.addEventListener('input', () => { CS.exd = exd.value; });
-  const ext = h('input', { id: 'csExTitle', value: CS.ext || '', maxlength: 40, autocomplete: 'off', placeholder: 'Extras', 'aria-label': 'Título del cuadro' });
+  const ext = h('input', { id: 'csExTitle', value: CS.ext || '', maxlength: 40, autocomplete: 'off', placeholder: 'Ej.: Elige tus ingredientes', 'aria-label': 'Título del cuadro rojo' });
   ext.addEventListener('input', () => { CS.ext = ext.value; });
-  box.replaceChildren(h('label', { for: 'csExTitle' }, 'Título del cuadro (ej.: Extras, Ingredientes)'), ext, h('label', { for: 'csExDesc', style: 'margin-top:10px' }, 'Descripción'), exd, h('label', { style: 'margin-top:10px' }, 'Lista'),
+  box.replaceChildren(h('label', {}, 'Cuadro rojo en los platos'), h('div', { class: 'help', style: 'margin-bottom:6px' }, 'Aparece en todos los platos de esta subcategoría. Si dejas todo vacío, no se muestra.'), h('label', { for: 'csExTitle', style: 'margin-top:6px' }, 'Título'), ext, h('label', { for: 'csExDesc', style: 'margin-top:10px' }, 'Texto de ayuda'), exd, h('label', { style: 'margin-top:10px' }, 'Opciones'),
     ...CS.ex.map((x, i) => {
-      const n = h('input', { value: x.n, maxlength: 80, autocomplete: 'off', placeholder: 'Ej.: Salsa árabe', 'aria-label': 'Nombre del extra' });
+      const n = h('input', { value: x.n, maxlength: 80, autocomplete: 'off', placeholder: 'Ej.: Salsa árabe', 'aria-label': 'Nombre de la opción' });
       n.addEventListener('input', () => { x.n = n.value; });
-      const p = priceInput(x, 'p', { placeholder: '$0', class: 'num', 'aria-label': 'Precio del extra' });
-      return h('div', { class: 'exrow' }, n, p, h('button', { type: 'button', class: 'btn ghost sm', 'aria-label': 'Quitar extra', on: { click: () => { CS.ex.splice(i, 1); csDrawEx(); } } }, '✕'));
+      const p = priceInput(x, 'p', { placeholder: '$0', class: 'num', 'aria-label': 'Precio de la opción' });
+      return h('div', { class: 'exrow' }, n, p, h('button', { type: 'button', class: 'btn ghost sm', 'aria-label': 'Quitar opción', on: { click: () => { CS.ex.splice(i, 1); csDrawEx(); } } }, '✕'));
     }),
-    h('button', { type: 'button', class: 'btn ghost sm', id: 'addEx', disabled: CS.ex.length >= 30, on: { click: () => { CS.ex.push({ n: '', p: '' }); csDrawEx(); const ins = box.querySelectorAll('.exrow input'); if (ins.length) ins[ins.length - 2].focus(); } } }, '+ Agregar extra'),
-    h('div', { class: 'help' }, CS.ex.length >= 30 ? 'Llegaste al máximo de 30 extras.' : 'Aparece en un cuadro rojo en todos los platos de esta subcategoría. Sin descripción ni lista, no se muestra.'));
+    h('button', { type: 'button', class: 'btn ghost sm', id: 'addEx', disabled: CS.ex.length >= 30, on: { click: () => { CS.ex.push({ n: '', p: '' }); csDrawEx(); const ins = box.querySelectorAll('.exrow input'); if (ins.length) ins[ins.length - 2].focus(); } } }, '+ Agregar opción'),
+    h('div', { class: 'help' }, CS.ex.length >= 30 ? 'Llegaste al máximo de 30 opciones.' : 'Cada fila es una opción; el precio es opcional.'));
 }
 function csRefresh() { deskRefresh(); }
 (function csInit() {
