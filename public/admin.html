@@ -371,6 +371,9 @@ h1.h1{font-size:26px;font-weight:700;line-height:1.15}
 #csDlg h2{font-family:var(--disp);font-size:22px;margin-bottom:14px}
 #csDlg form{display:flex;flex-direction:column;gap:14px}
 #csDlg .acts{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap}
+@keyframes csnudge{0%,100%{box-shadow:0 0 0 0 rgba(200,48,28,.55)}50%{box-shadow:0 0 0 8px rgba(200,48,28,0)}}
+#csOk.nudge{animation:csnudge .7s ease-in-out 2}
+#csOk:disabled{opacity:.45;cursor:not-allowed}
 .exrow{display:grid;grid-template-columns:1fr 104px 48px;gap:8px;margin-bottom:8px}
 .exrow .btn{padding:0;min-width:0}
 .sname{flex:1;min-width:0;display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px;border:0;background:none;text-align:left;padding:0 10px 0 2px;font-weight:600;font-size:14px;border-radius:10px}
@@ -511,7 +514,8 @@ h1.h1{font-size:26px;font-weight:700;line-height:1.15}
     <div class="field"><label for="csNote">Nota (opcional)</label><input id="csNote" maxlength="200" autocomplete="off"></div>
     <div class="field"><label for="csSec">Categoría</label><div id="csSecBox"></div></div>
     <div class="field" id="csExBox"></div>
-    <div class="acts"><button type="button" id="csDel" class="btn danger">Quitar</button><button type="button" id="csCancel" class="btn ghost">Cancelar</button><button type="submit" class="btn primary">Guardar</button></div>
+    <div class="err" id="csWarn" role="alert"></div>
+    <div class="acts"><button type="button" id="csDel" class="btn danger">Quitar</button><button type="button" id="csCancel" class="btn ghost">Cancelar</button><button type="submit" id="csOk" class="btn primary">Guardar</button></div>
   </form>
 </dialog>
 <div id="announce" class="sr" role="status" aria-live="polite"></div>
@@ -2338,16 +2342,24 @@ const CS = { c: null, g: '' };
 function openCatEdit(c, isNew) {
   if (!c) return; closePop({ focus: false });
   CS.c = c; CS.g = c.g || ''; CS.isNew = !!isNew; CS.saved = false;
-  CS.ex = (c.ex || []).map(x => ({ n: x.n || '', p: x.p || '' })); CS.exd = c.exd || ''; CS.ext = c.ext || ''; csDrawEx();
+  CS.ex = (c.ex || []).map(x => ({ n: x.n || '', p: x.p || '' })); CS.exd = c.exd || ''; CS.ext = c.ext || ''; csDrawEx(); $('#csWarn').textContent = '';
   $('#csTitle').textContent = isNew ? 'Nueva subcategoría' : 'Subcategoría'; $('#csDel').hidden = !!isNew;
   $('#csName').value = c.name || ''; $('#csNote').value = c.sub || ''; $('#csErr').textContent = '';
   const sel = selectOf([['', 'Sin categoría']].concat(D.groups.map(g => [g.id, g.name || '(sin nombre)'])), CS.g, v => { CS.g = v; }, { id: 'csSec' });
   $('#csSecBox').replaceChildren(sel);
-  $('#csDlg').showModal(); $('#csName').focus(); $('#csName').select();
+  $('#csDlg').showModal(); $('#csDlg').scrollTop = 0; CS.snap = csState(); csSync(); $('#csName').focus(); $('#csName').select();
 }
 function deskRefresh() {
   if (MODE() !== 'd') { render({ keep: true }); return; }
   rebuildTabs(); rebuildPop(); drawSubs(); drawHead(); drawTable(); renderAside(); dimNav();
+}
+const csState = () => JSON.stringify([$('#csName').value.trim(), $('#csNote').value.trim(), CS.g, (CS.ext || '').trim(), (CS.exd || '').trim(), CS.ex.filter(x => (x.n || '').trim()).map(x => [x.n.trim(), (x.p || '').trim()])]);
+const csSync = () => { const ok = $('#csOk'); if (ok) ok.disabled = csState() === CS.snap; };
+function csNudge() {
+  const d = $('#csDlg'), ok = $('#csOk');
+  $('#csWarn').textContent = 'Tienes cambios sin guardar. Guarda o pulsa Cancelar para descartarlos.';
+  d.scrollTo({ top: d.scrollHeight, behavior: 'smooth' });
+  ok.classList.remove('nudge'); void ok.offsetWidth; ok.classList.add('nudge'); ok.focus({ preventScroll: true });
 }
 function csDrawEx() {
   const box = $('#csExBox'); if (!box) return;
@@ -2360,15 +2372,22 @@ function csDrawEx() {
       const n = h('input', { value: x.n, maxlength: 80, autocomplete: 'off', placeholder: 'Ej.: Salsa árabe', 'aria-label': 'Nombre de la opción' });
       n.addEventListener('input', () => { x.n = n.value; });
       const p = priceInput(x, 'p', { placeholder: '$0', class: 'num', 'aria-label': 'Precio de la opción' });
-      return h('div', { class: 'exrow' }, n, p, h('button', { type: 'button', class: 'btn ghost sm', 'aria-label': 'Quitar opción', on: { click: () => { CS.ex.splice(i, 1); csDrawEx(); } } }, '✕'));
+      return h('div', { class: 'exrow' }, n, p, h('button', { type: 'button', class: 'btn ghost sm', 'aria-label': 'Quitar opción', on: { click: () => { CS.ex.splice(i, 1); csDrawEx(); csSync(); } } }, '✕'));
     }),
-    h('button', { type: 'button', class: 'btn ghost sm', id: 'addEx', disabled: CS.ex.length >= 30, on: { click: () => { CS.ex.push({ n: '', p: '' }); csDrawEx(); const ins = box.querySelectorAll('.exrow input'); if (ins.length) ins[ins.length - 2].focus(); } } }, '+ Agregar opción'),
+    h('button', { type: 'button', class: 'btn ghost sm', id: 'addEx', disabled: CS.ex.length >= 30, on: { click: () => { CS.ex.push({ n: '', p: '' }); csDrawEx(); csSync(); const ins = box.querySelectorAll('.exrow input'); if (ins.length) ins[ins.length - 2].focus(); } } }, '+ Agregar opción'),
     h('div', { class: 'help' }, CS.ex.length >= 30 ? 'Llegaste al máximo de 30 opciones.' : 'Cada fila es una opción; el precio es opcional.'));
 }
 function csRefresh() { deskRefresh(); }
 (function csInit() {
   const d = $('#csDlg');
   $('#csName').addEventListener('input', () => { $('#csErr').textContent = ''; });
+  d.addEventListener('input', () => { $('#csWarn').textContent = ''; csSync(); });
+  d.addEventListener('change', csSync);
+  const outside = e => { const r = d.getBoundingClientRect(); return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom; };
+  let downOut = false;
+  d.addEventListener('pointerdown', e => { downOut = outside(e); });
+  d.addEventListener('click', e => { if (!downOut || !outside(e)) return; downOut = false; if (csState() === CS.snap) d.close(); else csNudge(); });
+  d.addEventListener('cancel', e => { if (csState() !== CS.snap) { e.preventDefault(); csNudge(); } });
   $('#csCancel').addEventListener('click', () => d.close());
   d.addEventListener('close', () => { if (CS.isNew && !CS.saved && CS.c) { D.cats = D.cats.filter(x => x !== CS.c); CS.c = null; csRefresh(); } });
   $('#csForm').addEventListener('submit', async e => {
