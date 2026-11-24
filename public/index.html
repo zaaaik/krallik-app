@@ -439,8 +439,8 @@ function renderDesc(text, nt){
   });
 }
 let openIt = null;
-/* URL del modelo 3D: el propio del plato (.glb subido) manda sobre los de ejemplo */
-const modelUrl = it => it.glb || (it.m ? '/models/' + it.m + '.glb' : '');
+/* URL del modelo 3D: solo el .glb subido al plato (sin modelos de ejemplo) */
+const modelUrl = it => it.glb || '';
 function openDetail(i, fromPop){
   const it = ITEMS[i]; if(!it) return;
   openIt = it; curM = modelUrl(it);
