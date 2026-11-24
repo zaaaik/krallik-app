@@ -200,7 +200,7 @@
   {
    "id": "c6",
    "name": "Hamburguesas con papas",
-   "sub": "CHOCLO - CEBOLLIN - QUESO CABRA - QUESO MANTECOSO - REPOLLO MORADO - TOMATE - TRILOGIA DE PIMIENTOS - LECHUGA - PEPINILLOS - HUMMUS - CEBOLLA CARAMELIZADA - CHAMPIÑON - PALTA - TOCINO",
+   "sub": "",
    "ex": [
     {
      "n": "Choclo",
@@ -211,15 +211,15 @@
      "p": ""
     },
     {
-     "n": "Queso de cabra",
+     "n": "Queso de Cabra",
      "p": ""
     },
     {
-     "n": "Queso mantecoso",
+     "n": "Queso Mantecoso",
      "p": ""
     },
     {
-     "n": "Repollo morado",
+     "n": "Repollo Morado",
      "p": ""
     },
     {
@@ -227,7 +227,7 @@
      "p": ""
     },
     {
-     "n": "Trilogia de pimientos",
+     "n": "Trilogia de Pimientos",
      "p": ""
     },
     {
@@ -243,11 +243,11 @@
      "p": ""
     },
     {
-     "n": "Cebolla caramelizada",
+     "n": "Cebolla Caramelizada",
      "p": ""
     },
     {
-     "n": "Champiñones",
+     "n": "Champiñon",
      "p": ""
     }
    ],
