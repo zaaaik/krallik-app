@@ -111,6 +111,7 @@ function cookie(req, value, maxAge) {
 
 // ---- freno a intentos de contraseña ----
 const fails = new Map();
+const hitRate = new Map(), itemIds = new Map();
 function blocked(ip) { const f = fails.get(ip); return f && f.until > Date.now(); }
 function fail(ip) {
   const f = fails.get(ip) || { n: 0, until: 0 };
@@ -174,9 +175,9 @@ async function handle(req, res) {
   if (url.pathname === '/healthz') return send(res, 200, 'ok');
   if (url.pathname === '/favicon.ico') return send(res, 204, '');
 
-  if (method === 'GET' && (parts[0] === 'vendor' || parts[0] === 'models' || url.pathname === '/dishes.js')) {
+  if (method === 'GET' && (parts[0] === 'vendor' || parts[0] === 'models' || parts[0] === 'fonts' || parts[0] === 'img' || url.pathname === '/dishes.js')) {
     const ext = path.extname(url.pathname);
-    const type = { '.js': 'application/javascript; charset=utf-8', '.glb': 'model/gltf-binary' }[ext];
+    const type = { '.js': 'application/javascript; charset=utf-8', '.glb': 'model/gltf-binary', '.woff2': 'font/woff2', '.webp': 'image/webp', '.png': 'image/png' }[ext];
     if (!type) return send(res, 404, 'No encontrado');
     return file(res, url.pathname, type, 'public, max-age=86400');
   }
@@ -195,6 +196,24 @@ async function handle(req, res) {
     if (!MODEL_NAME.test(name)) return send(res, 404, 'No encontrado');
     let data; try { data = fs.readFileSync(path.join(MODELS, name)); } catch { return send(res, 404, 'No encontrado'); }
     return send(res, 200, data, 'model/gltf-binary', { 'Cache-Control': 'public, max-age=31536000, immutable' }, 'mu:' + name);
+  }
+
+  // Contador anónimo de visitas: solo suma +1 al día (sin IP, sin cookies). Límite por IP para que nadie lo infle.
+  if (parts[0] === 'api' && parts[1] === 'hit' && parts[2] && method === 'POST') {
+    const ip = clientIp(req), now = Date.now(), b = hitRate.get(ip) || { n: 0, t: now };
+    if (now - b.t > 60000) { b.n = 0; b.t = now; }
+    b.n++; hitRate.set(ip, b);
+    if (hitRate.size > 5000) for (const [k, v] of hitRate) if (now - v.t > 60000) hitRate.delete(k);
+    if (b.n > 120) return send(res, 429, '');
+    const r = store.validSlug(parts[2]) && store.getRestaurant(parts[2]);
+    if (!r) return send(res, 404, '');
+    let body = {}; try { body = await readBody(req, 512); } catch { return send(res, 400, ''); }
+    if (body.t === 'v') { store.hit(r.slug, 'v'); if (body.q) store.hit(r.slug, 'q'); }
+    else if (body.t === 'd' && typeof body.id === 'string') {
+      let c = itemIds.get(r.slug); if (!c || c.upd !== r.updated) { try { c = { upd: r.updated, ids: new Set(JSON.parse(r.menu).items.map(i => i.id)) }; itemIds.set(r.slug, c); } catch { c = null; } }
+      if (c && c.ids.has(body.id)) store.hit(r.slug, 'd:' + body.id);
+    }
+    return send(res, 204, '');
   }
 
   // API pública: el menú
@@ -225,6 +244,7 @@ async function handle(req, res) {
     if (!r) return json(res, 401, { error: 'login' });
 
     if (action === 'me' && method === 'GET') return json(res, 200, { ok: 1, name: r.name });
+    if (action === 'stats' && method === 'GET') return json(res, 200, store.statsFor(slug, Number(url.searchParams.get('days'))));
     if (action === 'menu' && method === 'PUT') {
       const saved = store.saveMenu(slug, await readBody(req, 4 * 1024 * 1024));
       return json(res, 200, { ok: 1, items: saved.items.length });

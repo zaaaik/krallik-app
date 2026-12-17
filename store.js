@@ -18,6 +18,7 @@ db.exec(`
     id INTEGER PRIMARY KEY AUTOINCREMENT, slug TEXT NOT NULL, menu TEXT NOT NULL, at INTEGER NOT NULL
   );
   CREATE TABLE IF NOT EXISTS secrets (k TEXT PRIMARY KEY, v TEXT NOT NULL);
+  CREATE TABLE IF NOT EXISTS stats (slug TEXT NOT NULL, day TEXT NOT NULL, k TEXT NOT NULL, n INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (slug, day, k));
 `);
 
 // ---- contraseñas ----
@@ -58,6 +59,14 @@ function sessionSecret() {
 // ---- limpieza de lo que llega del panel ----
 const exOf = v => (Array.isArray(v) ? v : []).slice(0, 30).map(x => ({ n: str(x && x.n, 80), p: str(x && x.p, 40) })).filter(x => x.n);
 const str = (v, n) => String(v ?? '').replace(/<[^>]*>/g, '').trim().slice(0, n);
+// precio en pesos como entero (acepta número o texto antiguo como "$8.500"); null si no hay precio válido
+function priceOf(v) {
+  if (typeof v === 'number') return Number.isFinite(v) && v >= 0 && v <= 99999999 ? Math.round(v) : null;
+  const m = /^\$?\s*(\d[\d.]*)$/.exec(String(v ?? '').trim()); if (!m) return null;
+  const n = Number(m[1].replace(/\./g, '')); return Number.isFinite(n) && n <= 99999999 ? n : null;
+}
+// variantes: el precio principal (p) lleva su etiqueta (pl); las demás van en v [{l, p}], p. ej. "Con papas" / "Sin papas"
+const variantsOf = v => (Array.isArray(v) ? v : []).slice(0, 6).map(x => ({ l: str(x && x.l, 40), p: priceOf(x && x.p) })).filter(x => x.l || x.p != null);
 // Title Case en español: mayúscula inicial en cada palabra, salvo conectores (de, y, con...) que no abren el título.
 const SMALL = new Set(['de', 'del', 'la', 'las', 'el', 'los', 'y', 'e', 'o', 'u', 'a', 'al', 'con', 'sin', 'en', 'por', 'para', 'un', 'una', 'the', 'of', 'on', 'and', 'with']);
 const ACRONYM = new Set(['ipa', 'bbq', 'xl', 'xxl', 'pet']);
@@ -96,14 +105,21 @@ function clean(d) {
     ids.add(id);
     cats.push({ id, name: str(c.name, 80), sub: str(c.sub, 200), g: gids.has(c.g) ? c.g : '', ...(exOf(c.ex).length ? { ex: exOf(c.ex) } : {}), ...(str(c.exd, 200) ? { exd: str(c.exd, 200) } : {}), ...(str(c.ext, 40) ? { ext: str(c.ext, 40) } : {}) });
   }
-  const items = [];
+  const items = [], iids = new Set();
   for (const i of Array.isArray(d.items) ? d.items.slice(0, 3000) : []) {
     if (!ids.has(i.c)) continue;
+    // id estable del plato: las promociones lo usan para elegir platos concretos
+    let iid = typeof i.id === 'string' && /^[a-zA-Z0-9_-]{1,40}$/.test(i.id) ? i.id : '';
+    const until = Math.round(Number(i.until)) || 0;   // agotado hasta esta hora (milisegundos); sin valor = hasta que lo repongan
+    if (!iid || iids.has(iid)) { do { iid = 'i' + crypto.randomBytes(5).toString('hex'); } while (iids.has(iid)); }
+    iids.add(iid);
     const sp = i.nt === undefined ? splitNotes(str(i.d, 700)) : null;   // datos antiguos: las notas salen de la descripción
     items.push({
-      c: i.c, n: titleCase(str(i.n, 120)), d: sp ? str(sp.d, 400) : str(i.d, 400), nt: sp ? str(sp.nt, 300) : str(i.nt, 300), p: str(i.p, 40),
+      id: iid, c: i.c, n: titleCase(str(i.n, 120)), d: sp ? str(sp.d, 400) : str(i.d, 400), nt: sp ? str(sp.nt, 300) : str(i.nt, 300), p: priceOf(i.p),
+      ...(str(i.pl, 40) ? { pl: str(i.pl, 40) } : {}), ...(variantsOf(i.v).length ? { v: variantsOf(i.v) } : {}),
       m: ['shawarma', 'tabla'].includes(i.m) ? i.m : '',
-      veg: i.veg ? 1 : 0, off: i.off ? 1 : 0,
+      veg: i.veg ? 1 : 0, off: i.off && !(until && until <= Date.now()) ? 1 : 0,
+      ...(i.off && until > Date.now() ? { until } : {}),
       img: IMG_RE.test(i.img) ? i.img : '',
       glb: GLB_RE.test(i.glb) ? i.glb : '',
       ...(dimsOf(i.md) ? { md: dimsOf(i.md) } : {}),
@@ -132,13 +148,17 @@ function clean(d) {
       csSeen.add(c); return true;
     });
     const pct = Math.round(Number(p.pct)) || 0;
+    const amt = Math.round(Number(p.amt)) || 0;   // descuento fijo en pesos por plato (p. ej. -$1.000)
+    const idList = v => [...new Set((Array.isArray(v) ? v : []).filter(x => typeof x === 'string' && iids.has(x)))].slice(0, 400);
+    const only = idList(p.only), skip = idList(p.skip);   // solo estos platos / todos menos estos
     promos.push({
       id, title: str(p.title, 80), text, on: p.on !== false, days: daysOf(p.days), from: hourOf(p.from, 18), to: hourOf(p.to, 23),
-      pct: Math.min(90, Math.max(0, pct)), scopeG, scopeCs,
+      pct: Math.min(90, Math.max(0, pct)), ...(amt > 0 ? { amt: Math.min(1000000, amt) } : {}), scopeG, scopeCs,
+      ...(only.length ? { only } : {}), ...(skip.length ? { skip } : {}),
     });
   }
-  const url = str(d.url, 200);
-  return { name: str(d.name, 80) || 'Menú', ...(/^https?:\/\/[^\s<>"']+$/i.test(url) ? { url } : {}), groups, cats, items, promos };
+  const url = str(d.url, 200), close = Number.isInteger(d.close) && d.close >= 0 && d.close <= 23 ? d.close : null;   // hora de cierre del local (para "agotado hasta el cierre")
+  return { name: str(d.name, 80) || 'Menú', ...(/^https?:\/\/[^\s<>"']+$/i.test(url) ? { url } : {}), ...(close != null ? { close } : {}), groups, cats, items, promos };
 }
 
 // Reparte las categorías existentes en secciones, según su nombre. Solo si el menú aún no tiene secciones.
@@ -189,10 +209,35 @@ function ensureGroups() {
     else {
       const items = cur.items || [];
       const needNotes = items.some(i => i.nt === undefined && splitNotes(i.d).nt);
+      const needIds = items.some(i => !i.id);
       const needPromos = cur.promo && !Array.isArray(cur.promos);   // datos antiguos: una sola promoción (ahora son varias)
-      if (needNotes || needPromos || items.some(i => titleCase(i.n) !== i.n)) saveMenu(slug, cur);   // y nombres a Title Case
+      if (needNotes || needPromos || needIds || items.some(i => titleCase(i.n) !== i.n)) saveMenu(slug, cur);   // y nombres a Title Case
     }
   }
+}
+
+// ---- estadísticas: solo contadores por día (sin IP, sin cookies, sin datos personales) ----
+const dayFmt = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Santiago', year: 'numeric', month: '2-digit', day: '2-digit' });
+const chileDay = (d = new Date()) => dayFmt.format(d);
+let lastPrune = 0;
+function hit(slug, k) {
+  db.prepare('INSERT INTO stats (slug, day, k, n) VALUES (?, ?, ?, 1) ON CONFLICT (slug, day, k) DO UPDATE SET n = n + 1').run(slug, chileDay(), k);
+  if (Date.now() - lastPrune > 86400000) { lastPrune = Date.now(); db.prepare('DELETE FROM stats WHERE day < ?').run(chileDay(new Date(Date.now() - 400 * 86400000))); }
+}
+// días = cuántos días hacia atrás (1 = solo hoy). Devuelve serie diaria, totales, platos más vistos y últimas publicaciones.
+function statsFor(slug, days) {
+  days = Math.max(1, Math.min(90, Math.round(days) || 7));
+  const list = []; for (let i = days - 1; i >= 0; i--) list.push(chileDay(new Date(Date.now() - i * 86400000)));
+  const rows = db.prepare('SELECT day, k, n FROM stats WHERE slug = ? AND day >= ?').all(slug, list[0]);
+  const series = list.map(d => ({ d, v: 0, q: 0 })), at = new Map(series.map(x => [x.d, x])), dish = {};
+  for (const r of rows) {
+    const x = at.get(r.day); if (!x) continue;
+    if (r.k === 'v') x.v += r.n; else if (r.k === 'q') x.q += r.n; else if (r.k.startsWith('d:')) dish[r.k.slice(2)] = (dish[r.k.slice(2)] || 0) + r.n;
+  }
+  const top = Object.entries(dish).sort((a, b) => b[1] - a[1]).slice(0, 8).map(([id, n]) => ({ id, n }));
+  const saves = db.prepare('SELECT at FROM history WHERE slug = ? ORDER BY id DESC LIMIT 6').all(slug).map(r => r.at);
+  const cur = getRestaurant(slug); if (cur && !saves.length) saves.push(cur.updated);
+  return { series, v: series.reduce((a, x) => a + x.v, 0), q: series.reduce((a, x) => a + x.q, 0), top, saves };
 }
 
 // ---- operaciones ----
@@ -239,7 +284,7 @@ function setPassword(slug, pw) {
 module.exports = {
   splitNotes,
   verifyPasswordAsync,
-  titleCase,
+  titleCase, priceOf, hit, statsFor,
   db, DATA_DIR, IMG_RE, GLB_RE, hooks, hashPassword, verifyPassword, randomPassword, sessionSecret, clean, validSlug,
   getRestaurant, listRestaurants, createRestaurant, saveMenu, setPassword, ensureGroups, listVersions, restoreVersion,
 };

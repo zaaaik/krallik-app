@@ -3,11 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#ffffff">
+<meta name="theme-color" content="#e3262b">
 <meta name="description" content="Carta digital de Krallik: platos, tragos y promociones.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23111'/%3E%3Ctext x='16' y='23' font-size='20' font-family='sans-serif' font-weight='700' text-anchor='middle' fill='%23e0301e'%3EK%3C/text%3E%3C/svg%3E">
 <title>Menú</title>
 <style>
+@font-face{font-family:"Space Grotesk";src:url(/fonts/SpaceGrotesk-latin-wght.woff2) format("woff2");font-weight:300 700;font-style:normal;font-display:swap}
+@font-face{font-family:"Inter";src:url(/fonts/Inter-latin-wght.woff2) format("woff2");font-weight:100 900;font-style:normal;font-display:swap}
 :root{--bg:#fff;--ink:#111;--mute:#55554f;--soft:#6b6b6b;--line:#e4e4e0;--panel:#f3f2ee;--accent:#d62a14;--mark:#ffe45c;--dot:#bdbdb6}
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
 html{scroll-behavior:smooth}
@@ -81,6 +83,12 @@ body{overflow-wrap:anywhere}
 .p.disc{display:flex;flex-direction:column;align-items:flex-end;gap:1px}
 .p.disc .old{font-weight:500;font-size:.72em;color:var(--soft);text-decoration:line-through}
 .p.disc .now{color:var(--accent);font-weight:800}
+.p.multi{display:flex;flex-direction:column;align-items:flex-end;gap:3px}
+.p.multi .vr{display:flex;align-items:baseline;gap:8px;white-space:nowrap}
+.p.multi .vl{font-size:.7em;font-weight:500;color:var(--mute);font-family:inherit}
+.p.multi .vp{display:flex;align-items:baseline;gap:6px}
+.p.multi .old{font-weight:500;font-size:.72em;color:var(--soft);text-decoration:line-through}
+.p.multi.disc .now{color:var(--accent);font-weight:800}
 .row .d{font-size:13px;color:var(--mute);margin-top:3px}
 .tag{font-size:10px;font-weight:600;border:1px solid var(--ink);border-radius:5px;padding:0 4px;margin-left:6px;vertical-align:middle;letter-spacing:.04em}
 .veg{font-size:10px;font-weight:600;background:#dff3d6;border-radius:5px;padding:1px 5px;margin-left:6px;vertical-align:middle}
@@ -133,15 +141,147 @@ body{overflow-wrap:anywhere}
 .note{font-size:12px;color:var(--soft);text-align:center;min-height:1.4em}
 .note.warn{color:var(--accent);font-weight:600}
 #mv{position:absolute;width:2px;height:2px;opacity:0;pointer-events:none;left:-10px;top:-10px}
+
+/* ===== carta nueva: negro y rojo, portada con buscador ===== */
+:root{--bg:#09090a;--ink:#f4f4f5;--mute:#a0a0a8;--soft:#8e8e96;--line:#26262a;--panel:#131315;--accent:#e3262b;--dot:#3a3a3f}
+body{padding-bottom:calc(28px + env(safe-area-inset-bottom))}
+.hero{background:var(--accent);color:#fff;padding:20px 0 18px}
+.hero .wrap{display:block;padding-top:0}
+.hero .brand{font-size:26px;letter-spacing:.14em}
+.hsub{opacity:.92;font-size:14px;margin-top:2px;font-weight:500}
+.hero .search{padding-top:0;margin-top:14px}
+.hero .search input{height:48px;border:0;border-radius:99px;background:#fff;color:#15181c;padding:0 52px 0 18px;box-shadow:0 8px 24px -12px rgba(0,0,0,.5)}
+.hero .search input::placeholder{color:#6b6b6b}
+.hero #qx{background:var(--accent)}
+.hero :focus-visible{outline-color:#fff}
+#promos{margin-top:14px}
+.pgrid{display:flex;flex-direction:column;gap:8px}
+.pcard{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;text-align:left;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:11px 13px;color:var(--ink);transition:transform .12s,border-color .2s,background-color .2s}
+.pcard:hover{border-color:#3a3a3f;background:#18181b}
+.pcard:active{transform:scale(.99)}
+.pc-t{display:flex;flex-direction:column;gap:2px;min-width:0}
+.pc-t b{font-size:15px}
+.pc-t span{font-size:13px;color:var(--mute)}
+.ppill{flex:none;font-size:12px;font-weight:700;border-radius:8px;padding:3px 9px;background:#26262a;color:#c9c9cf;white-space:nowrap}
+.pcard.live{border-color:var(--accent);background:#1b1b1e}
+.pcard.live .ppill{background:rgba(227,38,43,.2);color:#ff7a7e}
+.pcard.soon{opacity:.85}
+.pcard.next{opacity:.6}
+.nav{background:rgba(9,9,10,.96);border-bottom:1px solid var(--line);margin-top:12px}
+.tabs a{color:var(--mute)}
+.tabs a:hover{color:var(--ink)}
+.tabs a.on{color:#fff}
+.subs{background:var(--panel)}
+.subs button{background:var(--bg);color:var(--ink);border-color:var(--line)}
+.subs button.on{background:rgba(227,38,43,.16);color:#ff7a7e;border-color:var(--accent)}
+section{margin-top:26px}
+section.frame,.cat.on{border-color:transparent}
+section.frame::before,.cat.on::before{display:none}
+section h2{font-size:24px}
+section .sub.ok{color:#ff7a7e}
+.cat{margin-top:22px}
+.cat h3{color:var(--soft);border-bottom:1px solid var(--line)}
+.live-dot{background:var(--accent);box-shadow:0 0 0 2px var(--bg)}
+.row{background:var(--panel);box-shadow:none;--rb:#131315}
+.row:hover{background:#18181b;border-color:#3a3a3f;--rb:#18181b}
+.row:active{background:#1b1b1e;--rb:#1b1b1e}
+.row .chev{background:#1b1b1e;color:var(--soft)}
+.veg{background:#26262a;color:#c9c9cf}
+.p.multi .vl{color:var(--soft)}
+#detail{background:var(--bg)}
+#detail .back{background:var(--bg);color:var(--ink);border-bottom-color:var(--line)}
+.ddesc,.dnote{color:#c9c9cf}
+.dname h2 span{background:var(--accent);color:#fff;padding:0 6px;margin-left:-6px;-webkit-box-decoration-break:clone;box-decoration-break:clone}   /* nombre del plato destacado con marcador rojo */
+.dname h2{line-height:1.4}
+body{user-select:none;-webkit-user-select:none}   /* sin cursor de texto suelto al tocar el menú */
+input,textarea{user-select:text;-webkit-user-select:text}
+.dtags .v{background:#26262a;color:#c9c9cf}
+.bar{background:var(--bg);border-top-color:var(--line)}
+.cta{background:var(--accent)}
+.stage{background:var(--panel)}
+.dlist{background:var(--panel)}
+.dextra{background:#1b1b1e;border:1px solid var(--accent)}
+/* detalle de la promoción */
+#psheet{position:fixed;inset:0;z-index:80;display:flex;align-items:flex-end;justify-content:center}
+#psheet[hidden]{display:none}
+.pbk{position:absolute;inset:0;background:rgba(0,0,0,.7);opacity:0;transition:opacity .25s}
+.pbox{position:relative;width:min(520px,100%);background:#131315;border-top:2px solid var(--accent);border-radius:18px 18px 0 0;padding:16px 18px calc(20px + env(safe-area-inset-bottom));transform:translateY(40px);opacity:0;transition:transform .28s cubic-bezier(.2,.8,.2,1),opacity .28s}
+#psheet.in .pbk{opacity:1}
+#psheet.in .pbox{transform:none;opacity:1}
+.pbh{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:6px}
+.pbh b{font-size:20px}
+#pclose{width:36px;height:36px;border:0;border-radius:10px;background:#26262a;color:var(--ink);font-size:14px}
+.pbt{color:var(--mute);font-size:15px;margin:6px 0 10px}
+.pbr{display:flex;justify-content:space-between;gap:16px;padding:11px 0;border-top:1px solid var(--line);font-size:15px}
+.pbr span{color:var(--mute)}
+.pbr b{text-align:right;font-weight:600}
+@media (min-width:900px){
+  .wrap{max-width:1040px}
+  .hero{padding:28px 0 24px}
+  .hero .wrap{display:flex;align-items:flex-end;justify-content:space-between;gap:32px}
+  .hero .search{width:400px;margin-top:0}
+  .pgrid{flex-direction:row;flex-wrap:wrap}
+  .pcard{width:calc(33.333% - 6px)}
+  #menu section.on .cat,#menu.searching .cat{display:grid;grid-template-columns:1fr 1fr;gap:10px 12px;align-items:stretch}
+  #menu .cat h3,#menu .cat .sub{grid-column:1/-1}
+  #menu .cat .row{margin-bottom:0}
+  #psheet{align-items:center}
+  .pbox{border-radius:18px;border:1px solid var(--line);border-top:2px solid var(--accent)}
+}
+@media (prefers-reduced-motion:reduce){.pbk,.pbox{transition:none}}
+
+/* ===== letra más legible y barra de secciones en bloque (variante F) ===== */
+body{font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased}
+.mono{font-family:inherit;font-variant-numeric:tabular-nums;letter-spacing:0}
+.brand,section h2,.dname h2,.pbh b{font-family:"Space Grotesk",Inter,system-ui,sans-serif}
+.hero .brand{font-weight:700;font-size:28px;letter-spacing:.12em}
+.hsub{font-size:15px}
+/* logo que cruza la línea: sale de la banda roja hacia el contenido, girado y con sombra */
+.hero{position:relative;overflow:visible;margin-bottom:34px;z-index:4}
+.hero .wrap{position:relative;z-index:2}
+.hero-logo{position:absolute;z-index:5;right:14px;top:10px;height:188px;width:auto;transform:rotate(10deg);transform-origin:50% 55%;pointer-events:none;user-select:none;-webkit-user-drag:none;filter:drop-shadow(0 10px 12px rgba(0,0,0,.5))}
+@media (max-width:899px){ .hero .search{width:calc(100% - 100px)} }
+@media (min-width:900px){
+  .hero-logo{height:200px;top:-8px;right:calc(max(0px,(100% - 1040px)/2) + 6px)}
+  .hero .search{margin-right:132px}
+}
+section h2{font-weight:700;font-size:27px;letter-spacing:-.02em}
+.cat h3{font-size:12px;font-weight:600;letter-spacing:.1em}
+.row .n{font-weight:650;font-size:17px;letter-spacing:0}
+.row .d{font-size:14px;color:#a8a8b0;line-height:1.45}
+.row .p{font-weight:650;font-size:16px}
+.p.multi .vl{font-size:12px;color:var(--soft)}
+.p.disc .old,.p.multi .old{font-size:.8em}
+.pc-t b{font-weight:650}
+.dname h2{font-weight:700;letter-spacing:-.02em}
+.tabs{margin:10px max(20px,calc((100% - 560px)/2 + 20px)) 0;padding:3px;gap:2px;background:#131315;border:1px solid var(--line);border-radius:13px;position:relative}
+.tabs a{min-height:40px;padding:0 14px;border:0;border-radius:10px;font-size:14px;font-weight:600}
+.tabs a.on{background:#26262a;color:#f4f4f5}
+.subs{background:transparent;gap:20px;padding:2px max(20px,calc((100% - 560px)/2 + 20px)) 0;position:relative}
+.subs button{border:0;border-bottom:2px solid transparent;border-radius:0;background:none;min-height:42px;padding:0 2px;font-size:14px;font-weight:600;color:var(--soft)}
+.subs button:hover{color:var(--ink)}
+.subs button.on{background:none;color:#ff7a7e;border-bottom-color:var(--accent)}
+.nav{margin-top:10px;border-bottom:0;padding-bottom:8px}   /* sin la línea de abajo: ya tiene su propio borde el bloque de secciones y la raya suelta se veía rara */
+@keyframes secin{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+#menu section.enter{animation:secin .28s cubic-bezier(.2,.8,.2,1)}
+@media (prefers-reduced-motion:reduce){#menu section.enter{animation:none}}
+/* una sección corta ocupa al menos el alto de la pantalla: así siempre se puede subir hasta dejarla justo bajo la barra y la posición es la misma en todas las secciones (sin saltos hacia arriba) */
+html{overflow-y:scroll;scrollbar-gutter:stable}   /* la barra de desplazamiento siempre ocupa su lugar: el contenido no se corre de lado entre secciones cortas y largas */
+@media (min-width:900px){
+  .tabs{margin-left:max(20px,calc((100% - 1040px)/2 + 20px));margin-right:max(20px,calc((100% - 1040px)/2 + 20px));width:fit-content;max-width:calc(100% - 40px)}
+  .subs{padding-left:max(20px,calc((100% - 1040px)/2 + 20px));padding-right:max(20px,calc((100% - 1040px)/2 + 20px))}
+}
 </style>
 </head>
 <body>
 <noscript><p style="padding:24px;font-family:sans-serif">Activa JavaScript para ver la carta.</p></noscript>
 
-<header><div class="wrap"><div class="brand" id="brand"></div></div></header>
-<div class="wrap"><h1 id="h1">Carta</h1></div>
+<header class="hero"><img class="hero-logo" src="/img/krallik-logo.webp" alt="" width="248" height="520" decoding="async" fetchpriority="high"><div class="wrap hw">
+  <div class="hb"><div class="brand" id="brand"></div><div class="hsub" id="h1">Carta digital</div></div>
+  <div class="search sbox"><input id="q" type="search" placeholder="Buscar en la carta" autocomplete="off" aria-label="Buscar un plato o trago"><button id="qx" type="button" hidden aria-label="Borrar búsqueda">&times;</button></div>
+</div></header>
 
-<div class="wrap search"><div class="sbox"><input id="q" type="search" placeholder="Buscar un plato o trago" autocomplete="off" aria-label="Buscar un plato"><button id="qx" type="button" hidden aria-label="Borrar búsqueda">&times;</button></div></div>
+<div class="wrap" id="promos" hidden aria-label="Promociones"></div>
 
 <div class="nav" id="nav">
   <div class="tabs" id="tabs" role="navigation" aria-label="Categorías"></div>
@@ -151,7 +291,11 @@ body{overflow-wrap:anywhere}
 <main class="wrap" id="menu"></main>
 <p class="empty wrap" id="empty" hidden>Nada por aquí. Prueba otra búsqueda.</p>
 
-<div class="promo mono" id="promo" hidden></div>
+<div class="promo" id="promo" hidden></div>
+<div id="psheet" hidden role="dialog" aria-modal="true" aria-labelledby="pst">
+  <div class="pbk"></div>
+  <div class="pbox"><div class="pbh"><b id="pst"></b><button id="pclose" type="button" aria-label="Cerrar">&#10005;</button></div><div id="pbody"></div></div>
+</div>
 
 <div id="detail" hidden role="dialog" aria-modal="true" aria-label="Detalle del plato">
   <div class="wrap">
@@ -183,30 +327,56 @@ body{overflow-wrap:anywhere}
 <script>
 const $ = s => document.querySelector(s);
 const SLUG = location.pathname.split('/').filter(Boolean)[0] || '';
-let CATS = [], ITEMS = [], vegOnly = false;
+let CATS = [], ITEMS = [], RAW = [], ALLCATS = [], OFFSIG = '', vegOnly = false;
+/* un plato agotado con hora vuelve solo: se mira la hora en cada revisión, sin recargar la página */
+const isOff = i => !!i.off && !(i.until && i.until <= Date.now());
+const offSig = () => RAW.map(i => isOff(i) ? '1' : '0').join('');
+function applyItems(){ ITEMS = RAW.filter(i => !isOff(i) && i.n); const used = new Set(ITEMS.map(i => i.c)); CATS = ALLCATS.filter(c => used.has(c.id)); }
 const fmt = p => typeof p==='number' ? '$'+p.toLocaleString('es-CL') : (!p ? '' : (String(p)[0]==='$' ? p : '$'+p));
 const priceNum = p => { const m = /([\d.]+)/.exec(String(p||'')); if(!m) return null; const n = Number(m[1].replace(/\./g,'')); return Number.isFinite(n) ? n : null; };
 /* descuentos: cuánto baja cada plato según las promociones activas ahora mismo (la que más rebaje, si hay varias que apliquen) */
 function isPromoLive(p){ const t = nowCL(); return p.on !== false && !!p.text && (p.days||[]).includes(t.day) && t.h>=p.from && t.h<p.to; }
-function itemDiscountPct(it){
+function promoApplies(p, it){
+  if(!(p.pct || p.amt) || !isPromoLive(p)) return false;
+  if(it.id && (p.skip||[]).includes(it.id)) return false;
+  if((p.only||[]).length) return !!it.id && p.only.includes(it.id);        /* solo platos elegidos */
   const cat = CATS.find(c=>c.id===it.c), gid = cat ? (cat.g||'') : '';
-  let best = 0;
+  if(p.scopeG && p.scopeG!=='*' && p.scopeG!==gid) return false;
+  if(p.scopeCs && p.scopeCs.length && !p.scopeCs.includes(it.c)) return false;
+  return true;
+}
+/* precio final de un precio base: el más bajo entre todas las promociones activas que le aplican (% o monto fijo) */
+function priceAfter(it, price){
+  const base = priceNum(price); if(base==null) return null;
+  let best = base;
   (PROMO||[]).forEach(p=>{
-    if(!p.pct || !isPromoLive(p)) return;
-    if(p.scopeG && p.scopeG!=='*' && p.scopeG!==gid) return;
-    if(p.scopeCs && p.scopeCs.length && !p.scopeCs.includes(it.c)) return;
-    if(p.pct>best) best = p.pct;
+    if(!promoApplies(p,it)) return;
+    if(p.pct) best = Math.min(best, Math.round(base*(100-p.pct)/100));
+    if(p.amt) best = Math.min(best, Math.max(0, base-p.amt));
   });
   return best;
 }
 /* pinta el precio en box: normal, o tachado + rebajado si corresponde */
 function fillPrice(box, it){
   box.replaceChildren();
-  const pct = itemDiscountPct(it), base = priceNum(it.p);
-  if(pct && base!=null){
-    box.classList.add('disc');
-    box.append(el('span',{className:'old',textContent:fmt(it.p)}), el('span',{className:'now',textContent:'$'+Math.round(base*(100-pct)/100).toLocaleString('es-CL')}));
-  } else { box.classList.remove('disc'); box.append(document.createTextNode(fmt(it.p))); }
+  let any = false;
+  const one = (price, parent) => {
+    const base = priceNum(price), now = priceAfter(it, price);
+    if(base!=null && now!=null && now<base){
+      any = true;
+      parent.append(el('span',{className:'old',textContent:fmt(price)}), el('span',{className:'now',textContent:'$'+now.toLocaleString('es-CL')}));
+    } else parent.append(document.createTextNode(fmt(price)));
+  };
+  /* variantes (Con papas / Sin papas, 2-3 / 4-5 personas...): una línea por precio, con su etiqueta */
+  const vs = [{l: it.pl||'', p: it.p}].concat(it.v||[]).filter(x=>priceNum(x.p)!=null);
+  if(vs.length>1){
+    box.classList.add('multi');
+    vs.forEach(x=>{ const r = el('span',{className:'vr'}); if(x.l) r.append(el('span',{className:'vl',textContent:x.l})); const pv = el('span',{className:'vp'}); one(x.p, pv); r.append(pv); box.append(r); });
+    box.classList.toggle('disc', any);
+    return;
+  }
+  box.classList.remove('multi');
+  one(it.p, box); box.classList.toggle('disc', any);
 }
 const norm = s => s.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
 const chev = () => { const s = document.createElement('span'); s.className = 'chev'; s.setAttribute('aria-hidden','true'); s.innerHTML = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg>'; return s; };
@@ -237,7 +407,7 @@ function orderedGroups(){
     if(!g.cats.length) return;
     if(g.days && g.days.length){
       g.scheduled = true; g.today = g.days.includes(day); g.live = g.today && h>=g.from && h<g.to;
-      (g.today ? first : last).push(g);
+      mid.push(g);   /* el orden es siempre el del panel: una sección con días ya no sube ni baja según el día; solo muestra «Activo ahora» / «Solo lun y mar» */
     } else mid.push(g);
   });
   return [...first,...mid,...last];
@@ -294,7 +464,8 @@ $('#qx').addEventListener('click',()=>{ const q = $('#q'); q.value = ''; $('#qx'
 
 /* barra fija: la sección activa se marca y sus subcategorías aparecen como botones */
 const nav = $('#nav'), subs = $('#subs'), tabsEl = $('#tabs'), promoEl = $('#promo');
-function measure(){ document.documentElement.style.setProperty('--navh', nav.offsetHeight+'px'); }
+function measure(){ document.documentElement.style.setProperty('--navh', nav.offsetHeight+'px'); fitEnd(); }
+if(document.fonts && document.fonts.ready) document.fonts.ready.then(()=>{ measure(); });   /* al cargar la tipografía cambian las alturas: se recalcula el espacio final */
 new ResizeObserver(measure).observe(nav);
 function measurePromo(){ document.documentElement.style.setProperty('--promoh', (promoEl.hidden ? 0 : promoEl.offsetHeight)+'px'); }
 new ResizeObserver(measurePromo).observe(promoEl);
@@ -309,12 +480,17 @@ function keepVisible(btn, later){
 }
 let VH = innerHeight, VW = innerWidth;
 function fitEnd(){
-  const s = $('#menu section.on'); if(!s) return; s.style.paddingBottom = '';
-  if($('#menu').classList.contains('searching')) return;
+  const s = $('#menu section.on'); if(!s) return;
+  if($('#menu').classList.contains('searching')){ s.style.paddingBottom = ''; return; }
   const cats = s.querySelectorAll('.cat'), last = cats[cats.length-1]; if(!last) return;
-  const tail = document.documentElement.scrollHeight - (last.getBoundingClientRect().top + scrollY);
+  /* se deja espacio al final para que el último grupo también pueda subir hasta quedar bajo la barra.
+     IMPORTANTE: el relleno nunca se quita para medir (eso encoge la página un instante y el navegador, al recalcular, sube la pantalla sola);
+     se mide con el relleno puesto y se descuenta. */
+  const base = 10, cur = parseFloat(getComputedStyle(s).paddingBottom) || base;
+  const tail = (s.getBoundingClientRect().bottom - last.getBoundingClientRect().top) + (parseFloat(getComputedStyle(document.body).paddingBottom) || 0) - (cur - base);
   const need = VH - nav.offsetHeight - 30 - tail;
-  if(need > 0) s.style.paddingBottom = (10 + need) + 'px';
+  const pb = need > 0 ? base + need + 24 : base;
+  if(Math.abs(pb - cur) > 1) s.style.paddingBottom = pb + 'px';
 }
 addEventListener('resize',()=>{ if(innerWidth!==VW){ VW=innerWidth; VH=innerHeight; fitEnd(); } else if(innerHeight>VH){ VH=innerHeight; fitEnd(); } });
 function updateFrame(){ const s = $('#menu section.on'); if(s) s.classList.toggle('frame', !s.querySelector('.cat.on')); }
@@ -330,7 +506,7 @@ function setGroup(id){
   if(g && g.cats.length>1 && !$('#menu').classList.contains('searching')){
     g.cats.forEach(c=>{
       const b = el('button',{textContent:c.name,type:'button'}); b.dataset.c = c.id;
-      b.addEventListener('click',()=>{ const t = document.getElementById('c-'+c.id); lock = Date.now()+1200; setCat(c.id); if(t) t.scrollIntoView({behavior:'smooth',block:'start'}); setTimeout(spy,1300); });
+      b.addEventListener('click',()=>{ const t = document.getElementById('c-'+c.id); fitEnd(); lock = Date.now()+1200; setCat(c.id); if(t) t.scrollIntoView({behavior:'smooth',block:'start'}); setTimeout(spy,1300); });
       subs.append(b);
     });
     subs.hidden = false;
@@ -357,31 +533,84 @@ function spy(){
 }
 let tick = false;
 addEventListener('scroll',()=>{ if(tick) return; tick = true; setTimeout(()=>{ tick = false; spy(); },60); },{passive:true});
-function toTop(){ const m = $('#menu section.on') || $('#menu'); const y = Math.max(0, m.getBoundingClientRect().top + scrollY - nav.offsetHeight - 30);
-  scrollTo({top:y, behavior: scrollY > y ? 'instant' : 'smooth'}); }
+function toTop(){ const m = $('#menu section.on') || $('#menu');
+  /* la página sube hasta que la barra queda pegada arriba (nunca se queda a medias con un pedazo de la portada a la vista) */
+  const pr = $('#promos'), above = pr && !pr.hidden ? pr : document.querySelector('.hero');
+  const stuck = above.getBoundingClientRect().bottom + scrollY + (parseFloat(getComputedStyle(above).marginBottom) || 0) + (parseFloat(getComputedStyle(nav).marginTop) || 0);
+  const y = Math.max(0, stuck, m.getBoundingClientRect().top + scrollY - nav.offsetHeight - 30);
+  scrollTo({top:y, behavior:'instant'}); }   /* sin desplazamiento animado: el contenido cambia de golpe y entra con un fundido, así no se ve moverse la página mientras se cambia de sección */
 tabsEl.addEventListener('click',e=>{
   const a = e.target.closest('a'); if(!a) return;
   e.preventDefault();
+  $('#menu').querySelectorAll('section.enter').forEach(s=>s.classList.remove('enter'));   /* si no, la animación de una visita anterior vuelve a correr al mostrarla y falsea la medida */
   setGroup(a.dataset.c);
   if($('#menu').classList.contains('searching')){ const s = document.getElementById('g-'+a.dataset.c); if(s) s.scrollIntoView({block:'start'}); }
-  else toTop();
+  else {
+    measure();   /* la altura de la barra cambia según la sección (con o sin fila de grupos): se mide ya, antes de calcular a dónde subir */
+    toTop();
+    const sec = document.getElementById('g-'+a.dataset.c);
+    if(sec){ sec.classList.remove('enter'); void sec.offsetWidth; sec.classList.add('enter'); }
+  }
 });
 
-/* varias promociones pueden estar activas a la vez: se muestran todas apiladas, cada una con su propio horario */
-function applyPromo(list){
-  PROMO = Array.isArray(list) ? list : []; const box = $('#promo');
-  const t = nowCL();
-  const live = PROMO.filter(p => p.on !== false && p.text && (p.days||[]).includes(t.day) && t.h>=p.from && t.h<p.to);
-  if(!live.length){ box.hidden = true; box.replaceChildren(); measurePromo(); return; }
-  box.hidden = false;
-  box.replaceChildren(...live.map(p=>{ const d = document.createElement('div'); d.textContent = p.text; return d; }));
-  measurePromo();
+/* promociones: las activas ahora (A), las que empiezan hoy o mañana (F) y el detalle al tocar (E) */
+const DAYS_LONG = ['Domingo','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'];
+const hhmm = n => String(n).padStart(2,'0')+':00';
+function joinDays(days){ const n = (days||[]).map(d=>DAYS_LONG[d]); if(n.length===0 || n.length===7) return 'Todos los días'; return n.length>1 ? n.slice(0,-1).join(', ')+' y '+n[n.length-1] : n[0]; }
+function promoWhere(p){
+  if((p.only||[]).length){ const names = p.only.map(id=>(RAW.find(i=>i.id===id)||{}).n).filter(Boolean); return names.length && names.length<=3 ? names.join(', ') : p.only.length+' platos'; }
+  if(!p.scopeG || p.scopeG==='*') return 'Todo el menú';
+  const g = GROUPS.find(x=>x.id===p.scopeG), cs = (p.scopeCs||[]).map(id=>(ALLCATS.find(c=>c.id===id)||{}).name).filter(Boolean);
+  return cs.length ? cs.join(', ') : (g ? g.name : 'Todo el menú');
 }
+const promoTitle = p => p.title || p.text;
+function promoOffText(p){ return p.pct ? p.pct+'% de descuento' : p.amt ? fmt(p.amt)+' menos en cada plato' : ''; }
+function applyPromo(list){
+  PROMO = Array.isArray(list) ? list : []; const box = $('#promos'); const t = nowCL();
+  const on = PROMO.filter(p => p.on !== false && p.text);
+  const live = on.filter(isPromoLive);
+  const soon = on.filter(p => !isPromoLive(p) && (p.days||[]).includes(t.day) && t.h < p.from);
+  const tom = on.filter(p => !(p.days||[]).includes(t.day) && (p.days||[]).includes((t.day+1)%7));
+  const cards = [...live.map(p=>({p,k:'live'})), ...soon.map(p=>({p,k:'soon'})), ...tom.slice(0,2).map(p=>({p,k:'next'}))].slice(0,5);
+  box.replaceChildren();
+  if(!cards.length){ box.hidden = true; return; }
+  box.hidden = false;
+  const grid = el('div',{className:'pgrid'});
+  cards.forEach(({p,k})=>{
+    const sub = k==='live' ? promoWhere(p)+' · hasta '+hhmm(p.to) : k==='soon' ? 'Empieza a las '+hhmm(p.from) : 'Mañana · '+hhmm(p.from);
+    const pill = k==='live' ? 'Activa ahora' : k==='soon' ? 'En '+Math.max(1,Math.ceil(p.from - t.h - t.m/60))+' h' : DAY_NAMES[(t.day+1)%7];
+    const c = el('button',{className:'pcard '+k,type:'button'},
+      el('span',{className:'pc-t'}, el('b',{textContent:promoTitle(p)}), el('span',{textContent:sub})),
+      el('span',{className:'ppill',textContent:pill}));
+    c.addEventListener('click',()=>openPromo(p,k));
+    grid.append(c);
+  });
+  box.append(grid);
+}
+const psheet = $('#psheet');
+function openPromo(p,k){
+  $('#pst').textContent = promoTitle(p);
+  const body = $('#pbody'); body.replaceChildren();
+  if(p.text && p.text !== promoTitle(p)) body.append(el('p',{className:'pbt',textContent:p.text}));
+  const row = (a,b) => b ? body.append(el('div',{className:'pbr'}, el('span',{textContent:a}), el('b',{textContent:b}))) : 0;
+  row('Descuento', promoOffText(p));
+  row('Días', joinDays(p.days));
+  row('Horario', hhmm(p.from)+' a '+hhmm(p.to));
+  row('Aplica a', promoWhere(p));
+  row('Ahora', k==='live' ? 'Activa' : k==='soon' ? 'Empieza hoy a las '+hhmm(p.from) : 'Empieza mañana a las '+hhmm(p.from));
+  psheet.hidden = false; requestAnimationFrame(()=>psheet.classList.add('in'));
+  $('#pclose').focus();
+}
+function closePromo(){ psheet.classList.remove('in'); setTimeout(()=>{ if(!psheet.classList.contains('in')) psheet.hidden = true; },260); }
+$('#pclose').addEventListener('click',closePromo);
+psheet.querySelector('.pbk').addEventListener('click',closePromo);
+addEventListener('keydown',e=>{ if(e.key==='Escape' && !psheet.hidden){ e.stopPropagation(); closePromo(); } },true);
 
 /* la carta puede quedar abierta horas: cada 30 s se revisa si cambió la promoción activa o el orden de secciones por horario (hora de Chile) */
 const sigNow = () => orderedGroups().map(g => g.id + (g.live ? '*' : '') + (g.today ? '+' : '')).join('|')
   + '#' + (PROMO||[]).filter(isPromoLive).map(p => p.id + ':' + p.pct + ':' + p.scopeG + ':' + (p.scopeCs||[]).join('+')).join(',');
 function refreshSchedule(){
+  const os = offSig(); if(RAW.length && os !== OFFSIG){ OFFSIG = os; applyItems(); if(detail.hidden && !$('#q').value.trim()) render(); }
   if(!GROUPS.length && !CATS.length) return;
   applyPromo(PROMO);
   const sig = sigNow(); if(sig === SIG) return; SIG = sig;
@@ -389,21 +618,27 @@ function refreshSchedule(){
   else if(openIt) fillPrice($('#dp'), openIt);   // con el detalle abierto no se recarga la lista, pero el precio sí se actualiza solo
 }
 setInterval(refreshSchedule, 30000);
+let MENUSIG = '';
 async function load(){
   try{
     const r = await fetch('/api/menu/'+encodeURIComponent(SLUG),{cache:'no-store'});
     if(!r.ok) throw 0;
-    const d = await r.json();
+    const txt = await r.text();
+    if(MENUSIG && txt === MENUSIG) return;
+    /* si el cliente está viendo un plato, el detalle de una promo o buscando, no se mueve nada: se reintenta en la próxima revisión */
+    if(MENUSIG && (!detail.hidden || !psheet.hidden || $('#q').value.trim())) return;
+    const d = JSON.parse(txt); MENUSIG = txt;
     document.title = d.name+' · Carta';
     $('#brand').textContent = (d.name||'').toUpperCase();
-    ITEMS = (d.items||[]).filter(i=>!i.off && i.n);
-    const used = new Set(ITEMS.map(i=>i.c));
-    CATS = (d.cats||[]).filter(c=>used.has(c.id));
+    RAW = d.items||[]; ALLCATS = d.cats||[]; applyItems(); OFFSIG = offSig();
     GROUPS = d.groups||[];
+    const bx = $('#promos'); if(bx) bx._sig = '';
     applyPromo(d.promos);
     render(); SIG = sigNow();
-  }catch(e){ $('#empty').textContent='Carta no disponible por ahora.'; $('#empty').hidden=false; }
+  }catch(e){ if(!MENUSIG){ $('#empty').textContent='Carta no disponible por ahora.'; $('#empty').hidden=false; } }
 }
+setInterval(load, 20000);
+document.addEventListener('visibilitychange',()=>{ if(!document.hidden) load(); });
 
 /* ---------- detalle + 3D con giroscopio ---------- */
 const detail = $('#detail');
@@ -459,8 +694,12 @@ function renderExtras(it){
 let openIt = null;
 /* URL del modelo 3D: solo el .glb subido al plato (sin modelos de ejemplo) */
 const modelUrl = it => it.glb || '';
+/* contador anónimo: una visita por sesión (y si vino del QR), y cada plato que se abre. No guarda IP ni datos personales. */
+function hit(body){ try{ fetch('/api/hit/'+encodeURIComponent(SLUG),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),keepalive:true}).catch(()=>{}); }catch(e){} }
+try{ if(!sessionStorage.getItem('v:'+SLUG)){ sessionStorage.setItem('v:'+SLUG,'1'); hit({t:'v', q: /[?&]src=qr\b/.test(location.search) ? 1 : 0}); } }catch(e){}
 function openDetail(i, fromPop){
   const it = ITEMS[i]; if(!it) return;
+  if(!fromPop && it.id) hit({t:'d', id: it.id});
   openIt = it; curM = modelUrl(it);
   $('#dn').textContent = it.n; fillPrice($('#dp'), it); renderDesc(it.d, it.nt); renderExtras(it);
   const cat = CATS.find(c=>c.id===it.c), grp = cat && GROUPS.find(g=>g.id===cat.g);
