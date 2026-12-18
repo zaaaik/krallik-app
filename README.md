@@ -1,105 +1,171 @@
-# Krallik App
+<div align="center">
 
-Menú digital para celular, con platos en 3D, cámara con realidad aumentada y un panel para que el local edite su carta.
-Hecho con Node.js, sin librerías externas. Los datos van en una base SQLite (un solo archivo).
+# Menuda
 
-## Estructura
+**Carta digital para restaurantes, con un panel que cualquier dueño sabe usar.**
 
-```
-krallik-app/
-├── server.js        Servidor: páginas, API y sesiones
-├── store.js         Base de datos y reglas de los datos
-├── cli.js           Comandos para crear locales y cambiar claves
-├── public/
-│   ├── index.html   Carta para los clientes
-│   ├── admin.html   Panel del dueño
-│   ├── dishes.js    Platos 3D dibujados con código
-│   ├── models/      Modelos .glb para la cámara (shawarma, tabla)
-│   └── vendor/      three.js y model-viewer (se sirven desde tu sitio)
-├── seed/            Menú inicial de Krallik
-├── tools/           Genera los modelos .glb y renombra categorías de la demo
-├── data/            Base de datos local (no se sube a GitHub)
-├── Dockerfile
-└── package.json
-```
+Lo que se publica en el panel aparece solo en la carta que ven los clientes. Sin apps, sin instalar nada, sin librerías externas.
 
-## Probar en tu computador
+![Node](https://img.shields.io/badge/node-%E2%89%A5%2022.5-3c873a?style=flat-square&logo=node.js&logoColor=white)
+![Dependencias](https://img.shields.io/badge/dependencias-0-e3262b?style=flat-square)
+![Base de datos](https://img.shields.io/badge/SQLite-un%20solo%20archivo-003b57?style=flat-square&logo=sqlite&logoColor=white)
+![Idioma](https://img.shields.io/badge/idioma-espa%C3%B1ol-09090a?style=flat-square)
 
-Requiere Node 22.5 o más nuevo.
+[Características](#características) · [Inicio rápido](#inicio-rápido) · [Cómo funciona](#cómo-funciona) · [Publicar](#publicar-en-internet) · [Herramientas](#herramientas)
+
+</div>
+
+---
+
+## Características
+
+### Carta para los clientes
+- Diseño oscuro en negro y rojo, pensado primero para el celular y bueno también en computador.
+- Secciones y grupos con navegación fija, y buscador.
+- **Promociones arriba:** la que está activa ahora, las que empiezan más tarde y las de mañana. Al tocar una se ve el detalle (descuento, días, horario y a qué aplica).
+- **Se actualiza sola** cada 20 segundos con lo publicado en el panel, sin recargar la página.
+- Los platos agotados se ocultan y **vuelven solos** cuando termina el plazo.
+- Detalle del plato con foto y precios por variante.
+
+### Panel para el dueño
+- **Inicio:** visitas, escaneos del QR y platos más vistos.
+- **Mi carta:** secciones y grupos en árbol, arrastrar para ordenar o mover, selección múltiple con barra de acciones, deshacer y rehacer.
+- **Agotar con duración:** hasta el cierre, 4 horas, 1 semana, una fecha y hora, o hasta que el dueño lo reponga.
+- **Cambio de precios en bloque:** subir o bajar por %, sumar o restar un monto, o fijar un precio, con vista previa y redondeo.
+- **Editor de plato:** foto, varios precios con nombre (Con papas / Sin papas, Simple / Doble…), veggie, descripción y notas.
+- **Promociones:** descuento en % o en monto, días, horario, y a qué grupos o platos aplica.
+- **Código QR:** pantalla propia para copiar el enlace, descargar la imagen y ver los escaneos de los últimos 30 días.
+- **Guía rápida:** lista de tareas y recorrido que oscurece todo lo demás y marca qué tocar. Se puede saltar.
+- **Respaldo:** las últimas 30 versiones del menú, restaurables desde Ajustes.
+- Funciona en computador y en celular.
+
+### Para quien lo administra
+- Varios locales en un mismo servidor, cada uno con su carta, su panel y su clave.
+- Un solo archivo de base de datos, fácil de respaldar.
+- Se despliega con Docker o con un simple `node server.js`.
+
+---
+
+## Inicio rápido
+
+Requiere **Node 22.5 o más nuevo**. No hay `npm install`.
 
 ```bash
+git clone https://github.com/zaaaik/krallik-app.git
+cd krallik-app
 node server.js
 ```
 
 Abre http://localhost:3000. La primera vez, la terminal muestra la **contraseña del administrador**. Guárdala.
 
-- Carta de los clientes: `/krallik`
-- Panel del dueño: `/krallik/admin`
+| Qué | Dónde |
+|---|---|
+| Carta de los clientes | `/krallik` |
+| Panel del dueño | `/krallik/admin` |
 
-Para fijar la contraseña tú mismo: `KRALLIK_PASSWORD=tuclave123 node server.js` (solo se usa en el primer arranque).
-
-## Cómo se organiza la carta
-
-- **Secciones:** la barra de arriba muestra pocas secciones (Promos, Para comer, Tablas, Extras, Tragos, Cervezas y vinos, Bebidas y postres). Al tocar una, aparecen botones con sus categorías.
-- **Promos por día:** una sección con días activos sube al inicio esos días y baja al final el resto. Muestra "Activo ahora" dentro del horario.
-- **Panel del dueño:** desde `/krallik/admin` edita platos, precios, categorías, secciones, promoción y contraseña. Los cambios se ven al apretar Guardar.
-
-## Cámara con realidad aumentada
-
-El botón "Ver en 3D en tu mesa" abre la cámara y pone el plato en tamaño real sobre la mesa.
-Usa `<model-viewer>` (Google): en Android abre Scene Viewer o WebXR en Chrome, en iPhone abre AR Quick Look en Safari.
-Necesita **https** y un celular compatible. En un computador solo muestra un aviso.
-
-Los modelos están en `public/models/*.glb` y salen de `public/dishes.js`. Para regenerarlos:
+Para fijar tú la contraseña inicial:
 
 ```bash
-node tools/make-models.js
+KRALLIK_PASSWORD=tuclave123 node server.js
 ```
 
-Para usar modelos reales (escaneados), reemplaza `shawarma.glb` y `tabla.glb` por tus archivos, en metros y apoyados sobre y=0.
+### Variables de entorno
 
-## Publicarlo en internet
+| Variable | Para qué sirve | Por defecto |
+|---|---|---|
+| `PORT` | Puerto del servidor | `3000` |
+| `DATA_DIR` | Carpeta donde se guarda la base de datos | `./data` |
+| `KRALLIK_PASSWORD` | Contraseña inicial (solo en el primer arranque) | se genera una |
+
+---
+
+## Cómo funciona
+
+```
+krallik-app/
+├── server.js        Servidor: páginas, API y sesiones
+├── store.js         Base de datos y reglas de los datos
+├── cli.js           Crear locales y cambiar claves
+├── public/
+│   ├── index.html   Carta para los clientes
+│   ├── admin.html   Panel del dueño
+│   ├── fonts/       Space Grotesk e Inter
+│   └── img/         Logo
+├── seed/            Menú inicial de Krallik
+├── tools/           Scripts de datos
+├── data/            Base de datos local (no se sube a GitHub)
+└── Dockerfile
+```
+
+El menú de cada local es un JSON guardado en SQLite:
+
+| Campo | Qué es |
+|---|---|
+| `groups` | **Secciones**: la barra de arriba (Para comer, Tragos, Postres…) |
+| `cats` | **Grupos**: botones dentro de cada sección (Hamburguesas, Entradas…) |
+| `items` | **Platos**: nombre, descripción, notas, precios, foto, veggie y agotado |
+| `promos` | **Promociones**: reglas de descuento con días, horario y alcance |
+| `close` | **Hora de cierre** (0–23), usada en "agotado hasta el cierre". Por defecto 02:00 |
+
+El orden de la carta del cliente es siempre el mismo que se ve en el panel. Los cambios se publican con **Guardar**.
+
+---
+
+## Publicar en internet
 
 Necesita un servicio que ejecute Node y tenga un **disco persistente**. Sin disco, los cambios del dueño se pierden en cada reinicio.
 
-Opción simple (Render, Railway o Fly.io):
-1. Sube esta carpeta a un repositorio de GitHub.
-2. Crea un servicio web desde ese repositorio. Detectan el `Dockerfile` solos.
-3. Agrega un disco persistente montado en `/data`.
-4. En variables de entorno pon `KRALLIK_PASSWORD` con la clave inicial.
-5. Apunta un dominio. Ambos servicios dan https gratis, que el giroscopio y la cámara exigen.
+**Render, Railway o Fly.io**
+1. Crea un servicio web desde este repositorio. Detectan el `Dockerfile` solos.
+2. Agrega un disco persistente montado en `/data`.
+3. En variables de entorno pon `KRALLIK_PASSWORD` con la clave inicial.
+4. Apunta tu dominio. Estos servicios dan https gratis, que hace falta para el QR y para que los navegadores confíen en el sitio.
 
-Un VPS también sirve: instala Node 24, ejecuta `node server.js` con pm2 o systemd y pon Caddy o Nginx delante para el https.
+**VPS:** instala Node 24, ejecuta `node server.js` con pm2 o systemd y pon Caddy o Nginx delante para el https.
 
-## Agregar otro local
+---
 
-```bash
-node cli.js create pizzeria-roma "Pizzería Roma"
-```
-
-Imprime la contraseña. Su carta queda en `/pizzeria-roma` y su panel en `/pizzeria-roma/admin`. Cada local tiene su propia clave y no ve a los demás.
-
-## Otros comandos
+## Varios locales
 
 ```bash
-node cli.js list              # locales creados
-node cli.js passwd krallik    # nueva contraseña si la olvidaron
+node cli.js create pizzeria-roma "Pizzería Roma"   # crea el local e imprime su contraseña
+node cli.js list                                    # locales creados
+node cli.js passwd krallik                          # nueva contraseña si la olvidaron
 ```
+
+La carta de cada local queda en `/<local>` y su panel en `/<local>/admin`. Cada uno tiene su propia clave y no ve a los demás.
+
+---
+
+## Herramientas
+
+Scripts de `tools/`. Los de datos aceptan un local (`<slug>`) o `--seed` (el archivo `seed/krallik.json`). **Sin `--apply` solo muestran lo que harían.** Con `--apply` guardan, dejando antes una copia en `data/backups/` y en el historial de versiones.
+
+| Comando | Qué hace |
+|---|---|
+| `node tools/migrate-variants.js <slug\|--seed> [--apply]` | Junta copias que solo cambian por variante (Con/Sin papas, tamaños) |
+| `node tools/migrate-promos.js <slug\|--seed> [--apply]` | Convierte promos hechas con platos copiados en reglas de descuento |
+| `node tools/cleanup-text.js <slug\|--seed> [--apply]` | Corrige typos, tildes y descripciones en mayúsculas |
+| `node tools/rename-demo.js` | Nombres simples de secciones y grupos de la demo |
+| `node tools/demo-stats.js <slug> [--clear]` | Solo para pruebas: visitas **inventadas** para ver el panel con datos |
+
+---
 
 ## Respaldo
 
-Todo está en `data/menu.db` (o `/data/menu.db` en el servidor). Copia ese archivo para respaldar. Cada guardado además conserva las últimas 30 versiones del menú dentro de la base.
+Todo está en `data/menu.db` (o `/data/menu.db` en el servidor). Copia ese archivo para respaldar. Además, cada guardado conserva las últimas 30 versiones del menú dentro de la base.
 
-## Librerías incluidas
-
-Se sirven desde tu propio sitio, no desde internet:
-
-- `public/vendor/three.min.js`: three.js r128 (MIT)
-- `public/vendor/model-viewer.min.js`: @google/model-viewer 3.5.0 (Apache 2.0)
-- `tools/GLTFExporter.js`: three.js r128, solo para generar los .glb (MIT)
+---
 
 ## Límites actuales
 
-- Los platos 3D son dos modelos genéricos (shawarma y tabla), dibujados con código. No usan fotos del local.
-- No hay subida de fotos ni pedidos en línea.
-- Los nombres de la demo de Krallik se pueden cambiar desde el panel.
+- No hay pedidos en línea.
+- La tablet usa el diseño de computador o de celular, sin adaptación propia.
+- Una sola clave por local, sin niveles de acceso (dueño / encargado).
+- Algunas promociones del menú de Krallik están apagadas y marcadas "(confirmar)" hasta que el local las confirme.
+
+---
+
+## Créditos
+
+Tipografías servidas desde el propio sitio: [Space Grotesk](https://fonts.google.com/specimen/Space+Grotesk) e [Inter](https://rsms.me/inter/) (SIL OFL).
