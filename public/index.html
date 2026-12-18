@@ -189,6 +189,11 @@ section .sub.ok{color:#ff7a7e}
 .veg{background:#26262a;color:#c9c9cf}
 .p.multi .vl{color:var(--soft)}
 #detail{background:var(--bg)}
+@keyframes dIn{from{opacity:0;transform:translateY(28px)}to{opacity:1;transform:none}}
+@keyframes dOut{from{opacity:1;transform:none}to{opacity:0;transform:translateY(20px)}}
+#detail.in{animation:dIn .3s cubic-bezier(.2,.8,.2,1)}
+#detail.out{animation:dOut .2s cubic-bezier(.4,0,1,1) forwards;pointer-events:none}
+@media (prefers-reduced-motion:reduce){#detail.in,#detail.out{animation:none}}
 #detail .back{background:var(--bg);color:var(--ink);border-bottom-color:var(--line)}
 .ddesc,.dnote{color:#c9c9cf}
 .dname h2 span{background:var(--accent);color:#fff;padding:0 6px;margin-left:-6px;-webkit-box-decoration-break:clone;box-decoration-break:clone}   /* nombre del plato destacado con marcador rojo */
@@ -246,7 +251,7 @@ body{font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-web
   .hero .search{margin-right:132px}
 }
 section h2{font-weight:700;font-size:27px;letter-spacing:-.02em}
-.cat h3{font-size:12px;font-weight:600;letter-spacing:.1em}
+.cat h3{font-size:12px;font-weight:700;letter-spacing:.1em;color:#ff7a7e}
 .row .n{font-weight:650;font-size:17px;letter-spacing:0}
 .row .d{font-size:14px;color:#a8a8b0;line-height:1.45}
 .row .p{font-weight:650;font-size:16px}
@@ -256,11 +261,11 @@ section h2{font-weight:700;font-size:27px;letter-spacing:-.02em}
 .dname h2{font-weight:700;letter-spacing:-.02em}
 .tabs{margin:10px max(20px,calc((100% - 560px)/2 + 20px)) 0;padding:3px;gap:2px;background:#131315;border:1px solid var(--line);border-radius:13px;position:relative}
 .tabs a{min-height:40px;padding:0 14px;border:0;border-radius:10px;font-size:14px;font-weight:600}
-.tabs a.on{background:#26262a;color:#f4f4f5}
-.subs{background:transparent;gap:20px;padding:2px max(20px,calc((100% - 560px)/2 + 20px)) 0;position:relative}
-.subs button{border:0;border-bottom:2px solid transparent;border-radius:0;background:none;min-height:42px;padding:0 2px;font-size:14px;font-weight:600;color:var(--soft)}
-.subs button:hover{color:var(--ink)}
-.subs button.on{background:none;color:#ff7a7e;border-bottom-color:var(--accent)}
+.tabs a.on{background:var(--accent);color:#fff}
+.subs{background:transparent;gap:8px;padding:14px max(20px,calc((100% - 560px)/2 + 20px)) 2px;position:relative}
+.subs button{border:1px solid var(--line);border-radius:8px;background:var(--panel);min-height:38px;padding:0 12px;font-size:13px;font-weight:500;color:#d4d4d8;transition:background .2s,border-color .2s,color .2s}
+.subs button:hover{border-color:#3a3a40;color:var(--ink)}
+.subs button.on{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
 .nav{margin-top:10px;border-bottom:0;padding-bottom:8px}   /* sin la línea de abajo: ya tiene su propio borde el bloque de secciones y la raya suelta se veía rara */
 @keyframes secin{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
 #menu section.enter{animation:secin .28s cubic-bezier(.2,.8,.2,1)}
@@ -533,21 +538,45 @@ function spy(){
 }
 let tick = false;
 addEventListener('scroll',()=>{ if(tick) return; tick = true; setTimeout(()=>{ tick = false; spy(); },60); },{passive:true});
-function toTop(){ const m = $('#menu section.on') || $('#menu');
+function toTop(from){ const m = $('#menu section.on') || $('#menu');
   /* la página sube hasta que la barra queda pegada arriba (nunca se queda a medias con un pedazo de la portada a la vista) */
   const pr = $('#promos'), above = pr && !pr.hidden ? pr : document.querySelector('.hero');
   const stuck = above.getBoundingClientRect().bottom + scrollY + (parseFloat(getComputedStyle(above).marginBottom) || 0) + (parseFloat(getComputedStyle(nav).marginTop) || 0);
   const y = Math.max(0, stuck, m.getBoundingClientRect().top + scrollY - nav.offsetHeight - 30);
-  scrollTo({top:y, behavior:'instant'}); }   /* sin desplazamiento animado: el contenido cambia de golpe y entra con un fundido, así no se ve moverse la página mientras se cambia de sección */
+  glideTo(y, from); }
+/* desplazamiento suave hacia la sección: el destino se calcula UNA vez con la página ya cambiada y solo se anima el recorrido (arranque y frenado suaves).
+   Si el usuario toca o gira la rueda, se detiene; si el navegador no anima (pestaña oculta), igual queda en el lugar exacto al terminar. */
+let glideId = 0;
+function glideTo(y, from){
+  const y0 = from == null ? scrollY : from, d = y - y0, id = ++glideId;
+  const free = () => { document.body.style.minHeight = ''; };
+  if(Math.abs(d) < 2 || matchMedia('(prefers-reduced-motion:reduce)').matches){ scrollTo({top:y, behavior:'instant'}); free(); return; }
+  scrollTo({top:y0, behavior:'instant'});   /* si la página se acortó, el navegador subió de golpe: se vuelve al punto de partida y desde ahí se anima */
+  const dur = Math.min(520, 300 + Math.abs(d) * 0.18), t0 = performance.now();
+  lock = Date.now() + dur + 150;
+  const stop = () => { glideId++; free(); removeEventListener('wheel',stop); removeEventListener('touchstart',stop); removeEventListener('keydown',stop); };
+  addEventListener('wheel',stop,{passive:true,once:true}); addEventListener('touchstart',stop,{passive:true,once:true}); addEventListener('keydown',stop,{once:true});
+  const ease = p => p<.5 ? 4*p*p*p : 1 - Math.pow(-2*p+2,3)/2;
+  const step = now => {
+    if(id !== glideId) return;
+    const p = Math.min(1,(now-t0)/dur);
+    scrollTo({top: y0 + d*ease(p), behavior:'instant'});
+    if(p < 1) requestAnimationFrame(step); else { stop(); spy(); }
+  };
+  requestAnimationFrame(step);
+  setTimeout(()=>{ if(id === glideId){ scrollTo({top:y, behavior:'instant'}); stop(); spy(); } }, dur + 120);   /* red de seguridad */
+}
 tabsEl.addEventListener('click',e=>{
   const a = e.target.closest('a'); if(!a) return;
   e.preventDefault();
   $('#menu').querySelectorAll('section.enter').forEach(s=>s.classList.remove('enter'));   /* si no, la animación de una visita anterior vuelve a correr al mostrarla y falsea la medida */
+  const y0 = scrollY;
+  document.body.style.minHeight = document.documentElement.scrollHeight+'px';   /* la nueva sección puede ser más corta: se mantiene la altura mientras dura el movimiento para que la página no salte hacia arriba */
   setGroup(a.dataset.c);
-  if($('#menu').classList.contains('searching')){ const s = document.getElementById('g-'+a.dataset.c); if(s) s.scrollIntoView({block:'start'}); }
+  if($('#menu').classList.contains('searching')){ const s = document.getElementById('g-'+a.dataset.c); if(s) s.scrollIntoView({block:'start'}); document.body.style.minHeight = ''; }
   else {
     measure();   /* la altura de la barra cambia según la sección (con o sin fila de grupos): se mide ya, antes de calcular a dónde subir */
-    toTop();
+    toTop(y0);
     const sec = document.getElementById('g-'+a.dataset.c);
     if(sec){ sec.classList.remove('enter'); void sec.offsetWidth; sec.classList.add('enter'); }
   }
@@ -714,12 +743,17 @@ function openDetail(i, fromPop){
   else { dimg.removeAttribute('src'); dimg.hidden = true; dph.hidden = false; }
   $('#stage').hidden = !hasImg; $('#arbar').hidden = !(has3d && AR_ALLOWED);
   arReset();
-  detail.hidden = false; detail.scrollTop = 0;
+  clearTimeout(dTimer); detail.classList.remove('out'); detail.classList.remove('in'); detail.hidden = false; detail.scrollTop = 0;
+  void detail.offsetWidth; detail.classList.add('in');
   document.body.style.overflow = 'hidden';
   if(!fromPop) history.pushState({d:1},'');
 }
+let dTimer = 0;
 function closeDetail(){
-  detail.hidden = true; document.body.style.overflow = '';
+  document.body.style.overflow = '';
+  if(detail.hidden || detail.classList.contains('out')) return;
+  detail.classList.remove('in'); detail.classList.add('out');
+  clearTimeout(dTimer); dTimer = setTimeout(()=>{ detail.hidden = true; detail.classList.remove('out'); }, 200);
 }
 $('#back').addEventListener('click',()=>{ if(history.state && history.state.d) history.back(); else closeDetail(); });
 addEventListener('popstate',()=>{ if(!detail.hidden) closeDetail(); });

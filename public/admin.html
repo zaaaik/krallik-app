@@ -90,7 +90,7 @@ input.num{font-size:18px}
 .card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r)}
 .chip{min-height:44px;padding:0 16px;border-radius:99px;border:1px solid var(--line);background:var(--surface);display:inline-flex;align-items:center;flex:none;font-weight:600;font-size:14px;white-space:nowrap;text-decoration:none}
 .chip.on{background:var(--ink);border-color:var(--ink);color:#fff}
-.chip.sub.on{background:var(--ember-soft);border-color:var(--ember-soft);color:var(--ember)}
+.chip.sub.on{background:var(--ember);border-color:var(--ember);color:#fff}
 button.chip{font:inherit;font-weight:600;font-size:14px}
 .chip.cfg{border-style:dashed;color:var(--mute);gap:4px}
 .scroll{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:0 -16px;padding:0 16px}
@@ -146,6 +146,11 @@ h1.h1{font-size:26px;font-weight:700;line-height:1.15}
 .dish .dcat{font-size:11px;color:var(--mute);font-weight:700;letter-spacing:.05em;text-transform:uppercase;margin-top:2px}
 .dish .rt{display:flex;flex-direction:column;align-items:flex-end;gap:6px;flex:none}
 .dish .dprice{font-size:17px}
+.dish .dprice.multi{display:flex;flex-direction:column;gap:2px;align-items:flex-end;font-size:13px}
+.dprice .pv{display:flex;align-items:baseline;gap:6px;white-space:nowrap}
+.dprice .pl{color:var(--mute);font-size:12px;font-weight:500;max-width:84px;overflow:hidden;text-overflow:ellipsis}
+.dprice .pv b{font-size:15px;font-weight:600;font-variant-numeric:tabular-nums}
+.dprice .pmore{font-size:11px;color:var(--mute)}
 .dish.ordm .badge{display:none}
 .dish.off{background:#f7f8f6}
 .dish.off .nm,.dish.off .dprice{color:var(--mute)}
@@ -157,9 +162,16 @@ h1.h1{font-size:26px;font-weight:700;line-height:1.15}
 .stepper .p-val{min-width:88px;padding:0 10px;text-align:center;font-size:17px;background:var(--surface);width:auto;font-weight:600;font-family:var(--disp);font-variant-numeric:tabular-nums}
 .stepper input.p-edit{width:110px;min-height:44px;border:0;border-radius:0;font-size:17px;font-weight:600;text-align:center}
 .stepper button:disabled{opacity:.35}
+.davail{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:2px 12px 10px}
+.dprices{display:flex;flex-direction:column;gap:10px;padding:0 12px 14px}
+.dpl{font-size:13px;font-weight:600;color:var(--mute);margin:0 0 5px}
+.stepper.full{width:100%}.stepper.full .p-val{flex:1}.stepper.full input.p-edit{flex:1;width:auto}
+.dacts>*{gap:7px}
 .dacts{display:flex;border-top:1px solid var(--line)}
 .dacts>*{flex:1;min-height:48px;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:14px;border:0;background:none;text-decoration:none;padding:0}
 .dacts>*+*{border-left:1px solid var(--line)}
+.dacts>*,.dacts .mvbtn{font-family:var(--disp);font-size:13px;font-weight:600;color:var(--ink);min-height:48px;padding:0 6px;text-decoration:none}
+.dacts>*+*,.dacts .mvbtn{border-left:1px solid var(--line)}
 .dacts .rm{color:var(--ember)}
 .handle{flex:none;width:44px;min-width:44px;height:44px;padding:0;border:0;background:transparent;color:#a4acb3;font-size:18px;letter-spacing:0;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}
 .dragging{position:relative;z-index:6;box-shadow:0 8px 24px rgba(21,24,28,.25);transition:none!important}
@@ -520,7 +532,6 @@ input::placeholder,textarea::placeholder{color:#6e6e76}
 .mode-t .bt.wide,.mode-d .bt.wide{grid-column:span 1;flex-direction:column;align-items:flex-start;justify-content:space-between}
 .mode-t .bt.wide .arr,.mode-d .bt.wide .arr{display:none}
 .hstat{display:flex;align-items:center;gap:10px;flex-wrap:wrap;color:var(--mute);font-size:13px}
-.hlinks{display:flex;gap:8px;flex-wrap:wrap}
 .vtag{display:block;font-size:12px;font-weight:600;color:var(--ember);margin-top:2px}
 .hstat .dot{display:inline-block;vertical-align:middle;margin-right:2px}
 .mode-t [data-testid=home].wrapc,.mode-d [data-testid=home].wrapc{max-width:none;margin:0}
@@ -2118,7 +2129,7 @@ function scrHome() {
   const seg = h('div', { class: 'seg2', role: 'group', 'aria-label': 'Período' }, [7, 14, 30].map(n => h('button', { type: 'button', class: n === days ? 'on' : '', 'aria-pressed': String(n === days), on: { click: () => { S.hp = n; render({ keep: true }); } } }, n + ' días')));
   w.append(h('div', { class: 'hhead' },
     h('div', {}, m ? h('div', { class: 'mark', style: 'color:var(--ember)' }, (D.name || 'Menú').toUpperCase()) : null,
-      h('div', { class: 'hello', style: m ? 'margin-top:10px' : '' }, saludo + ', ' + (D.name || '')), h('h1', { class: 'big' }, 'Resumen')),
+      h('div', { class: 'hello', style: m ? 'margin-top:10px' : '' }, saludo), h('h1', { class: 'big' }, 'Resumen')),
     h('div', { class: 'hctl' }, seg, h('button', { type: 'button', class: 'btn sm viewbtn', id: 'homeView', 'aria-label': 'Ver carta', on: { click: viewClient } }, ic('eye', 16), h('span', { class: 'vt' }, ' Ver carta')))));
   const offEl = h('div', { class: 'val2' }, '0'), lastEl = h('div', { class: 'val2' }, '–');
   const cell = (label, val) => h('div', { class: 'cell2' }, h('div', { class: 'lb2' }, label), val);
@@ -2209,15 +2220,8 @@ function scrHome() {
     actCard.append(...(cur.saves.length ? cur.saves.slice(0, 4).map(t => h('div', { class: 'hrow' }, h('span', { class: 'grow' }, 'Publicaste cambios'), h('span', { class: 'help' }, agoTxt(t)))) : [h('div', { class: 'hrow help' }, 'Todavía no hay cambios publicados.')]));
   }).catch(() => { chartMsg.textContent = 'No se pudieron cargar las visitas.'; });
 
-  w.append(h('div', { class: 'hlinks' }, h('button', { type: 'button', class: 'chip', 'data-go': 'add', on: { click: () => goHome('add') } }, '+ Agregar un plato'), h('button', { type: 'button', class: 'chip', 'data-go': 'order', on: { click: () => goHome('order') } }, 'Ordenar el menú'), h('button', { type: 'button', class: 'chip', on: { click: () => goHome('qr') } }, 'QR para las mesas')));
   if (S.focusHome) { S.focusHome = false; setTimeout(focusSearch, 0); }
   return w;
-}
-function goHome(k) {
-  if (k === 'qr') return go('#ajustes/qr');
-  if (k === 'add') { newDraft(); return go('#nuevo'); }
-  if (k === 'order') S.ord = true;
-  S.focusSearch = k !== 'order'; go(curHash());
 }
 
 /* ---------- PLATOS: piezas comunes ---------- */
@@ -2231,7 +2235,7 @@ function chipRows(m) {
     const row = h('div', { class: 'scroll', role: 'navigation', 'aria-label': 'Grupos' });
     if (m !== 'm') row.append(h('a', { class: 'chip sub cchip' + (!cur ? ' on' : ''), href: platosHash(sec ? sec.id : '', ''), 'data-c': '' }, 'Todas'));
     const cfgB = (txt, label, fn) => h('button', { type: 'button', class: 'chip cfg', 'aria-label': label, on: { click: fn } }, ic('gear', 16), txt ? ' ' + txt : '');
-    cats.forEach(c => row.append(h('a', { class: 'chip sub cchip' + (cur === c ? ' on' : ''), href: platosHash(sec.id, c.id), 'data-c': c.id, 'aria-current': cur === c ? 'page' : null }, (c.name || '(sin nombre)') + ' · ' + itemsOf(c.id).length)));
+    cats.forEach(c => row.append(h('a', { class: 'chip sub cchip' + (cur === c ? ' on' : ''), href: platosHash(sec.id, c.id), 'data-c': c.id, 'aria-current': cur === c ? 'page' : null }, (c.name || '(sin nombre)'))));
     if (cur) row.append(cfgB('', 'Ajustar grupo ' + (cur.name || ''), () => openCatEdit(cur)));
     row.append(h('button', { type: 'button', class: 'chip cfg', on: { click: () => { const c = addCat(sec ? sec.id : '', ''); c.name = ''; openCatEdit(c, true); } } }, '+ Grupo'));
     rows.push(row);
@@ -2276,13 +2280,21 @@ function dishCard(it, search) {
   const ord = S.ord && !search, open = !ord && S.open === it._k;
   const card = h('div', { class: 'card dish' + (ord ? ' ordm' : '') + (offNow(it) ? ' off' : '') + (open ? ' open' : '') + (S.hl === it._k ? ' hl' : ''), 'data-name': it.n, 'data-k': it._k });
   const nm = h('div', { class: 'nm' }, it.n || '(sin nombre)'), ds = h('div', { class: 'ds', hidden: !it.d }, it.d);
-  const priceTxt = () => (pStr(it.p) || 'Sin precio') + ((it.v || []).length ? ' · +' + it.v.length : '');
-  const price = h('span', { class: 'num dprice' }, priceTxt());
-  let bd = open && dirtyItem(it) ? h('span', { class: 'badge ember' }, 'Editado') : availBadge(it); const rt = h('div', { class: 'rt' }, price, bd);
+  /* un precio: solo el valor; varios: cada uno con su nombre (hasta dos) y "+N más" si hay más */
+  const price = h('div', { class: 'num dprice' });
+  const fillPrice = () => {
+    const vs = it.v || []; price.replaceChildren(); price.classList.toggle('multi', vs.length > 0);
+    if (!vs.length) { price.textContent = pStr(it.p) || 'Sin precio'; return; }
+    const rows = [{ l: it.pl || 'Precio', p: it.p }].concat(vs.map(v => ({ l: v.l || 'Precio', p: v.p })));
+    rows.slice(0, 2).forEach(r => price.append(h('div', { class: 'pv' }, h('span', { class: 'pl' }, r.l), h('b', {}, pStr(r.p) || '—'))));
+    if (rows.length > 2) price.append(h('div', { class: 'pmore' }, '+' + (rows.length - 2) + ' más'));
+  };
+  fillPrice();
+  let bd = open ? (dirtyItem(it) ? h('span', { class: 'badge ember' }, 'Editado') : h('span')) : availBadge(it); const rt = h('div', { class: 'rt' }, price, bd);
   const sync = () => {
-    nm.textContent = it.n || '(sin nombre)'; ds.textContent = it.d || ''; ds.hidden = !it.d; price.textContent = priceTxt();
+    nm.textContent = it.n || '(sin nombre)'; ds.textContent = it.d || ''; ds.hidden = !it.d; fillPrice();
     card.classList.toggle('off', offNow(it)); card.setAttribute('data-name', it.n);
-    const nb = open && dirtyItem(it) ? h('span', { class: 'badge ember' }, 'Editado') : availBadge(it); bd.replaceWith(nb); bd = nb;
+    const nb = open ? (dirtyItem(it) ? h('span', { class: 'badge ember' }, 'Editado') : h('span')) : availBadge(it); bd.replaceWith(nb); bd = nb;
   };
   const info = h('div', { class: 'grow' }, nm, ds, search ? h('div', { class: 'dcat' }, (secOfCat(catById(it.c)).name + ' › ' + (catById(it.c) || {}).name)) : null);
   if (ord) {
@@ -2293,35 +2305,71 @@ function dishCard(it, search) {
       h('button', { type: 'button', class: 'ibtn', 'aria-label': 'Bajar plato', disabled: idx === len - 1, on: { click: () => mv(1) } }, '↓')));
     return card;
   }
-  const head = h('button', { type: 'button', class: 'dhead', 'aria-expanded': String(open), 'aria-label': null, on: { click: () => { S.open = open ? '' : it._k; drawDishes(); const e = $('[data-k="' + CSS.escape(it._k) + '"] .dhead'); if (e) { e.focus({ preventScroll: true }); if (!open) e.scrollIntoView({ block: 'nearest' }); } } } }, thumb(it, 52), info, rt);
+  /* abrir y cerrar la tarjeta con movimiento suave: el panel crece o se pliega, y la página no salta aunque se cierre otra tarjeta más arriba */
+  const toggle = () => {
+    const k = it._k, sel = () => $('[data-k="' + CSS.escape(k) + '"]'), calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
+    const go = () => {
+      const c0 = sel(), t0 = c0 ? c0.getBoundingClientRect().top : null;
+      S.open = open ? '' : k; drawDishes();
+      const c1 = sel(); if (!c1) return;
+      if (t0 != null) { const d = c1.getBoundingClientRect().top - t0; if (Math.abs(d) > 1) scrollBy({ top: d, behavior: 'instant' }); }
+      const e = c1.querySelector('.dhead'); if (e) e.focus({ preventScroll: true });
+      const p = !open && c1.querySelector('.dpanel');
+      if (p && p.animate && !calm) {
+        const H = p.offsetHeight; p.style.overflow = 'hidden';
+        const a = p.animate([{ height: '0px', opacity: 0 }, { height: H + 'px', opacity: 1 }], { duration: 260, easing: 'cubic-bezier(.2,.8,.2,1)' });
+        let ended = false; const end = () => { if (ended) return; ended = true; p.style.overflow = ''; c1.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); };
+        a.onfinish = a.oncancel = end; setTimeout(end, 340);   /* por si el navegador no avisa que terminó (pestaña oculta) */
+      } else if (!open) c1.scrollIntoView({ block: 'nearest' });
+    };
+    const cur = open && sel(), pn = cur && cur.querySelector('.dpanel');
+    if (pn && pn.animate && !calm) {
+      pn.style.overflow = 'hidden';
+      const a = pn.animate([{ height: pn.offsetHeight + 'px', opacity: 1 }, { height: '0px', opacity: 0 }], { duration: 200, easing: 'cubic-bezier(.4,0,1,1)', fill: 'forwards' });
+      let ended = false; const end = () => { if (ended) return; ended = true; go(); };
+      a.onfinish = end; setTimeout(end, 240); return;
+    }
+    go();
+  };
+  const head = h('button', { type: 'button', class: 'dhead', 'aria-expanded': String(open), 'aria-label': null, on: { click: toggle } }, thumb(it, 52), info, rt);
   card.append(head);
   if (open) {
-    const minus = h('button', { type: 'button', class: 'p-minus', 'aria-label': 'Bajar precio' }, '−');
-    const plus = h('button', { type: 'button', class: 'p-plus', 'aria-label': 'Subir precio' }, '+');
-    const val = h('button', { type: 'button', class: 'p-val', 'aria-label': 'Editar precio' }, pStr(it.p) || 'Sin precio');
-    const syncP = () => { val.textContent = pStr(it.p) || 'Sin precio'; const n = pNum(it.p); minus.disabled = n == null || n <= 0; plus.disabled = n == null; sync(); };
-    const stepBy = dir => { const np = stepPrice(it.p, dir); if (np == null) return; it.p = np; syncP(); markChanged(); };
-    minus.addEventListener('click', () => stepBy(-1)); plus.addEventListener('click', () => stepBy(1));
-    val.addEventListener('click', () => {
-      const orig = it.p, inp = h('input', { class: 'p-edit', inputmode: 'numeric', value: pStr(it.p), 'aria-label': 'Precio', autocomplete: 'off' });
-      let fin = false;
-      const done = cancel => { if (fin) return; fin = true; if (cancel) it.p = orig; else it.p = parsePrice(inp.value.trim()); inp.replaceWith(val); syncP(); markChanged(); };
-      inp.addEventListener('input', () => { const f = fmtInput(inp.value); if (f !== inp.value) inp.value = f; });
-      inp.addEventListener('blur', () => done(false));
-      inp.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); inp.blur(); } if (e.key === 'Escape') done(true); });
-      val.replaceWith(inp); inp.focus(); inp.select();
-    });
+    /* un selector de precio por cada precio del plato (el principal y las variantes), todos dentro de la tarjeta */
+    const mkStepper = (get, set) => {
+      const minus = h('button', { type: 'button', class: 'p-minus', 'aria-label': 'Bajar precio' }, '−');
+      const plus = h('button', { type: 'button', class: 'p-plus', 'aria-label': 'Subir precio' }, '+');
+      const val = h('button', { type: 'button', class: 'p-val', 'aria-label': 'Editar precio' }, pStr(get()) || 'Sin precio');
+      const syncP = () => { val.textContent = pStr(get()) || 'Sin precio'; const n = pNum(get()); minus.disabled = n == null || n <= 0; plus.disabled = n == null; sync(); };
+      const stepBy = dir => { const np = stepPrice(get(), dir); if (np == null) return; set(np); syncP(); markChanged(); };
+      minus.addEventListener('click', () => stepBy(-1)); plus.addEventListener('click', () => stepBy(1));
+      val.addEventListener('click', () => {
+        const orig = get(), inp = h('input', { class: 'p-edit', inputmode: 'numeric', value: pStr(get()), 'aria-label': 'Precio', autocomplete: 'off' });
+        let fin = false;
+        const done = cancel => { if (fin) return; fin = true; if (cancel) set(orig); else set(parsePrice(inp.value.trim())); inp.replaceWith(val); syncP(); markChanged(); };
+        inp.addEventListener('input', () => { const f = fmtInput(inp.value); if (f !== inp.value) inp.value = f; });
+        inp.addEventListener('blur', () => done(false));
+        inp.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); inp.blur(); } if (e.key === 'Escape') done(true); });
+        val.replaceWith(inp); inp.focus(); inp.select();
+      });
+      syncP();
+      return h('div', { class: 'stepper full' }, minus, val, plus);
+    };
+    const many = (it.v || []).length > 0;
+    const prices = [{ l: it.pl || 'Precio', get: () => it.p, set: x => { it.p = x; } }].concat((it.v || []).map(v => ({ l: v.l || 'Precio', get: () => v.p, set: x => { v.p = x; } })));
+    const priceRows = prices.map(p => h('div', { class: 'dpr' }, many ? h('div', { class: 'dpl' }, p.l) : null, mkStepper(p.get, p.set)));
     const al = h('span', { style: 'font-size:14px;font-weight:600' }, offNow(it) ? (it.until ? 'Agotado hasta ' + fmtUntil(it.until) : 'Agotado') : 'Disponible');
     const redo = () => drawDishes();
     let av; av = sw(!offNow(it), v => { if (v) ctSetOn(it, redo); else ctSetOff(it, av, redo); }, 'Disponible', { class: 'sw avail' });
-    syncP(); sync();
-    card.append(h('div', { class: 'dpanel' }, h('div', { class: 'dctl' }, h('div', { class: 'stepper' }, minus, val, plus), h('div', { class: 'row', style: 'gap:4px' }, al, av)),
-      h('div', { class: 'dacts' }, h('a', { href: '#editar/' + encodeURIComponent(it._k), class: 'more' }, 'Más opciones'),
-        h('button', { type: 'button', class: 'more mvbtn', on: { click: e => ctPicker(e.currentTarget, { title: 'Mover «' + (it.n || 'plato') + '» a…', sections: sections().map(sx => ({ head: sx.name, opts: catsOf(sx.id).map(c => ({ label: c.name || '(sin nombre)', hint: plural(itemsOf(c.id).length, 'plato', 'platos'), current: c.id === it.c, disabled: c.id === it.c, on: () => { pushUndo('mover «' + (it.n || 'plato') + '»'); moveItemToCat(it, c.id); markChanged(); S.open = ''; drawDishes(); toastAct('Moviste «' + (it.n || 'plato') + '» a ' + (c.name || 'otro grupo'), 'Deshacer', undo); } })) })).filter(x => x.opts.length) }) } }, 'Mover a…'),
+    sync();
+    card.append(h('div', { class: 'dpanel' },
+      h('div', { class: 'davail' }, al, av),
+      h('div', { class: 'dprices' }, ...priceRows),
+      h('div', { class: 'dacts' }, h('a', { href: '#editar/' + encodeURIComponent(it._k), class: 'more' }, ic('pencil', 17), 'Editar'),
+        h('button', { type: 'button', class: 'more mvbtn', on: { click: e => ctPicker(e.currentTarget, { title: 'Mover «' + (it.n || 'plato') + '» a…', sections: sections().map(sx => ({ head: sx.name, opts: catsOf(sx.id).map(c => ({ label: c.name || '(sin nombre)', hint: plural(itemsOf(c.id).length, 'plato', 'platos'), current: c.id === it.c, disabled: c.id === it.c, on: () => { pushUndo('mover «' + (it.n || 'plato') + '»'); moveItemToCat(it, c.id); markChanged(); S.open = ''; drawDishes(); toastAct('Moviste «' + (it.n || 'plato') + '» a ' + (c.name || 'otro grupo'), 'Deshacer', undo); } })) })).filter(x => x.opts.length) }) } }, ic('move', 17), 'Mover'),
         h('button', { type: 'button', class: 'rm', on: { click: async () => {
-          if (!(await ask({ title: '¿Quitar este plato?', text: '"' + (it.n || 'Sin nombre') + '" se quitará al guardar.', ok: 'Quitar', danger: true }))) return;
+          if (!(await ask({ title: '¿Eliminar este plato?', text: '"' + (it.n || 'Sin nombre') + '" se eliminará al guardar.', ok: 'Eliminar', danger: true }))) return;
           removeItem(it); S.open = ''; markChanged(); drawDishes();
-        } } }, 'Quitar'))));
+        } } }, ic('trash', 17), 'Eliminar'))));
   }
   return card;
 }
@@ -2429,7 +2477,7 @@ function editorFields(it, o) {
   return w;
 }
 async function removeCurrent(it, after) {
-  if (!(await ask({ title: '¿Quitar este plato?', text: '"' + (it.n || 'Sin nombre') + '" se quitará al guardar.', ok: 'Quitar', danger: true }))) return;
+  if (!(await ask({ title: '¿Eliminar este plato?', text: '"' + (it.n || 'Sin nombre') + '" se eliminará al guardar.', ok: 'Eliminar', danger: true }))) return;
   removeItem(it); if (S.open === it._k) S.open = ''; if (S.selK === it._k) S.selK = ''; markChanged(); after();
 }
 async function cancelNew(after) {
