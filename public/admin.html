@@ -938,6 +938,13 @@ textarea.autog{resize:none;overflow:hidden;transition:height .15s ease;line-heig
 .qrs-link{display:flex;align-items:center;gap:12px;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:8px 8px 8px 14px;font-size:14px;color:var(--mute)}
 .qrs-link .ellip{flex:1;min-width:0}
 .qrs-st{display:flex;flex-direction:column;gap:4px;padding:14px 16px;border-left:2px solid var(--ember);background:rgba(255,255,255,.03);border-radius:0 12px 12px 0}
+/* pantalla de carga al iniciar sesión */
+#loginWait{position:fixed;inset:0;z-index:101;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;transition:opacity .25s ease}
+#loginWait[hidden]{display:none}
+#loginWait.out{opacity:0;pointer-events:none}
+#loginWait b{font-size:18px;letter-spacing:6px;padding-left:6px}
+#loginWait i{width:56px;height:56px;border-radius:50%;border:4px solid var(--line);border-top-color:var(--ember);animation:spin .9s linear infinite}
+#loginWait span{color:var(--mute);font-size:14px}
 /* fundido entre pantallas (crossfade): solo opacidad, por eso se ve aunque el sistema tenga apagados los efectos de animación */
 ::view-transition-old(root),::view-transition-new(root){animation-duration:.28s}
 ::view-transition{pointer-events:none}
@@ -975,6 +982,7 @@ textarea.autog{resize:none;overflow:hidden;transition:height .15s ease;line-heig
     <div class="lfoot"><span>Krallik · Panel del menú</span><a href="/" id="loginView">Ver menú</a></div>
   </form>
 </section>
+<div id="loginWait" hidden role="status"><b>KRALLIK</b><i aria-hidden="true"></i><span>Entrando…</span></div>
 
 <div id="recover" hidden></div>
 <div id="root"></div>
@@ -1770,32 +1778,25 @@ function fitLogin(vv = window.visualViewport) {
 }
 if (window.visualViewport) ['resize', 'scroll'].forEach(e => visualViewport.addEventListener(e, () => fitLogin()));
 ['focus', 'blur'].forEach(e => $('#pw').addEventListener(e, () => setTimeout(fitLogin, 350)));   // el teclado tarda en terminar de subir o bajar
+const LOGIN_WAIT = 3000;   // lo que dura como mínimo la pantalla de carga
 $('#loginForm').addEventListener('submit', async e => {
   e.preventDefault();
   const btn = $('#loginBtn'); if (btn.disabled) return;
-  /* entrada inmediata: el menú público ya está en memoria, así que el panel se muestra al instante y la contraseña se confirma en segundo plano;
-     si fuera incorrecta, se vuelve al acceso con el aviso */
-  if (!D && menuPre.m && Date.now() - menuPre.t < 120000) {
-    const pw = $('#pw').value; $('#loginErr').textContent = '';
-    enterApp(menuPre.m); document.body.classList.add('verifying');
-    try { await api('login', 'POST', { password: pw }); }
-    catch (err) {
-      D = null; S.changes = 0; $('#root').replaceChildren(); $('#recover').hidden = true; document.body.className = ''; document.body.classList.remove('verifying');
-      showLogin(); $('#pw').value = pw; $('#loginErr').textContent = err.message; $('#pw').select(); return;
-    }
-    document.body.classList.remove('verifying');
-    // el panel se dibujó antes de confirmar la contraseña: los datos que piden sesión (visitas, último cambio) fallaron; se vuelven a pedir
-    S.lastSave = undefined; render({ keep: true });
-    // el panel se dibujó con el menú cargado al abrir la página: se refresca en silencio por si cambió (solo si aún no hay cambios sin guardar)
-    fetchMenu().then(m2 => { if (D && !S.changes && JSON.stringify(m2) !== S.baseJSON) { setBase(m2); render({ keep: true }); } }).catch(() => {});
-    return;
-  }
   $('#loginErr').textContent = ''; btn.disabled = true; btn.classList.add('busy'); btn.textContent = 'Entrando…'; $('#pw').readOnly = true;
+  const wait = $('#loginWait');
   try {
-    await api('login', 'POST', { password: $('#pw').value });
-    if (D) { hideLogin(); const f = S.pending; S.pending = null; if (f) f(); } else await start(true);
-    if ($('#login').hidden) resetLoginBtn();   // si no se pudo mostrar el panel, el botón vuelve a quedar libre
-  } catch (err) { $('#loginErr').textContent = err.message; resetLoginBtn(); $('#pw').select(); }
+    await api('login', 'POST', { password: $('#pw').value });   // una clave mala avisa al momento, sin hacer esperar
+    $('#pw').blur(); wait.classList.remove('out'); wait.hidden = false;
+    const min = new Promise(r => setTimeout(r, LOGIN_WAIT));
+    const again = !!D;   // la sesión venció con el panel abierto: se vuelve a lo que se estaba haciendo
+    if (again) hideLogin(); else await start(true);
+    if ($('#login').hidden || $('#login').classList.contains('out')) {
+      await min;
+      wait.classList.add('out'); setTimeout(() => { wait.hidden = true; }, 260);
+      if (again) { const f = S.pending; S.pending = null; if (f) f(); }
+    } else { wait.hidden = true; }   // no se pudo mostrar el panel: se queda el acceso con su aviso
+    if ($('#login').hidden) resetLoginBtn();
+  } catch (err) { wait.hidden = true; $('#loginErr').textContent = err.message; resetLoginBtn(); $('#pw').select(); }
 });
 
 /* ---------- ordenar con arrastre ---------- */
