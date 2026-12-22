@@ -13,6 +13,8 @@
 
 | ID | Fecha | Gravedad | Esfuerzo | Bug | Ubicación | Mejor solución | Estado |
 |----|-------|----------|----------|-----|-----------|----------------|--------|
+| BUG-079 | 2026-12-22 | Medio | Chico | Al salir de la sección desde "Mi carta", la barra de platos elegidos se queda en pantalla | public/admin.html:3789-3794, public/admin.html:2923-2947 | Llamar a ctSyncSel en drawTable antes de los retornos anticipados | Arreglado |
+| BUG-080 | 2026-12-22 | Medio | Chico | En "Mi carta", un clic que se desliza de una fila a otra sale de la sección y pliega todo | public/admin.html:3795-3800 | Salir solo si el botón se presionó y se soltó en el espacio vacío del cuadro | Arreglado |
 | BUG-075 | 2026-12-22 | Alto | Chico | En tablet, Carta de la barra superior vuelve a abrir la última sección | public/admin.html:4280 | Apuntar el enlace Carta de topbarT a #platos, como el menú lateral y la barra inferior | Arreglado |
 | BUG-076 | 2026-12-22 | Medio | Chico | La guía rápida no tiene nada que señalar cuando Carta no tiene sección elegida | public/admin.html:3485, public/admin.html:3385-3395 | Que startTour elija una sección con platos y navegue a ella en vez de usar la ruta fija comer/c0 | Arreglado |
 | BUG-077 | 2026-12-22 | Bajo | Chico | En celular y tablet, "+ Plato" sin sección elegida preselecciona un grupo que no se ve | public/admin.html:2256, public/admin.html:2451, public/admin.html:4287 | Si no hay grupo a la vista, dejar Grupo en "Elige un grupo" en vez de usar D.cats[0] | Arreglado |
@@ -1934,3 +1936,36 @@
 - **Gravedad:** Bajo, igual que la sugerida: es solo visual y se pliega con la misma flecha.
 - **Confianza:** Alta (confirmado según quien reporta, y en el código)
 - **Estado:** Arreglado. Confirmado, sin arreglar.
+
+### BUG-079 · Al salir de la sección desde "Mi carta", la barra de platos elegidos se queda en pantalla
+- **Pasos:** (PC, repetido dos veces, según quien reporta) 1) panel > Carta > Para comer; 2) marcar la casilla de un plato; 3) clic en el espacio vacío del cuadro de secciones.
+- **Pasa / debería pasar:** queda "Ninguna abierta", pero la barra flotante sigue con "1 elegido" y Mover, Precios, Agotar y Quitar, aunque `S.sel` está vacío. Debería ocultarse.
+- **Causa raíz:** public/admin.html:2938-2941. La barra está fuera de `#deskTable` (3889) y solo `ctSyncSel()` la muestra u oculta (3302). `ctNone()` (3792-3793) vacía `S.sel` y llama a `drawTable()`, que sin sección retorna antes de llegar a `ctSyncSel()`.
+  - Mismo error, visto en el código y sin probar: la salida de "Esta sección todavía no tiene grupos" (2942-2946). Con un plato marcado, pasar a una sección sin grupos vacía `S.sel` en `ctSelect` (3784) y deja la barra.
+  - La salida de una búsqueda sin resultados (2931) tampoco sincroniza, pero allí la selección se conserva.
+- **Mejor solución:** en `drawTable` (public/admin.html:2924), llamar a `ctSyncSel()` justo después de `box.replaceChildren()`. Cubre todas las salidas anticipadas; las llamadas de 2933 y 2957 siguen haciendo falta para marcar las filas nuevas.
+- **Descartadas:**
+  - Llamar a `ctSyncSel()` en `ctNone()`: arregla los pasos reportados, pero no la sección sin grupos ni otros redibujados sin sección.
+  - Ocultar `#bulkBar` a mano en la salida de 2938-2941: repite lo que ya hace `ctSyncSel` y hay que copiarlo en cada salida.
+- **Riesgo y cómo probarlo:** riesgo bajo; `ctSyncSel` no hace nada si la barra no existe (3302). Probar los pasos de arriba; marcar un plato y pasar a una sección sin grupos; marcar y buscar algo sin resultados (la barra sigue con su número); y marcar en una sección normal, agotar y reponer en bloque.
+- **Misma causa que:** Ninguno. BUG-028 es parecido (barra y selección desincronizadas), pero es otro camino y no es una regresión de aquel.
+- **Gravedad:** Medio, igual que la sugerida.
+- **Confianza:** Alta (confirmado en la app según quien reporta, y en el código)
+- **Estado:** Arreglado. Confirmado, sin arreglar. El cambio que lo origina está sin commit, según quien reporta.
+
+### BUG-080 · En "Mi carta", un clic que se desliza de una fila a otra sale de la sección y pliega todo
+- **Pasos:** (PC, con Carta > Para comer; repetido con fila de grupo y con fila de sección, según quien reporta) 1) presionar el botón del mouse sobre una fila; 2) moverlo unos pocos píxeles hasta la fila vecina; 3) soltar.
+- **Pasa / debería pasar:** queda sin sección elegida y con todo plegado; con un plato nuevo a medias pediría cancelarlo. No debería hacer nada: solo un clic iniciado y terminado en el espacio vacío debe salir.
+- **Causa raíz:** public/admin.html:3796-3800. Si el botón se presiona en un elemento y se suelta en otro, el navegador entrega el `click` al contenedor común (según quien reporta, `DIV.ct-groups`). Ese contenedor no es fila, botón ni campo, así que el oyente lo toma por espacio vacío y llama a `ctNone()`. No comprueba dónde empezó ni dónde terminó el clic.
+  - Mismo error, visto en el código y sin probar: presionar en el vacío y soltar sobre una fila, o presionar en un botón de una fila y soltar fuera de ella.
+  - Arrastrar con el asa ⋮⋮ no tiene el problema, según quien reporta.
+- **Mejor solución:** en public/admin.html, junto a ese oyente, anotar en `pointerdown` y en `pointerup` (en captura) si el puntero estaba en el espacio vacío de `#ctTree` (dentro del cuadro y fuera de `.ct-h`, `.ct-g`, `button`, `input` y `.ct-new`), y llamar a `ctNone()` solo si ambos lo estaban. Sigue la idea de `guardDialog` (4207-4213), que ya recuerda dónde empezó el clic.
+- **Descartadas:**
+  - Comprobar solo el `pointerdown`: arregla los pasos reportados, pero presionar en el vacío y soltar sobre una fila seguiría saliendo.
+  - Ignorar el clic si el puntero se movió más de unos píxeles: un clic movido dentro del vacío dejaría de salir y uno corto entre dos filas pegadas seguiría saliendo.
+  - Ignorar el clic cuando cae en `.ct-groups`, `.ct-sec` o `.ct-secs`: esos contenedores también pueden tener espacio vacío que sí debe salir.
+- **Riesgo y cómo probarlo:** riesgo bajo; solo cambia cuándo se llama a `ctNone()` desde el clic. Probar deslizar entre dos grupos, entre dos secciones y entre sección y grupo; vacío a fila y fila a vacío; un clic normal en el vacío (debe salir) y en una fila (debe elegir); arrastrar con ⋮⋮; Escape; y repetir con un plato nuevo a medias.
+- **Misma causa que:** Ninguno. BUG-079 ocurre al salir por `ctNone()`, pero tiene otra causa.
+- **Gravedad:** Medio, igual que la sugerida: se pierde la sección elegida con un gesto involuntario, sin perder datos sin aviso.
+- **Confianza:** Alta (confirmado en la app según quien reporta, y coincide con el código)
+- **Estado:** Arreglado. Confirmado, sin arreglar. El cambio que lo origina está sin commit, según quien reporta.

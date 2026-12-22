@@ -3785,6 +3785,23 @@ async function ctSelect(gid, cid) {
   syncUrl(); ctMarkTree(); drawHead(); drawTable(); dimNav();
   const t = $('#deskTable'); if (t) { t.classList.remove('swap'); void t.offsetWidth; t.classList.add('swap'); }
 }
+/* salir de la sección: no queda ninguna elegida ni desplegada */
+async function ctNone() {
+  if (S.g == null && !$('#ctTree .ct-sec:not(.closed)')) return;
+  if ((S.nw || S.selK) && (await closeEditor({ focus: false })) === false) return;
+  S.g = null; S.c = ''; S.exp = {}; S.sel = new Set(); S.selLast = '';
+  syncUrl(); ctDrawTree(); drawHead(); drawTable(); ctSyncSel(); dimNav();   // sin filas, drawTable no actualiza la barra de elegidos
+}
+/* toda la fila elige, no solo el nombre; el espacio vacío del cuadro sale de la sección */
+let ctDown = null;
+document.addEventListener('pointerdown', e => { ctDown = e.target; }, true);
+document.addEventListener('click', e => {
+  const t = e.target; if (!t.closest || !t.closest('#ctTree') || t.closest('button,input,.ct-new')) return;
+  const row = t.closest('.ct-h,.ct-g');
+  if (row) { const n = $('.ct-n', row); if (n) n.click(); return; }
+  if (ctDown && ctDown.closest && ctDown.closest('.ct-h,.ct-g,button,input,.ct-new')) return;   // se presionó en una fila y se soltó fuera: no es un clic al vacío
+  ctNone();
+});
 function ctMarkTree() {
   const box = $('#ctTree'); if (!box || !$('.ct-sec', box) || $('#ctNewRow', box) || $$('.ct-sec', box).length !== sections().length || $$('.ct-g', box).length !== D.cats.length) { ctDrawTree(); return; }
   $$('.ct-sec', box).forEach(node => {
@@ -4102,7 +4119,7 @@ async function closeEditor(o) {
   return true;
 }
 /* Escape en Platos (escritorio), de a un paso por vez: 1) borra el texto del buscador, 2) deselecciona el plato y cierra el editor,
-   3) deseleccional grupo (vuelve a "Todas"). Los diálogos y el popover de secciones atienden su propio Escape. */
+   3) deselecciona el grupo (vuelve a toda la sección), 4) sale de la sección. Los diálogos y el popover de secciones atienden su propio Escape. */
 addEventListener('keydown', async e => {
   if (e.key !== 'Escape' || !D || e.defaultPrevented || modalOpen() || MODE() !== 'd' || route().name !== 'platos') return;
   const pop = $('#secPop'); if (pop && !pop.hidden) return;
@@ -4111,7 +4128,10 @@ addEventListener('keydown', async e => {
   if ((id === 'deskSearch' || id === 'catSearch') && t.value) { e.preventDefault(); t.value = ''; t.dispatchEvent(new Event('input', { bubbles: true })); return; }
   if (id === 'deskSearch' || id === 'catSearch') t.blur();
   if ($('.edwrap.open') || S.selK) { e.preventDefault(); const ok = await closeEditor({ focus: false }); if (ok !== false && document.activeElement && document.activeElement.closest && document.activeElement.closest('#deskTable')) document.activeElement.blur(); return; }
-  if (S.c) { e.preventDefault(); ctSelect(S.g, ''); }
+  /* sin el borde de foco pegado en la fila */
+  const f = document.activeElement; if (f && f.closest && f.closest('#ctTree')) f.blur();
+  if (S.c) { e.preventDefault(); ctSelect(S.g, ''); return; }
+  if (S.g != null || $('#ctTree .ct-sec:not(.closed)')) { e.preventDefault(); ctNone(); }
 });
 /* ----- ventana "Nueva sección" ----- */
 const NS = { mode: 'always', days: [], from: 18, to: 23, done: false };
