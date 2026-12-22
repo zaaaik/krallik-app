@@ -13,7 +13,10 @@
 
 | ID | Fecha | Gravedad | Esfuerzo | Bug | Ubicación | Mejor solución | Estado |
 |----|-------|----------|----------|-----|-----------|----------------|--------|
-| BUG-074 | 2026-12-22 | Bajo | Chico | Con el menú de cambios abierto, un Esc cierra el menú, el editor y la lista de notas a la vez | public/admin.html:1589, public/admin.html:4068-4075 | Que el Esc del menú de cambios consuma la tecla y cierre solo el menú | Arreglado |
+| BUG-075 | 2026-12-22 | Alto | Chico | En tablet, Carta de la barra superior vuelve a abrir la última sección | public/admin.html:4280 | Apuntar el enlace Carta de topbarT a #platos, como el menú lateral y la barra inferior | Arreglado |
+| BUG-076 | 2026-12-22 | Medio | Chico | La guía rápida no tiene nada que señalar cuando Carta no tiene sección elegida | public/admin.html:3485, public/admin.html:3385-3395 | Que startTour elija una sección con platos y navegue a ella en vez de usar la ruta fija comer/c0 | Arreglado |
+| BUG-077 | 2026-12-22 | Bajo | Chico | En celular y tablet, "+ Plato" sin sección elegida preselecciona un grupo que no se ve | public/admin.html:2256, public/admin.html:2451, public/admin.html:4287 | Si no hay grupo a la vista, dejar Grupo en "Elige un grupo" en vez de usar D.cats[0] | Arreglado |
+| BUG-078 | 2026-12-22 | Bajo | Chico | En PC, volver a tocar Carta no pliega las secciones desplegadas con la flecha | public/admin.html:4309, public/admin.html:2199 | Al tocar Carta del menú lateral estando ya en #platos, vaciar S.exp y redibujar el árbol | Arreglado |
 | BUG-001 | 2026-12-21 | Crítico | Medio | Al quitar o mover lo elegido en una promo, el descuento se amplía a todo el menú o a toda la sección | store.js:141-160, public/index.html:351-360, public/admin.html:1770-1777 | Que la promo siga a sus grupos si se mueven y se apague si pierde todo lo elegido | Arreglado |
 | BUG-002 | 2026-12-21 | Alto | Chico | En una instalación nueva, el Happy Hour 50 % se aplica a casi toda la carta | store.js:144-149, store.js:176-191, seed/krallik.json:3022 | La cierra el paso 1 de BUG-001: en clean(), la promo sigue a sus grupos a la nueva sección | Arreglado |
 | BUG-003 | 2026-12-21 | Alto | Chico | Una promo sin "Texto" se borra al publicar y el panel dice "Guardado ✓" | store.js:135, public/admin.html:1567-1585 | Validar las promos en save(), avisar y ofrecer ir a la incompleta o publicar lo demás | Arreglado |
@@ -86,6 +89,7 @@
 | BUG-071 | 2026-12-22 | Bajo | Chico | Con "Copiar notas de otro plato" abierta y el foco fuera de ella, Esc cierra el editor entero | public/admin.html:2710-2716 | Escuchar Esc en captura y cerrar primero la lista si está abierta | Arreglado |
 | BUG-072 | 2026-12-22 | Bajo | Chico | En "Copiar notas de otro plato", las notas del último plato visible quedan bajo el borde de la lista | public/admin.html:2694-2701 | Tras redibujar, desplazar la lista para mostrar las notas sin ocultar la fila del plato | Arreglado |
 | BUG-073 | 2026-12-22 | Bajo | Chico | En celular con poca altura, al pasar el tope de 300 la casilla no se marca y el aviso queda fuera de la vista | public/admin.html:2668 | Desplazar el aviso a la vista con scrollIntoView | Arreglado |
+| BUG-074 | 2026-12-22 | Bajo | Chico | Con el menú de cambios abierto, un Esc cierra el menú, el editor y la lista de notas a la vez | public/admin.html:1589, public/admin.html:4068-4075 | Que el Esc del menú de cambios consuma la tecla y cierre solo el menú | Arreglado |
 | BUG-044 | 2026-12-22 | Bajo | Medio | El panel abierto sigue mostrando agotado un plato cuyo plazo ya venció | public/admin.html:3115, public/admin.html:1423 | Temporizador que detecte plazos vencidos y repinte solo lo que muestra disponibilidad, sin cambiar los datos | Arreglado |
 
 ## Detalle
@@ -1865,3 +1869,68 @@
 - **Gravedad:** Bajo, igual que la sugerida: el cambio se conserva y el editor se puede volver a abrir.
 - **Confianza:** Alta (confirmado en la app según quien reporta, y en el código)
 - **Estado:** Arreglado
+
+### BUG-075 · En tablet, Carta de la barra superior vuelve a abrir la última sección
+- **Pasos:** (tablet, 768x1024) 1) panel > Carta > elegir "Para comer"; 2) tocar Inicio; 3) tocar Carta en la barra superior.
+- **Pasa / debería pasar:** abre `#platos/comer/` con "Para comer" elegida (confirmado dos veces en la app, según quien reporta). Debería abrir `#platos` sin ninguna sección elegida.
+- **Causa raíz:** public/admin.html:4280. En `topbarT`, el enlace Carta usa `curHash()`, que arma la dirección con la sección que quedó en `S.g` (2189-2191). Al ir a Inicio, `S.g` no se borra, y `applyRoute` solo deja Carta sin sección cuando la dirección es `#platos` (2196-2200). El menú lateral (4309) y la barra inferior (2269) ya apuntan a `#platos`.
+- **Mejor solución:** en la línea 4280, cambiar `curHash()` por `'#platos'`. Es un solo valor y deja los tres menús iguales.
+- **Descartadas:**
+  - Borrar `S.g` y `S.c` al salir de Carta: toca el estado compartido y el enlace seguiría armado con la sección anterior hasta redibujar.
+  - Cambiar `curHash()`: lo usan las vueltas desde el editor y `syncUrl`, que sí deben conservar la sección.
+- **Riesgo y cómo probarlo:** riesgo bajo; solo cambia ese enlace. Estando ya en Carta o en un plato, tocarlo también quitará la sección elegida, igual que el menú lateral y la barra inferior. Probar a 768x1024 los pasos de arriba, tocar Carta desde Carta con una sección abierta, desde un plato abierto y desde un plato nuevo a medio escribir, y que "Atrás" siga volviendo a la sección anterior.
+- **Misma causa que:** Ninguno
+- **Gravedad:** Alto, igual que la sugerida: incumple el cambio pedido (al entrar a Carta no debe haber sección abierta).
+- **Confianza:** Alta (confirmado en la app según quien reporta, y en el código)
+- **Estado:** Arreglado. El cambio que lo origina está sin commit, según quien reporta.
+
+### BUG-076 · La guía rápida no tiene nada que señalar cuando Carta no tiene sección elegida
+- **Pasos:** (PC, repetido dos veces, según quien reporta)
+  - A) Ajustes > Guía rápida > paso 1 (Cambia el precio de un plato); tocar el precio señalado; mientras espera, tocar Carta en el menú lateral; "Volver a la guía" y elegir el paso 2 (Agota un plato por un rato).
+  - B) Quitar la sección "Para comer" y abrir el paso 1.
+- **Pasa / debería pasar:** no hay ninguna sección abierta y no se señala nada; el paso 2 dice "No hay platos disponibles en este grupo.". Debería abrir una sección con platos y señalar el control.
+- **Causa raíz:** los pasos de la guía suponen que siempre habrá una sección abierta, y el cambio sin commit dejó de abrir la primera cuando no hay ninguna.
+  - public/admin.html:2196-2200 y 2208: con `#platos`, o con una sección que no existe, `applyRoute` deja `S.g` en `null`. Según quien reporta, antes se abría la primera.
+  - public/admin.html:3485 (A): `startTour` solo mira que la dirección empiece con `#platos`, así que con `#platos` sin sección no navega.
+  - public/admin.html:3385, 3390 y 3395 (B): la ruta es fija, `#platos/comer/c0`. Sin la sección `comer` no lleva a ninguna.
+  - public/admin.html:3503-3508: `find()` no encuentra filas y, en "agotar", se muestra el aviso de que no hay platos, que aquí no es cierto.
+  - El paso 3, "Marca varios platos a la vez", usa la misma ruta: afectado según el código, sin probar en la app.
+- **Mejor solución:** en public/admin.html, que `startTour` calcule el destino de los pasos de Carta (precio, agotar, varios). Conservar la sección elegida si tiene platos que sirvan; si no, la primera de `sections()` que los tenga, e ir con `platosHash(sección, grupo)`. En "agotar", preferir una con platos disponibles; en celular, indicar un grupo con platos, porque se muestra uno solo; en computador y tablet, grupo vacío ("Todas"). En `GUIDE_TASKS`, la ruta queda en `#platos`. Cubre los dos casos sin cambiar la forma de entrar a Carta.
+- **Descartadas:**
+  - Volver a abrir la primera sección en `applyRoute`: deshace el cambio pedido (al entrar a Carta no hay sección abierta).
+  - Navegar a la ruta fija también cuando la dirección es `#platos`: es menor, pero solo arregla el caso A.
+- **Riesgo y cómo probarlo:** riesgo bajo; solo cambia a dónde navega la guía. Probar los pasos A y B en computador, tablet y celular; los pasos 1, 2 y 3 desde Ajustes; con otra sección abierta (debe conservarse); con solo grupos "Sin sección"; con la primera sección vacía; y con todos los platos agotados (ahí sí debe salir el aviso en "agotar", y "precio" debe señalar uno).
+- **Misma causa que:** Ninguno. Relacionado con BUG-075: nace del mismo cambio, y al arreglarlo la barra superior de tablet también dejará Carta sin sección.
+- **Gravedad:** Medio, igual que la sugerida: falla la guía, sin perder datos ni afectar la carta del cliente, y se sale tocando una sección y repitiendo el paso.
+- **Confianza:** Alta (confirmado en la app según quien reporta, y en el código)
+- **Estado:** Arreglado. Es una regresión del cambio sin commit, según quien reporta; no corresponde a un bug anterior marcado como Arreglado.
+
+### BUG-077 · En celular y tablet, "+ Plato" sin sección elegida preselecciona un grupo que no se ve
+- **Pasos:** (375x812 o 768x1024) 1) panel > Carta, sin elegir sección; 2) tocar "+ Plato"; 3) escribir el nombre y "Guardar plato" sin mirar el campo Grupo, que está al final del formulario.
+- **Pasa / debería pasar:** el plato se guarda y publica en Para comer > Shawarmas de la casa (`D.cats[0]`) sin que el usuario lo eligiera. Debería pedir el grupo ("Elige un grupo") o tener "+ Plato" desactivado, como en PC.
+- **Causa raíz:** public/admin.html:2256. `newDraft` recurre a `D.cats[0]` cuando no encuentra grupo en la sección elegida (`S.g` en `null`). Así el campo nunca queda vacío y la validación "Elige un grupo." (2783) no actúa. Los botones de celular (2451) y tablet (4287) siempre están activos; el de PC se desactiva sin sección o sin grupos (3248).
+  - Mismo recurso, visto en el código y sin probar: con una sección sin grupos también toma `D.cats[0]`, de otra sección; y al recargar en `#nuevo` (2234).
+- **Mejor solución:** en public/admin.html, quitar `|| D.cats[0]` de `newDraft` y, en `editorFields` (2756), cuando el plato es nuevo y no tiene grupo, mostrar la opción vacía "Elige un grupo" en el campo Grupo. `commitNew` ya muestra ese aviso y no guarda. Corrige la causa en todas las entradas.
+- **Descartadas:**
+  - Desactivar "+ Plato" en celular y tablet como en PC: no cubre la recarga en `#nuevo` y obliga a elegir sección antes de empezar.
+  - Subir el campo Grupo al inicio del formulario: se vería, pero seguiría preseleccionado un grupo que nadie eligió, y cambia también la ficha de edición.
+- **Riesgo y cómo probarlo:** riesgo bajo; `commitNew` ya rechaza un grupo vacío (2783). Probar a 375x812 y 768x1024 los pasos de arriba (no debe guardar y debe avisar), elegir un grupo y guardar; con sección o grupo elegidos debe seguir preseleccionado; con una sección sin grupos; recargar en `#nuevo`; y "+ Plato" en PC.
+- **Misma causa que:** Ninguno. Relacionado con BUG-075 y BUG-076 por el estado de Carta sin sección elegida.
+- **Gravedad:** Bajo, igual que la sugerida: el plato se publica en un grupo no elegido, pero no se pierden datos y se puede mover.
+- **Confianza:** Alta (confirmado según quien reporta, y en el código)
+- **Estado:** Arreglado
+
+### BUG-078 · En PC, volver a tocar Carta no pliega las secciones desplegadas con la flecha
+- **Pasos:** (PC, repetido dos veces, según quien reporta) 1) panel > Carta; 2) desplegar una sección solo con la flecha, sin elegirla; 3) tocar Carta en el menú lateral.
+- **Pasa / debería pasar:** la sección sigue desplegada. No debería quedar ninguna abierta. Entrando desde otra pantalla sí se pliegan.
+- **Causa raíz:** public/admin.html:4309. El enlace apunta a `#platos`, la misma dirección actual, así que no hay `hashchange` ni se vuelve a llamar a `applyRoute`. La flecha solo cambia `S.exp` (3829).
+  - public/admin.html:2199: aunque se redibujara, `S.exp` no se vaciaría, porque estando ya en Carta y sin sección elegida (`S.g` en `null`) no se cumple ninguna de las dos condiciones. Llamar solo a `render()` no basta.
+- **Mejor solución:** en `buildSide` (4309), agregar al enlace Carta un clic que, si la dirección ya es `#platos`, haga `S.exp = {}` y `ctDrawTree()`. Toca solo el árbol y no cambia las demás entradas a Carta.
+- **Descartadas:**
+  - Quitar la condición de 2199 y llamar a `render()` desde el enlace: cualquier otro redibujado en `#platos` (guardar, cambiar el tamaño de la ventana) plegaría las secciones que el usuario abrió.
+  - Forzar un `hashchange` cambiando la dirección: agrega entradas al historial y no cumple por sí solo la condición de 2199.
+- **Riesgo y cómo probarlo:** riesgo bajo. Probar los pasos de arriba, con una y varias secciones desplegadas; que la flecha siga funcionando después; tocar Carta con una sección elegida, desde un plato abierto y desde otra pantalla; y que desplegar y luego guardar o cambiar el tamaño no pliegue nada. El árbol con flechas solo se arma en la vista de PC (`platosBody`).
+- **Misma causa que:** Ninguno. Relacionado con BUG-075 por el enlace Carta, pero allí la dirección del enlace es la equivocada.
+- **Gravedad:** Bajo, igual que la sugerida: es solo visual y se pliega con la misma flecha.
+- **Confianza:** Alta (confirmado según quien reporta, y en el código)
+- **Estado:** Arreglado. Confirmado, sin arreglar.

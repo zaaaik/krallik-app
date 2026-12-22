@@ -1014,7 +1014,7 @@ const strip = o => JSON.parse(JSON.stringify(o, (k, v) => (k === '_k' || k === '
 /* ---------- estado ---------- */
 const S = {
   slug: SLUG, baseJSON: '', base: null, baseMap: new Map(), D: null,
-  g: '', c: '', q: '', open: '', ord: false, hl: '', selK: '', nw: null, focusSearch: false,
+  g: null, c: '', q: '', open: '', ord: false, hl: '', selK: '', nw: null, focusSearch: false,
   pvMode: '', pvg: null, saving: false, changes: 0, pending: null
 };
 let D = null;
@@ -1456,7 +1456,7 @@ function sections() {
   if (D.cats.some(loose)) s.push({ id: '', name: 'Sin sección', days: [], from: 0, to: 24, pseudo: true });
   return s;
 }
-const catsOf = gid => gid ? D.cats.filter(c => c.g === gid) : D.cats.filter(loose);
+const catsOf = gid => gid == null ? [] : gid ? D.cats.filter(c => c.g === gid) : D.cats.filter(loose);
 const itemsOf = cid => D.items.filter(i => i.c === cid);
 const secCount = s => catsOf(s.id).reduce((n, c) => n + itemsOf(c.id).length, 0);
 const catById = id => D.cats.find(c => c.id === id);
@@ -1852,6 +1852,7 @@ function catSelect(value, fn, attrs) {
     cs.forEach(c => og.append(h('option', { value: c.id }, c.name || '(sin nombre)')));
     s.append(og);
   });
+  if (!value) s.prepend(h('option', { value: '', disabled: true }, 'Elige un grupo'));
   s.value = value; s.addEventListener('change', () => fn(s.value)); return s;
 }
 function daysRow(get, set, cls, labelPre) {
@@ -2186,20 +2187,26 @@ const mqT = matchMedia('(min-width:700px)'), mqD = matchMedia('(min-width:1100px
 const MODE = () => mqD.matches ? 'd' : mqT.matches ? 't' : 'm';
 function route() { const p = decodeURIComponent(location.hash.slice(1)).split('/'); return { name: p[0] || 'inicio', a: p[1] || '', b: p[2] || '' }; }
 function go(hash) { if (location.hash === hash) render(); else location.hash = hash; }
-const platosHash = (gid, cid) => '#platos/' + (gid || '_') + '/' + (cid || '');
+const platosHash = (gid, cid) => gid == null ? '#platos' : '#platos/' + (gid || '_') + '/' + (cid || '');
 function effCat() { const cs = catsOf(S.g); return cs.find(c => c.id === S.c) || (MODE() === 'm' ? cs[0] : null) || null; }
 function curHash() { const c = effCat(); return platosHash(S.g, c ? c.id : ''); }
 
 // Pasa lo que dice la dirección al estado (sección, grupo, plato elegido).
 function applyRoute(R) {
   const m = MODE();
-  if (R.name === 'platos') { if (R.a !== '') S.g = R.a === '_' ? '' : R.a; S.c = R.b; }
+  if (R.name === 'platos') {
+    if (R.a !== '') { S.g = R.a === '_' ? '' : R.a; S.c = R.b; }
+    else {   // se entra a Carta desde el menú: nada abierto hasta que se toque una sección
+      if (shownScreen !== 'platos' || S.g != null) { S.exp = {}; S.open = ''; if (!S.nw) S.selK = ''; }
+      S.g = null; S.c = '';
+    }
+  }
   if (R.name === 'editar') {
     const it = D.items.find(i => i._k === R.a);
     if (it) { const c = catById(it.c); S.g = secOfCat(c).id; if (m !== 'm') { S.selK = it._k; if (S.c && S.c !== it.c) S.c = ''; } }
   }
   const secs = sections();
-  if (!secs.some(s => s.id === S.g)) { S.g = secs[0] ? secs[0].id : ''; S.c = ''; }
+  if (!secs.some(s => s.id === S.g)) { S.g = null; S.c = ''; }
   const cs = catsOf(S.g); if (S.c && !cs.some(c => c.id === S.c)) S.c = '';
   if (S.selK && !D.items.some(i => i._k === S.selK)) S.selK = '';
   if (S.open && !D.items.some(i => i._k === S.open)) S.open = '';
@@ -2247,7 +2254,7 @@ function render(o) {
   const hl = $('.dish.hl, .tr.hl'); if (hl) { hl.scrollIntoView({ block: 'center' }); setTimeout(() => { S.hl = ''; $$('.hl').forEach(x => x.classList.remove('hl')); }, 3500); }
 }
 function newDraft() {
-  const cs = catsOf(S.g), c = cs.find(x => x.id === S.c) || cs[0] || D.cats[0];
+  const cs = catsOf(S.g), c = cs.find(x => x.id === S.c) || cs[0] || (S.g == null ? null : D.cats[0]);   // sin sección elegida no se adivina el grupo
   S.nw = { c: c ? c.id : '', n: '', d: '', nt: '', p: null, m: '', veg: 0, off: 0, img: '', glb: '' };
 }
 
@@ -2260,7 +2267,7 @@ const thumb = (it, s) => {
 const availBadge = it => h('span', { class: 'badge ' + (offNow(it) ? 'off' : 'ok') }, offNow(it) ? 'Agotado' : 'Disponible');
 function tabbar(name) {
   const act = name === 'editar' || name === 'nuevo' ? 'platos' : name;
-  return h('nav', { class: 'tabbar', 'aria-label': 'Secciones del panel' }, [['inicio', 'Inicio', '#inicio', 'home'], ['platos', 'Carta', curHash(), 'dish'], ['promo', 'Promo', '#promo', 'tag'], ['ajustes', 'Ajustes', '#ajustes', 'gear']].map(([k, l, href, i]) =>
+  return h('nav', { class: 'tabbar', 'aria-label': 'Secciones del panel' }, [['inicio', 'Inicio', '#inicio', 'home'], ['platos', 'Carta', '#platos', 'dish'], ['promo', 'Promo', '#promo', 'tag'], ['ajustes', 'Ajustes', '#ajustes', 'gear']].map(([k, l, href, i]) =>
     h('a', { href, 'data-tab': k, 'aria-current': act === k ? 'page' : null }, ic(i, 24), l)));
 }
 const savebar = () => h('div', { class: 'savebar', id: 'sbBar', hidden: true, role: 'region', 'aria-label': 'Cambios sin guardar' },
@@ -2414,19 +2421,18 @@ function scrHome() {
 
 /* ---------- PLATOS: piezas comunes ---------- */
 function chipRows(m) {
-  const secs = sections(), sec = secs.find(s => s.id === S.g) || secs[0], cats = sec ? catsOf(sec.id) : [], cur = effCat();
+  const secs = sections(), sec = secs.find(s => s.id === S.g) || null, cats = sec ? catsOf(sec.id) : [], cur = effCat();
   const rows = [];
   rows.push(h('div', { class: 'scroll', role: 'navigation', 'aria-label': 'Secciones' }, secs.map(s => h('a', { class: 'chip gchip' + (s === sec ? ' on' : ''), href: platosHash(s.id, ''), 'data-g': s.id, 'aria-current': s === sec ? 'page' : null }, s.name || '(sin nombre)')).concat([
     sec && !sec.pseudo ? h('button', { type: 'button', class: 'chip cfg', 'aria-label': 'Ajustar sección ' + (sec.name || ''), on: { click: () => openNewSection(sec) } }, ic('gear', 16), ' Ajustar') : null,
     h('button', { type: 'button', class: 'chip cfg', 'aria-label': 'Nueva sección', on: { click: () => openNewSection() } }, '+ Sección')])));
   {
     const row = h('div', { class: 'scroll', role: 'navigation', 'aria-label': 'Grupos' });
-    if (m !== 'm') row.append(h('a', { class: 'chip sub cchip' + (!cur ? ' on' : ''), href: platosHash(sec ? sec.id : '', ''), 'data-c': '' }, 'Todas'));
+    if (m !== 'm' && sec) row.append(h('a', { class: 'chip sub cchip' + (!cur ? ' on' : ''), href: platosHash(sec ? sec.id : '', ''), 'data-c': '' }, 'Todas'));
     const cfgB = (txt, label, fn) => h('button', { type: 'button', class: 'chip cfg', 'aria-label': label, on: { click: fn } }, ic('gear', 16), txt ? ' ' + txt : '');
     cats.forEach(c => row.append(h('a', { class: 'chip sub cchip' + (cur === c ? ' on' : ''), href: platosHash(sec.id, c.id), 'data-c': c.id, 'aria-current': cur === c ? 'page' : null }, (c.name || '(sin nombre)'))));
     if (cur) row.append(cfgB('', 'Ajustar grupo ' + (cur.name || ''), () => openCatEdit(cur)));
-    row.append(h('button', { type: 'button', class: 'chip cfg', on: { click: () => { const c = addCat(sec ? sec.id : '', ''); c.name = ''; openCatEdit(c, true); } } }, '+ Grupo'));
-    rows.push(row);
+    if (sec) { row.append(h('button', { type: 'button', class: 'chip cfg', on: { click: () => { const c = addCat(sec.id, ''); c.name = ''; openCatEdit(c, true); } } }, '+ Grupo')); rows.push(row); }
   }
   return rows;
 }
@@ -2439,7 +2445,6 @@ function searchList(q) { const all = D.items.filter(i => norm(i.n + ' ' + i.d).i
 
 /* ---------- PLATOS (móvil) ---------- */
 function platosM() {
-  const secs = sections(), sec = secs.find(s => s.id === S.g) || secs[0];
   const head = h('div', { class: 'phead' },
     h('div', { class: 'row', style: 'justify-content:space-between' }, h('h1', { class: 'disp h1' }, 'Carta'),
       h('div', { class: 'row', style: 'gap:8px' },
@@ -2457,7 +2462,7 @@ function buildDishes(box) {
   const q = norm(S.q.trim()), sh = box.parentElement && box.parentElement.querySelector('#sortHint'); if (sh) sh.hidden = !(q && S.ord);
   let list, extra = 0; const cat = effCat();
   if (q) { const r = searchList(q); list = r.list; extra = r.extra; } else list = cat ? itemsOf(cat.id) : [];
-  if (!list.length) { box.append(h('div', { class: 'empty' }, q ? 'Nada coincide con la búsqueda.' : (cat ? 'Este grupo no tiene platos. Toca "+ Plato".' : 'Esta sección no tiene grupos. Agrégalos con + Grupo.'))); return; }
+  if (!list.length) { box.append(h('div', { class: 'empty' }, q ? 'Nada coincide con la búsqueda.' : (S.g == null ? 'Elige una sección para ver sus platos.' : cat ? 'Este grupo no tiene platos. Toca "+ Plato".' : 'Esta sección no tiene grupos. Agrégalos con + Grupo.'))); return; }
   const wrap = h('div', { class: 'dishes' });
   list.forEach(it => wrap.append(dishCard(it, !!q)));
   if (extra > 0) wrap.append(h('div', { class: 'hint' }, 'Hay ' + extra + ' resultados más. Escribe más letras para afinar.'));
@@ -2885,7 +2890,7 @@ function drawLi(b) {
   const q = norm(S.q.trim()); let list, extra = 0;
   if (q) { const r = searchList(q); list = r.list; extra = r.extra; }
   else { const cs = catsOf(S.g).filter(c => !S.c || c.id === S.c); list = cs.flatMap(c => itemsOf(c.id)); }
-  if (!list.length) { box.append(h('div', { class: 'empty' }, q ? 'Nada coincide con la búsqueda.' : 'No hay platos aquí todavía. Toca "+ Plato".')); return; }
+  if (!list.length) { box.append(h('div', { class: 'empty' }, q ? 'Nada coincide con la búsqueda.' : S.g == null ? 'Elige una sección para ver sus platos.' : 'No hay platos aquí todavía. Toca "+ Plato".')); return; }
   list.forEach(it => {
     const b = h('button', { type: 'button', class: 'li' + (S.selK === it._k && !S.nw ? ' sel' : '') + (offNow(it) ? ' off' : ''), 'data-k': it._k, 'data-name': it.n, on: { click: () => pick(it) } },
       h('div', { class: 'grow' }, h('div', { class: 'nm ellip' }, it.n || '(sin nombre)'), h('div', { class: 'help ellip', hidden: !it.d }, it.d)),
@@ -2930,6 +2935,10 @@ function drawTable(b) {
     return;
   }
   const cs = catsOf(S.g).filter(x => !S.c || x.id === S.c);
+  if (!cs.length && S.g == null) {
+    box.append(h('div', { class: 'empty ct-empty' }, h('div', { class: 'b' }, 'Elige una sección'), h('div', { class: 'help' }, 'Toca una en "Mi carta" para ver sus platos.')));
+    return;
+  }
   if (!cs.length) {
     const sec = curSec();
     box.append(h('div', { class: 'empty ct-empty' }, h('div', { class: 'b' }, 'Esta sección todavía no tiene grupos'), h('div', { class: 'help' }, 'Un grupo junta platos parecidos, por ejemplo "Shawarmas de la casa".'),
@@ -3147,7 +3156,7 @@ const tabId = g => 'tab-' + (g || '_');
 const optId = c => c ? 'sub-' + c : 'subAll';
 const modalOpen = () => !!document.querySelector('dialog[open]');
 function say(t) { const a = $('#announce'); if (!a) return; a.textContent = a.textContent.trim() === t ? t + ' ' : t; }
-function curSec() { const s = sections(); return s.find(x => x.id === S.g) || s[0] || null; }
+function curSec() { return sections().find(x => x.id === S.g) || null; }
 function counts() {
   const gids = new Set(D.groups.map(g => g.id)), byC = {}, byS = {};
   D.items.forEach(i => { byC[i.c] = (byC[i.c] || 0) + 1; });
@@ -3161,7 +3170,7 @@ function reveal(box, el, ax, again) {
   if (t !== cur) { if (x) box.scrollLeft = t; else box.scrollTop = t; }
   if (!again) requestAnimationFrame(() => { if (el.isConnected) reveal(box, el, ax, true); });   // el ancho de las pestañas/filas puede cambiar al activarse: se corrige una vez más
 }
-function syncUrl() { const u = curHash(); if (location.hash !== u) history.replaceState(null, '', u); const a = $('.side [data-nav=platos]'); if (a) a.setAttribute('href', u); }
+function syncUrl() { const u = curHash(); if (location.hash !== u) history.replaceState(null, '', u); }
 const focusTab = g => { const t = document.getElementById(tabId(g)); if (t) { t.focus({ preventScroll: true }); reveal($('#secScroll'), t, 'x'); } };
 /* ← → ↑ ↓ solo MUEVEN el cursor; Enter (o clic) abre; Escape cancela y vuelve a lo abierto */
 const cursorTab = t => { $$('#secTabs .tab').forEach(x => { x.tabIndex = x === t ? 0 : -1; }); t.focus({ preventScroll: true }); reveal($('#secScroll'), t, 'x'); say(t.textContent.replace(/\s*\d+$/, '') + ' · Enter abre, Esc cancela'); };
@@ -3235,9 +3244,9 @@ function drawHead(r) {
   r = r || document; const cap = $('#pCap', r), t = $('#pTitle', r); if (!cap) return;
   const q = S.q.trim(), sec = curSec(), cur = effCat();
   if (q) { cap.textContent = 'Todas las secciones ›'; t.textContent = 'Resultados'; }
-  else { cap.textContent = cur ? (sec ? sec.name : '') + ' ›' : 'Sección'; t.textContent = cur ? (cur.name || '(sin nombre)') : (sec ? sec.name : 'Todos los platos'); }
+  else { cap.textContent = cur ? (sec ? sec.name : '') + ' ›' : 'Sección'; t.textContent = cur ? (cur.name || '(sin nombre)') : (sec ? sec.name : 'Ninguna abierta'); }
   const eS = $('#editSec', r), eC = $('#editCat', r); if (eS) eS.hidden = !!q || !sec || !!sec.pseudo || !!cur; if (eC) eC.hidden = !!q || !cur;
-  const add = $('#addDeskItem', r); if (add) { const ok = !!(sec && catsOf(sec.id).length); add.disabled = !ok; add.title = ok ? '' : 'Primero crea un grupo'; }
+  const add = $('#addDeskItem', r); if (add) { const ok = !!(sec && catsOf(sec.id).length); add.disabled = !ok; add.title = ok ? '' : sec ? 'Primero crea un grupo' : 'Elige una sección'; }
 }
 /* ---------- agotado con duración ---------- */
 const offNow = it => !!it.off && !(it.until && it.until <= Date.now());
@@ -3475,6 +3484,11 @@ async function startTour(task) {
   const ov = $('#guide'); if (ov) ov.remove();
   const mode = MODE(), of = k => task[k + mode.toUpperCase()] || task[k];   // selM y selT: variantes de celular y tablet
   if (task.route && (!location.hash.startsWith(task.route.split('/').slice(0, 1)[0]) || (task.route === '#promo' && mode !== 'd'))) { location.hash = task.route; }   // en celular y tablet, «#promo/…» muestra solo la ficha: hay que ir a la lista
+  /* la carta se abre sin sección: el paso necesita una con platos a la vista */
+  if (task.route && task.route.startsWith('#platos') && !catsOf(S.g).some(c => itemsOf(c.id).length)) {
+    const c = [catById('c0'), ...D.cats].find(x => x && itemsOf(x.id).length);
+    if (c) location.hash = platosHash(secOfCat(c).id, c.id);
+  }
   const sel = of('sel');
   let el = null, over = false;
   const layer = h('div', { class: 'gt', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Guía' });
@@ -3699,7 +3713,7 @@ async function ctRemoveSec(g) {
   if (!g || g.pseudo) return;
   if (!(await ask({ title: '¿Quitar la sección "' + (g.name || 'sin nombre') + '"?', text: 'Sus grupos y platos no se borran: quedan sueltos, sin sección.', ok: 'Quitar sección', danger: true }))) return;
   pushUndo('quitar la sección «' + (g.name || 'sección') + '»'); removeGroup(g.id);
-  if (S.g === g.id) { const f = sections()[0]; S.g = f ? f.id : ''; S.c = ''; syncUrl(); }
+  if (S.g === g.id) { S.g = null; S.c = ''; syncUrl(); }
   markChanged(); ctRefreshAll(); toastAct('Quitaste la sección «' + (g.name || 'sección') + '»', 'Deshacer', undo);
 }
 function ctPickDishDest(it, at) {
@@ -4243,7 +4257,7 @@ function csRefresh() { deskRefresh(); }
     const g = NS.edit; if (!g) return;
     if (!(await ask({ title: '¿Quitar la sección "' + (g.name || 'sin nombre') + '"?', text: 'Sus grupos y platos no se borran: quedan sueltos, sin sección.', ok: 'Quitar sección', danger: true }))) return;
     if (!(await closeEditor())) return;
-    NS.done = true; d.close(); removeGroup(g.id); if (S.g === g.id) { S.g = ''; S.c = ''; }
+    NS.done = true; d.close(); removeGroup(g.id); if (S.g === g.id) { S.g = null; S.c = ''; }
     markChanged(); syncUrl(); deskRefresh(); toast('Sección quitada');
   });
   $('#nsName').addEventListener('input', () => { $('#nsErr').textContent = ''; });
@@ -4266,15 +4280,19 @@ function shellM(R) {
   app.append(savebar(), tabbar(n));
   return app;
 }
+/* tocar «Carta» estando ya en la carta sin sección también pliega lo que se abrió con la flecha */
+document.addEventListener('click', e => {
+  if (location.hash === '#platos' && e.target.closest && e.target.closest('a[href="#platos"]')) { S.exp = {}; ctDrawTree(); }
+});
 function topbarT(R) {
   const act = R.name === 'editar' || R.name === 'nuevo' ? 'platos' : R.name;
   return h('header', { class: 'tb' }, h('span', { class: 'mark' }, (D.name || 'Menú').toUpperCase()),
-    h('nav', { 'aria-label': 'Secciones del panel' }, [['inicio', 'Inicio', '#inicio'], ['platos', 'Carta', curHash()], ['promo', 'Promoción', '#promo'], ['ajustes', 'Ajustes', '#ajustes']].map(([k, l, href]) => h('a', { href, 'data-tab': k, 'aria-current': act === k ? 'page' : null }, l))),
+    h('nav', { 'aria-label': 'Secciones del panel' }, [['inicio', 'Inicio', '#inicio'], ['platos', 'Carta', '#platos'], ['promo', 'Promoción', '#promo'], ['ajustes', 'Ajustes', '#ajustes']].map(([k, l, href]) => h('a', { href, 'data-tab': k, 'aria-current': act === k ? 'page' : null }, l))),
     h('span', { class: 'badge ember js-badge', hidden: true }), h('button', { type: 'button', class: 'lnkb js-discard', 'data-hide': '1', hidden: true, on: { click: discard } }, 'Descartar'),
     h('button', { type: 'button', class: 'btn primary sm js-save', id: 'tbSave', 'data-lbl': 'Guardar', 'data-hide': '1', hidden: true, on: { click: save } }, 'Guardar'));
 }
 function platosT() {
-  const secs = sections(), sec = secs.find(s => s.id === S.g) || secs[0];
+  const sec = curSec();
   const left = h('div', { class: 'lcol' }, h('div', { class: 'lh' },
     h('div', { class: 'row', style: 'justify-content:space-between' }, h('h1', { class: 'disp', style: 'font-size:24px;font-weight:700' }, sec ? sec.name : 'Carta'), h('button', { type: 'button', id: 'addDish', class: 'btn primary sm', on: { click: () => { newDraft(); S.selK = ''; go('#nuevo'); } } }, '+ Plato')),
     searchBox('Buscar en todo el menú', drawLi), ...chipRows('t')), h('div', { class: 'scr', id: 'liList', 'data-testid': 'cards' }));
@@ -4298,7 +4316,7 @@ function buildSide(R) {
   const side = h('aside', { class: 'side', id: 'side', 'aria-label': 'Navegación' }, h('div', { class: 'mark' }, nm.toUpperCase()));
   const a = (href, cur, icon, label, count, hot) => h('a', { href, class: 'sn', 'aria-current': cur ? 'page' : null }, ic(icon, 18), h('span', { class: 'snl' }, label), count != null ? h('span', { class: 'sn-n' + (hot ? ' hot' : '') }, String(count)) : null);
   side.append(a('#inicio', R.name === 'inicio', 'dash', 'Resumen'));
-  const pl = a(curHash(), onPl, 'list', 'Carta', D.items.length); pl.setAttribute('data-nav', 'platos'); side.append(pl);
+  const pl = a('#platos', onPl, 'list', 'Carta', D.items.length); pl.setAttribute('data-nav', 'platos'); side.append(pl);
   const liveN = promosLiveNow(D.promos).length, onN = (D.promos || []).filter(p => p.on !== false).length;
   side.append(a('#promo', R.name === 'promo', 'tag', 'Promociones', liveN || onN, !!liveN));
   side.append(a('#qr', onQr, 'qr', 'Código QR'));
