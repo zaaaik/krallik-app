@@ -3483,12 +3483,15 @@ async function startTour(task) {
   if (guideWait) guideWait.stop();
   const ov = $('#guide'); if (ov) ov.remove();
   const mode = MODE(), of = k => task[k + mode.toUpperCase()] || task[k];   // selM y selT: variantes de celular y tablet
-  if (task.route && (!location.hash.startsWith(task.route.split('/').slice(0, 1)[0]) || (task.route === '#promo' && mode !== 'd'))) { location.hash = task.route; }   // en celular y tablet, «#promo/…» muestra solo la ficha: hay que ir a la lista
-  /* la carta se abre sin sección: el paso necesita una con platos a la vista */
-  if (task.route && task.route.startsWith('#platos') && !catsOf(S.g).some(c => itemsOf(c.id).length)) {
+  /* a qué pantalla ir. La carta se abre sin sección: si no hay una con platos a la vista, se elige (la de la guía puede ya no existir) */
+  let dest = task.route;
+  if (dest && dest.startsWith('#platos')) {
+    const r = route(), open = r.name === 'platos' && r.a !== '' ? catsOf(r.a === '_' ? '' : r.a) : [];
     const c = [catById('c0'), ...D.cats].find(x => x && itemsOf(x.id).length);
-    if (c) location.hash = platosHash(secOfCat(c).id, c.id);
-  }
+    if (open.some(x => itemsOf(x.id).length)) dest = '';
+    else if (c) dest = platosHash(secOfCat(c).id, c.id);
+  } else if (dest && location.hash.startsWith(dest.split('/')[0]) && !(dest === '#promo' && mode !== 'd')) dest = '';   // en celular y tablet, «#promo/…» muestra solo la ficha: hay que ir a la lista
+  if (dest) location.hash = dest;
   const sel = of('sel');
   let el = null, over = false;
   const layer = h('div', { class: 'gt', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Guía' });
