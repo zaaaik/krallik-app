@@ -477,6 +477,12 @@ h1.h1{font-size:26px;font-weight:700;line-height:1.15}
 @media (min-width:760px){#login{flex-direction:row}#login .hero{flex:1;min-height:0;padding:40px}#login .hero h1{font-size:52px}#login form{flex:none;width:480px;max-width:none;padding:40px 56px}#login form>:first-child{margin-top:auto}#login .lfoot{margin-top:24px;margin-bottom:auto}}   /* centrado con márgenes: si no cabe, se desplaza en vez de cortarse arriba */
 /* teléfono: encabezado corto, para que la contraseña y «Entrar» queden a la vista con el teclado abierto */
 @media (max-width:759px){#login .hero{min-height:0;padding:calc(20px + env(safe-area-inset-top)) 24px 20px;gap:14px}#login .hero h1{font-size:26px}#login .hero h1 br{display:none}#login .hero p{display:none}#login form{padding:22px 24px calc(18px + env(safe-area-inset-bottom));gap:14px}}
+/* con el teclado abierto: solo la marca y el formulario, arriba, en cualquier ancho */
+#login.kb{flex-direction:column}
+#login.kb .hero{flex:none;min-height:0;padding:12px 24px;gap:0}
+#login.kb .hero>div:not(.mark),#login.kb .lnote,#login.kb .lfoot{display:none}
+#login.kb form{flex:none;width:100%;max-width:440px;padding:14px 24px;gap:12px}
+#login.kb form>:first-child{margin-top:0}
 @media (max-width:759px) and (max-height:520px){#login .hero{padding-top:14px;padding-bottom:14px;gap:6px}#login .hero h1,#login .hero .cap,#login .lnote{display:none}}
 
 /* diálogo y aviso */
@@ -1740,6 +1746,18 @@ $('#loginView').href = '/' + SLUG;
   b.addEventListener('click', () => { const p = $('#pw'); p.type = p.type === 'password' ? 'text' : 'password'; paint(); p.focus(); });
   paint();
 })();
+/* el teclado del teléfono no achica la página, solo la tapa: el acceso se ajusta al espacio que queda a la vista.
+   visualViewport dice cuánto es; con el teclado fuera, todo vuelve a su tamaño */
+function fitLogin(vv = window.visualViewport) {
+  const l = $('#login'), pw = $('#pw'); if (!vv || l.hidden) return;
+  const kb = document.activeElement === pw && matchMedia('(pointer:coarse)').matches && vv.height * vv.scale < screen.height * .65;
+  l.classList.toggle('kb', kb);
+  /* se deja margen en vez de achicar el acceso, para que no asome el panel por debajo */
+  l.style.paddingTop = kb ? vv.offsetTop + 'px' : ''; l.style.paddingBottom = kb ? Math.max(0, innerHeight - vv.height - vv.offsetTop) + 'px' : '';
+  if (kb) { l.scrollTop = 0; $('#loginBtn').scrollIntoView({ block: 'nearest' }); pw.scrollIntoView({ block: 'nearest' }); }
+}
+if (window.visualViewport) ['resize', 'scroll'].forEach(e => visualViewport.addEventListener(e, () => fitLogin()));
+['focus', 'blur'].forEach(e => $('#pw').addEventListener(e, () => setTimeout(fitLogin, 350)));   // el teclado tarda en terminar de subir o bajar
 $('#loginForm').addEventListener('submit', async e => {
   e.preventDefault();
   const btn = $('#loginBtn'); if (btn.disabled) return;
