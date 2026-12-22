@@ -3559,8 +3559,23 @@ function ctAddInline(anchor, placeholder, label, make, sugs) {
   const row = h('div', { id: 'ctNewRow', class: 'ct-new' }, h('div', { class: 'ct-newl' }, inp),
     chips.length ? h('div', { class: 'ct-sugs' }, h('span', { class: 'help' }, 'O toca uno:'), ...chips) : null,
     h('div', { class: 'ct-keys' }, 'Enter para crear · Esc para cancelar'));
-  anchor.replaceWith(row); inp.focus();
-  let gone = false; const back = () => { if (!gone) { gone = true; ctDrawTree(); } };
+  /* abrir y cerrar sin saltos: el alto pasa de a poco del botón al campo y de vuelta */
+  const calm = matchMedia('(prefers-reduced-motion:reduce)').matches, h0 = anchor.offsetHeight;
+  const slide = (from, to, o0, o1, ms) => { row.style.animation = 'none'; row.style.overflow = 'hidden'; return row.animate([{ height: from + 'px', opacity: o0 }, { height: to + 'px', opacity: o1 }], { duration: ms, easing: 'cubic-bezier(.2,.8,.2,1)', fill: o1 ? 'none' : 'forwards' }); };
+  anchor.replaceWith(row); inp.focus({ preventScroll: true });
+  if (!calm) slide(h0, row.offsetHeight, 0, 1, 280).onfinish = () => { row.style.overflow = ''; };
+  let gone = false; const back = () => {
+    if (gone) return; gone = true;
+    if (calm) { ctDrawTree(); return; }
+    const foot = row.closest('.ct-foot'), sec = row.closest('.ct-sec'), k = sec && sec.dataset.k;
+    row.removeAttribute('id'); row.style.pointerEvents = 'none';   // ya no cuenta como campo abierto: otro clic no lo borra de golpe
+    slide(row.offsetHeight, h0, 1, 0, 240).onfinish = () => {
+      if (!row.isConnected) return;
+      ctDrawTree();
+      const next = foot ? $('#ctTree .ct-addw') : $('#ctTree .ct-sec[data-k="' + k + '"] .ct-add');
+      if (next) next.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200 });
+    };
+  };
   inp.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Escape') { e.preventDefault(); back(); } if (e.key === 'Enter') { e.preventDefault(); const v = inp.value.trim(); if (!v) return; gone = true; make(v); } });
   inp.addEventListener('blur', () => { if (!inp.value.trim()) back(); });
 }
