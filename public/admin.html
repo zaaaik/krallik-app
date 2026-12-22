@@ -3782,15 +3782,26 @@ async function ctSelect(gid, cid) {
   if (S.selK) { const it = D.items.find(i => i._k === S.selK), ok = it && (!cid ? catsOf(gid).some(c => c.id === it.c) : it.c === cid); if (!ok && !(await closeEditor())) return; }
   S.g = gid; S.c = cid || ''; S.q = ''; const si = $('#deskSearch'); if (si) si.value = '';
   S.exp = S.exp || {}; S.exp[gid] = true; S.sel = new Set(); S.selLast = '';
-  syncUrl(); ctMarkTree(); drawHead(); drawTable(); dimNav();
-  const t = $('#deskTable'); if (t) { t.classList.remove('swap'); void t.offsetWidth; t.classList.add('swap'); }
+  ctSeq++; syncUrl(); ctMarkTree(); drawHead(); drawTable(); dimNav(); ctFadeIn();
 }
+/* fundido del panel de platos (solo opacidad: se ve también con los efectos de Windows apagados) */
+let ctSeq = 0;
+const ctPanel = () => [$('#secPanel .phd'), $('#deskTable')].filter(Boolean);
+const ctFadeIn = () => ctPanel().forEach(e => e.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 260, easing: 'ease-out' }));
 /* salir de la sección: no queda ninguna elegida ni desplegada */
 async function ctNone() {
   if (S.g == null && !$('#ctTree .ct-sec:not(.closed)')) return;
   if ((S.nw || S.selK) && (await closeEditor({ focus: false })) === false) return;
   S.g = null; S.c = ''; S.exp = {}; S.sel = new Set(); S.selLast = '';
-  syncUrl(); ctDrawTree(); drawHead(); drawTable(); ctSyncSel(); dimNav();   // sin filas, drawTable no actualiza la barra de elegidos
+  syncUrl();
+  /* se pliega sobre lo que ya está: redibujar el árbol lo cerraría de golpe */
+  $$('#ctTree .ct-sec').forEach(n => { n.classList.add('closed'); $$('.ct-car,.ct-n', $('.ct-h', n)).forEach(b => b.setAttribute('aria-expanded', 'false')); });
+  $$('#ctTree .ct-h,#ctTree .ct-g').forEach(r => r.classList.remove('on', 'cur'));
+  const seq = ++ctSeq, out = ctPanel().map(e => e.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 160, easing: 'ease-in', fill: 'forwards' }));
+  await new Promise(r => setTimeout(r, 160));
+  out.forEach(a => a.cancel());
+  if (seq !== ctSeq) return;   // mientras tanto se eligió otra sección
+  drawHead(); drawTable(); ctSyncSel(); dimNav(); ctFadeIn();   // sin filas, drawTable no actualiza la barra de elegidos
 }
 /* toda la fila elige, no solo el nombre; el espacio vacío del cuadro sale de la sección */
 let ctDown = null;
