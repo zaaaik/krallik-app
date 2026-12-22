@@ -13,6 +13,7 @@
 
 | ID | Fecha | Gravedad | Esfuerzo | Bug | Ubicación | Mejor solución | Estado |
 |----|-------|----------|----------|-----|-----------|----------------|--------|
+| BUG-081 | 2026-12-22 | Bajo | Chico | En teléfono horizontal (760 px o más) con poca altura, el campo de contraseña del login queda cortado arriba sin poder desplazarse | public/admin.html:477 | Centrar el formulario con márgenes automáticos en vez de justify-content:center | Arreglado |
 | BUG-079 | 2026-12-22 | Medio | Chico | Al salir de la sección desde "Mi carta", la barra de platos elegidos se queda en pantalla | public/admin.html:3789-3794, public/admin.html:2923-2947 | Llamar a ctSyncSel en drawTable antes de los retornos anticipados | Arreglado |
 | BUG-080 | 2026-12-22 | Medio | Chico | En "Mi carta", un clic que se desliza de una fila a otra sale de la sección y pliega todo | public/admin.html:3795-3800 | Salir solo si el botón se presionó y se soltó en el espacio vacío del cuadro | Arreglado |
 | BUG-075 | 2026-12-22 | Alto | Chico | En tablet, Carta de la barra superior vuelve a abrir la última sección | public/admin.html:4280 | Apuntar el enlace Carta de topbarT a #platos, como el menú lateral y la barra inferior | Arreglado |
@@ -1969,3 +1970,19 @@
 - **Gravedad:** Medio, igual que la sugerida: se pierde la sección elegida con un gesto involuntario, sin perder datos sin aviso.
 - **Confianza:** Alta (confirmado en la app según quien reporta, y coincide con el código)
 - **Estado:** Arreglado. Confirmado, sin arreglar. El cambio que lo origina está sin commit, según quien reporta.
+
+### BUG-081 · Login en teléfono horizontal con poca altura: el campo de contraseña queda cortado y no se puede desplazar hasta él
+- **Pasos:** (viewport 812x200 o 844x200, como un teléfono horizontal con el teclado abierto) 1) abrir el panel sin sesión; 2) desplazar el login arriba del todo.
+- **Pasa / debería pasar:** la etiqueta queda fuera de la pantalla y el campo empieza en y=-23 (-14 en 844) aun con `scrollTop=0`, así que no hay forma de verlo entero. Debería poder desplazarse y verse completo. Medidas de quien reporta, en emulación.
+- **Causa raíz:** public/admin.html:477. Desde 760 px de ancho, `#login` es una fila y `#login form` toma el alto de la pantalla, con `justify-content:center`. Si el contenido es más alto, desborda por igual hacia arriba y hacia abajo, y lo que sale por arriba no se puede alcanzar con el desplazamiento.
+  - El centrado es anterior al cambio actual del login. Las reglas nuevas (479-480) solo cubren `max-width:759px`, así que un teléfono horizontal ancho queda con el diseño de PC.
+  - No encontré el mismo error en otro lugar: los demás `justify-content:center` que revisé en admin.html no son columnas desplazables de pantalla completa.
+- **Mejor solución:** en la regla de la línea 477, quitar `justify-content:center` de `#login form` y centrar con márgenes automáticos: `margin-top:auto` en `#login form>.field` y `margin-bottom:auto` en `#login .lfoot` (conserva su `margin-top:24px`). Con espacio de sobra se ve igual de centrado; sin espacio, los márgenes quedan en 0 y el contenido empieza arriba. Es CSS de un solo archivo.
+- **Descartadas:**
+  - `justify-content:safe center`: es un cambio menor, pero los navegadores antiguos de teléfono pueden no admitirlo.
+  - Ampliar las reglas de teléfono a los horizontales (por ejemplo, también con `max-height:520px`): cambia todo el diseño en esa franja y deja el desborde en pantallas aún más bajas.
+- **Riesgo y cómo probarlo:** riesgo bajo; solo afecta el login desde 760 px. Probar 812x200 y 844x200 (la etiqueta se ve con `scrollTop=0` y se llega a "Ver menú"), con el mensaje de error visible, y en PC y tablet que el formulario siga centrado. Sin probar: el margen inferior al final del desplazamiento y el aspecto del panel oscuro de la izquierda a esa altura.
+- **Misma causa que:** Ninguno
+- **Gravedad:** Bajo, igual que la sugerida: requiere teléfono horizontal y muy poca altura, y en vertical se puede entrar.
+- **Confianza:** Alta en la causa (coincide con el código). Reproducido solo en emulación, no en un teléfono real.
+- **Estado:** Arreglado. Confirmado, sin arreglar.
