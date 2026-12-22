@@ -17,6 +17,7 @@
 | BUG-003 | 2026-12-21 | Alto | Chico | Una promo sin "Texto" se borra al publicar y el panel dice "Guardado ✓" | store.js:135, public/admin.html:1567-1585 | Validar las promos en save(), avisar y ofrecer ir a la incompleta o publicar lo demás | Arreglado |
 | BUG-005 | 2026-12-21 | Alto | Chico | La lista conserva los precios rebajados cuando la promo termina con un plato abierto | public/index.html:663-670, public/index.html:774-779 | Marcar la lista como pendiente y redibujarla al cerrar el plato | Arreglado |
 | BUG-006 | 2026-12-21 | Alto | Chico | "Sin sección" funciona como "Todo el menú" | public/index.html:356, public/index.html:598, public/admin.html:1434, public/admin.html:2740 | Tratar como todo el menú solo "*" o un valor ausente, nunca la cadena vacía | Arreglado |
+| BUG-034 | 2026-12-22 | Alto | Chico | Si el login falla, la guía rápida tapa el acceso y su mensaje de error | public/admin.html:4224, public/admin.html:1711-1718, public/admin.html:3276-3281 | Programar la guía solo cuando la sesión o la clave estén confirmadas | Arreglado |
 | BUG-004 | 2026-12-21 | Medio | Chico | Sin días marcados dice "Todos los días", pero nunca se activa | public/admin.html:1758, public/admin.html:1418, public/index.html:350 | Exigir un día en las promos encendidas (validación de BUG-003) y mostrar "Sin días" | Arreglado |
 | BUG-008 | 2026-12-21 | Medio | Chico | El panel dice que el cliente no ve el título, y sí lo ve | public/admin.html:1836-1837, public/index.html:602 | Dejar el título público y corregir las ayudas | Arreglado |
 | BUG-010 | 2026-12-21 | Medio | Chico | Un monto mayor que el precio deja platos en $0 sin aviso | public/index.html:367 | No aplicar el monto a precios iguales o menores que él | Arreglado |
@@ -911,3 +912,38 @@
   - Desde Tragos > Sin alcohol con un plato marcado: el primer Escape solo quita la selección (BUG-030 sigue bien). El segundo pasa a la sección: el árbol marca Tragos y "Sin alcohol" queda sin marca.
   - Con la sección Tragos plegada: Escape pasa a la sección, la despliega y la marca.
   - Sin datos de prueba: con el editor abierto y con un grupo de "Sin sección".
+
+### BUG-034 · Si el login falla, la guía rápida aparece encima del acceso y tapa el mensaje de error
+- **Pasos:**
+  1. Usar un navegador sin `krGuide` en localStorage (origen nuevo o que nunca cerró la guía).
+  2. Abrir /krallik/admin sin sesión.
+  3. Antes de 2 minutos, escribir una clave errónea y pulsar Entrar. También pasa con la clave correcta mientras dura el bloqueo por 5 intentos (429).
+- **Pasa / debería pasar:**
+  - Pasa: el panel se dibuja antes de confirmar la clave. Al fallar se vuelve al acceso, pero a los 700 ms se abre encima la guía "Empieza en 5 pasos" (4 en celular), con un velo casi negro que tapa "Contraseña incorrecta." o "Demasiados intentos". El dueño cree que no puede entrar. "Mostrarme" abre el recorrido sobre el acceso y cambia el hash. "Saltar la guía" guarda `krGuide=1`, y ya no aparece al entrar de verdad.
+  - Debería: la guía solo aparece con la clave confirmada. Con una clave errónea se ve el acceso con su mensaje.
+  - Reproducido en la app por quien reporta (copia en 127.0.0.1:3100), en computador y celular.
+- **Causa raíz:** public/admin.html:4224. `enterApp()` programa `showGuide` sin saber si la clave es válida, y ese temporizador nunca se cancela.
+  - public/admin.html:1711-1718: la entrada inmediata llama a `enterApp()` antes de `api('login')`, y el `catch` vacía el panel pero no quita `#guide`.
+  - public/admin.html:3276-3281: `showGuide` no comprueba la sesión.
+  - El otro camino a `enterApp()`, `start()` (4226-4231), sí llega con la sesión confirmada. Es el único temporizador de la guía.
+  - Según quien reporta, viene de la entrada inmediata (commit 16ac8b9) y no de los cambios de hoy.
+- **Mejor solución:** sacar de `enterApp()` la línea 4224 a una función aparte y llamarla en dos lugares de public/admin.html: en `start()`, después de `enterApp(m)`, y en la entrada inmediata, después de que `api('login')` responda bien (tras la línea 1719). Corrige la causa, conserva la entrada inmediata y toca pocas líneas.
+- **Descartadas:**
+  - En el `catch`, cancelar el temporizador y quitar `#guide`: también es corto, pero la guía seguiría apareciendo antes de confirmar la clave si la respuesta tarda más de 700 ms, y podría quedar guardado `krGuide=1` o abierto un recorrido.
+  - Quitar la entrada inmediata (líneas 1709-1725): elimina la causa, pero el acceso se vuelve más lento y es un cambio mayor de comportamiento.
+- **Riesgo y cómo probarlo:** riesgo bajo; ninguna otra función depende de que `enterApp()` abra la guía. Quien ya la saltó por este error no la verá sola, pero tiene el botón "Ver la guía". Probar sin `krGuide`, en computador y celular:
+  - Clave errónea y bloqueo 429: se ve el mensaje y no aparece la guía, tampoco segundos después.
+  - Clave correcta por la entrada inmediata: la guía aparece una vez.
+  - Clave correcta tras 2 minutos, y recarga con sesión abierta: la guía aparece.
+  - Con `krGuide=1`: no aparece en ningún caso.
+  - Respuesta lenta del login: no aparece antes de la confirmación.
+- **Misma causa que:** Ninguno. BUG-023 (arreglado) anotó otro efecto de dibujar el panel antes de confirmar la clave, sobre el borrador; no es una regresión
+- **Gravedad:** Alto, igual que la de Beta. No se pierden datos, pero el dueño no ve por qué no entra.
+- **Confianza:** Alta
+- **Estado:** Arreglado el 2026-12-22, probado en la app. Cambio aún sin commit. Las líneas citadas en los puntos anteriores y en la tabla son las de antes del arreglo.
+- **Arreglo aplicado:** en public/admin.html, la programación de `showGuide` salió de `enterApp()` a `firstGuide()` (4226). Se llama solo en `start()`, tras `enterApp(m)` (4232), y en la entrada inmediata, tras un `api('login')` correcto (1719).
+- **Prueba:** en la app, con una copia en 127.0.0.1:3100, en computador y celular.
+  - Clave errónea, antes y después de 2 minutos, y con bloqueo 429: se ve el acceso con su aviso y sin guía.
+  - Clave correcta, por las dos vías: la guía se abre una vez. "Saltar", la X y Escape la cierran.
+  - Recarga con sesión: la guía aparece sin `krGuide` y no aparece con `krGuide`.
+  - Sin errores de JavaScript.

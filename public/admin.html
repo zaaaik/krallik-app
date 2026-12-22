@@ -1716,7 +1716,7 @@ $('#loginForm').addEventListener('submit', async e => {
       D = null; S.changes = 0; $('#root').replaceChildren(); $('#recover').hidden = true; document.body.className = ''; document.body.classList.remove('verifying');
       showLogin(); $('#pw').value = pw; $('#loginErr').textContent = err.message; $('#pw').select(); return;
     }
-    document.body.classList.remove('verifying');
+    document.body.classList.remove('verifying'); firstGuide();
     // el panel se dibujó antes de confirmar la contraseña: los datos que piden sesión (visitas, último cambio) fallaron; se vuelven a pedir
     S.lastSave = undefined; render({ keep: true });
     // el panel se dibujó con el menú cargado al abrir la página: se refresca en silencio por si cambió (solo si aún no hay cambios sin guardar)
@@ -4221,14 +4221,15 @@ function enterApp(m) {
   document.title = (D.name || 'Menú') + ' · Administrar';
   offerDraft();   // antes de flush(): pasa el borrador a S.held; flush deja libre su lugar para el nuevo
   render(); flush(); hideLogin();
-  try { if (!localStorage.getItem('krGuide')) setTimeout(showGuide, 700); } catch (e) {}
 }
+/* la guía de primera vez se abre solo con la contraseña confirmada: si el acceso falla, no debe tapar el aviso */
+function firstGuide() { try { if (!localStorage.getItem('krGuide')) setTimeout(showGuide, 700); } catch (e) {} }
 async function start(justLoggedIn) {
   const fresh = Date.now() - menuPre.t < 20000;
   const [authed, pre] = await Promise.all([justLoggedIn ? true : api('me').then(() => true, () => false), fresh ? menuPre.p : Promise.resolve(null)]);
   if (!authed) { showLogin(); return; }
   let m = pre; if (!m) { try { m = await fetchMenu(); } catch (e) { showLogin(); $('#loginErr').textContent = 'No se pudo leer el menú.'; return; } }
-  enterApp(m);
+  enterApp(m); firstGuide();
 }
 start();
 
