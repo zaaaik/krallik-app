@@ -622,8 +622,12 @@ input,textarea,select,.help,.ds,.nt,.dd,.phone,.phone *{font-family:var(--font)}
 @keyframes slideDown{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:none}}
 body::before{content:"";position:fixed;z-index:-1;left:-22vmax;top:-34vmax;width:72vmax;height:72vmax;border-radius:50%;background:radial-gradient(circle,rgba(227,38,43,.17),transparent 62%);filter:blur(30px);animation:drift 24s ease-in-out infinite alternate;pointer-events:none}
 html::before{content:"";position:fixed;z-index:-1;right:-26vmax;bottom:-38vmax;width:64vmax;height:64vmax;border-radius:50%;background:radial-gradient(circle,rgba(150,20,40,.26),transparent 62%);filter:blur(40px);animation:drift2 30s ease-in-out infinite alternate;pointer-events:none}
+/* la subida de entrada solo donde no hay fundido entre pantallas: las dos a la vez se ven como un tirón */
+@supports not (view-transition-name:none){
 [data-testid=home]>*{animation:rise .7s cubic-bezier(.2,.8,.2,1) backwards}
 .kgrid>*,.dgrid>*{animation:rise .75s cubic-bezier(.2,.8,.2,1) backwards}
+.scr>.pad>:not([data-testid=home]){animation:rise .5s cubic-bezier(.2,.8,.2,1) backwards}
+}
 .kv.sk{animation:shimmer 1.3s linear infinite}
 .chartbox svg{animation:reveal 1.4s cubic-bezier(.3,.7,.2,1) .3s backwards}
 .ksp svg{animation:reveal 1.2s cubic-bezier(.3,.7,.2,1) .45s backwards}
@@ -636,7 +640,6 @@ html::before{content:"";position:fixed;z-index:-1;right:-26vmax;bottom:-38vmax;w
 #toast:not([hidden]){animation:toastIn .5s cubic-bezier(.34,1.56,.64,1)}
 #ask[open],#nsDlg[open],#csDlg[open]{animation:dlgIn .4s cubic-bezier(.2,.8,.2,1)}
 #ask[open]::backdrop,#nsDlg[open]::backdrop,#csDlg[open]::backdrop{animation:fadeIn .35s}
-.scr>.pad>:not([data-testid=home]){animation:rise .5s cubic-bezier(.2,.8,.2,1) backwards}
 .card,.kpi,.bt,.btn,.chip,.sbtn,.sn,.tabbar a,.hr2,.tr,.li,.promo-row,.badge{transition:transform .45s cubic-bezier(.2,.8,.2,1),border-color .25s,background-color .25s,box-shadow .4s,color .25s,opacity .25s}
 .kpi,.bt{transform:perspective(800px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg)) translateY(var(--ty,0px));transform-style:preserve-3d}
 .kpi:hover,.bt:hover{--ty:-5px;border-color:rgba(227,38,43,.6);box-shadow:0 22px 44px -22px rgba(0,0,0,.9)}
@@ -4416,7 +4419,8 @@ function shellD(R) {
 mqT.addEventListener('change', () => { if (D) render(); });
 mqD.addEventListener('change', () => { if (D) render(); });
 /* al cambiar de pantalla, fundido; dentro de la misma (elegir grupo o plato) el cambio es directo */
-const screenKey = () => { const n = route().name; return MODE() !== 'm' && (n === 'editar' || n === 'nuevo') ? 'platos' : n; };
+/* en celular y tablet, las subpantallas de Ajustes (y en celular, la ficha de una promo) son pantallas aparte: también se funden */
+const screenKey = () => { const { name: n, a } = route(), m = MODE(); if ((n === 'ajustes' && m !== 'd') || (n === 'promo' && m === 'm')) return n + '/' + a; return m !== 'm' && (n === 'editar' || n === 'nuevo') ? 'platos' : n; };
 addEventListener('hashchange', () => {
   if (!D) return;
   if (document.startViewTransition && screenKey() !== shownScreen) document.startViewTransition(() => render()).ready.catch(() => {});
