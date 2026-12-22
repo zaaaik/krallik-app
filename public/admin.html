@@ -2648,6 +2648,15 @@ function pricesField(it, touch, isNew) {
 /* copiar notas de otro plato: se eligen una a una y se suman a las que ya tiene. Es una copia: cambiar el plato de origen no toca este */
 const NOTE_MAX = 300;   // mismo tope que guarda el servidor
 const noteLines = t => String(t || '').split(/\n+/).map(x => x.replace(/^[-•*\s]+/, '').trim()).filter(Boolean);
+/* despliega o pliega suave; alTerminar solo corre si la animación no se interrumpe */
+function slide(el, opening, alTerminar) {
+  el.getAnimations().forEach(a => a.cancel());
+  const cs = getComputedStyle(el);
+  const shut = { height: '0px', paddingTop: '0px', paddingBottom: '0px', marginTop: '0px', borderTopWidth: '0px', borderBottomWidth: '0px', opacity: 0, overflow: 'hidden' };
+  const full = { height: el.offsetHeight + 'px', paddingTop: cs.paddingTop, paddingBottom: cs.paddingBottom, marginTop: cs.marginTop, borderTopWidth: cs.borderTopWidth, borderBottomWidth: cs.borderBottomWidth, opacity: 1, overflow: 'hidden' };
+  const a = el.animate(opening ? [shut, full] : [full, shut], { duration: 240, easing: 'cubic-bezier(.3,.7,.2,1)', fill: opening ? 'none' : 'forwards' });
+  if (alTerminar) a.onfinish = () => { alTerminar(); a.cancel(); };
+}
 function notesPicker(it, ta) {
   const sources = () => D.items.filter(i => i !== it && i._k !== it._k && noteLines(i.nt).length);
   if (!sources().length) return null;
@@ -2657,7 +2666,7 @@ function notesPicker(it, ta) {
   const q = h('input', { type: 'search', placeholder: 'Buscar plato o grupo', 'aria-label': 'Buscar plato o grupo', autocomplete: 'off' });
   const done = h('button', { type: 'button', class: 'btn sm ghost', on: { click: () => close() } }, 'Listo');
   const box = h('div', { class: 'npick-box', id: 'edNotePick', hidden: true }, q, h('div', { class: 'help' }, 'Toca una nota para ponerla o quitarla.'), list, err, h('div', { class: 'npick-foot' }, done));
-  const btn = h('button', { type: 'button', class: 'npick-btn', 'aria-expanded': 'false', 'aria-controls': 'edNotePick', on: { click: () => box.hidden ? open() : close() } },
+  const btn = h('button', { type: 'button', class: 'npick-btn', 'aria-expanded': 'false', 'aria-controls': 'edNotePick', on: { click: () => box.hidden || box.dataset.closing ? open() : close() } },
     h('span', {}, 'Copiar notas de otro plato'), h('span', { 'aria-hidden': 'true' }, '▾'));
   const scroller = () => { let e = box.parentElement; while (e && !(e.scrollHeight > e.clientHeight && /auto|scroll/.test(getComputedStyle(e).overflowY))) e = e.parentElement; return e || document.scrollingElement; };
   /* la nota entra (o sale) del plato al momento; el campo crece arriba, así que se compensa para que la lista no se mueva bajo el dedo */
@@ -2678,14 +2687,17 @@ function notesPicker(it, ta) {
     if (!rows.length) list.append(h('div', { class: 'npick-empty' }, 'Ningún plato con notas coincide.'));
     rows.forEach(src => {
       const c = catById(src.c), notes = noteLines(src.nt), isOpen = openKey === src._k;
-      const head = h('button', { type: 'button', class: 'npick-dish', 'data-f': src._k, 'aria-expanded': String(isOpen), on: { click: () => { openKey = isOpen ? '' : src._k; draw(); if (!isOpen) reveal(); } } },
+      const head = h('button', { type: 'button', class: 'npick-dish', 'data-f': src._k, 'aria-expanded': String(isOpen), on: { click: () => { openKey = isOpen ? '' : src._k; draw(); if (!isOpen) { reveal(); slide(list.querySelector('.npick-notes'), true); } } } },
         h('span', {}, h('b', {}, src.n || 'Sin nombre'), h('small', {}, c ? c.name : '')),
         h('span', {}, notes.length === 1 ? '1 nota' : notes.length + ' notas'));
       list.append(head);
-      if (isOpen) notes.forEach((t, n) => {
+      if (!isOpen) return;
+      const group = h('div', { class: 'npick-notes' });
+      list.append(group);
+      notes.forEach((t, n) => {
         const chk = h('input', { type: 'checkbox', 'data-f': src._k + '/' + n, checked: mine.has(norm(t)) });
         chk.addEventListener('change', () => toggle(chk, t));
-        list.append(h('label', { class: 'npick-note' }, chk, h('span', {}, t)));
+        group.append(h('label', { class: 'npick-note' }, chk, h('span', {}, t)));
       });
     });
     list.scrollTop = top;
@@ -2694,13 +2706,22 @@ function notesPicker(it, ta) {
   /* al abrir un plato, sus notas quedan a la vista aunque estuviera al borde de la lista */
   const reveal = () => {
     const head = list.querySelector('.npick-dish[aria-expanded="true"]'); if (!head) return;
-    let last = head; while (last.nextElementSibling && last.nextElementSibling.matches('.npick-note')) last = last.nextElementSibling;
+    const last = head.nextElementSibling || head;
     const area = list.getBoundingClientRect(), over = last.getBoundingClientRect().bottom - area.bottom;
     if (over > 0) list.scrollTop += Math.min(over, head.getBoundingClientRect().top - area.top);
     last.scrollIntoView({ block: 'nearest' });
   };
-  const open = () => { openKey = ''; q.value = ''; box.hidden = false; btn.setAttribute('aria-expanded', 'true'); draw(); list.scrollTop = 0; box.scrollIntoView({ block: 'nearest' }); };
-  const close = () => { box.hidden = true; btn.setAttribute('aria-expanded', 'false'); btn.focus({ preventScroll: true }); };
+  const open = () => {
+    const reopening = !!box.dataset.closing;
+    delete box.dataset.closing; box.getAnimations().forEach(a => a.cancel());
+    if (!reopening) { openKey = ''; q.value = ''; }
+    box.hidden = false; btn.setAttribute('aria-expanded', 'true'); draw(); if (!reopening) list.scrollTop = 0;
+    box.scrollIntoView({ block: 'nearest' }); slide(box, true);
+  };
+  const close = () => {
+    box.dataset.closing = '1'; btn.setAttribute('aria-expanded', 'false'); btn.focus({ preventScroll: true });
+    slide(box, false, () => { box.hidden = true; delete box.dataset.closing; });
+  };
   box._close = close;
   q.addEventListener('input', () => { openKey = ''; draw(); });
   q.addEventListener('keydown', e => { if (e.key === 'Enter') e.preventDefault(); });
@@ -2710,7 +2731,7 @@ function notesPicker(it, ta) {
 /* Esc cierra solo la lista de notas, esté donde esté el foco; el plato sigue abierto */
 document.addEventListener('keydown', e => {
   if (e.key !== 'Escape') return;
-  const b = document.querySelector('.npick-box:not([hidden])');
+  const b = document.querySelector('.npick-box:not([hidden]):not([data-closing])');
   if (!b || !b.offsetParent || modalOpen() || chPop) return;   // con el menú de cambios abierto, Esc es para él
   e.preventDefault(); e.stopImmediatePropagation(); b._close();
 }, true);
