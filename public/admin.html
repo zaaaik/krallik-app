@@ -712,7 +712,9 @@ html::before{content:"";position:fixed;z-index:-1;right:-26vmax;bottom:-38vmax;w
 .ct-add{display:block;margin:2px 0 6px 26px;padding:6px 10px;border:0;background:none;color:var(--mute);font:inherit;font-size:12px;font-weight:600;border-radius:8px}
 .ct-add:hover,.ct-addsec:hover{color:var(--ink);background:rgba(255,255,255,.06)}
 .ct-foot{flex:none;padding:10px 12px 14px;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:8px}
-.ct-addsec{border:1px dashed #3a3a3f;background:none;color:var(--ember);font:inherit;font-weight:700;border-radius:10px;min-height:40px}
+.ct-addsec{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;border:0;background:var(--ember);color:#fff;font:inherit;font-weight:700;border-radius:10px;min-height:44px}
+.ct-addsec:hover{filter:brightness(1.1);background:var(--ember);color:#fff}
+.ct-addw{display:flex;flex-direction:column;gap:6px}.ct-addw .help{text-align:center}
 .ct-new{margin:2px 0 6px 26px;padding:2px 6px 6px;animation:rise .28s cubic-bezier(.2,.8,.2,1) backwards}
 .ct-foot .ct-new{margin-left:0;padding:0}
 .ct-newl{display:flex;align-items:center;gap:6px;border-bottom:2px solid var(--ember)}
@@ -3598,10 +3600,11 @@ function ctDrawTree(r) {
     root.append(node);
   });
   sortable(root, (f, t) => { pushUndo('ordenar secciones'); if (moveGroup(f, t)) { markChanged(); ctDrawTree(); } });
-  const addSec = h('button', { type: 'button', class: 'ct-addsec', on: { click: e => ctAddInline(e.currentTarget, 'Nombre de la sección', 'Nombre de la sección nueva', v => {
+  const addBtn = h('button', { type: 'button', class: 'ct-addsec', on: { click: e => ctAddInline(e.currentTarget.parentElement, 'Nombre de la sección', 'Nombre de la sección nueva', v => {
     const nn = norm(v).trim(); if (nn === 'sin seccion' || D.groups.some(x => norm(x.name).trim() === nn)) { toast('Ya existe una sección con ese nombre'); ctDrawTree(); return; }
     pushUndo('crear una sección'); const g = addGroup({ name: v }); markChanged(); ctSelect(g.id, '');
-  }, ['Para comer', 'Tragos', 'Postres', 'Bebidas', 'Promos'].filter(t => !D.groups.some(x => norm(x.name).trim() === norm(t).trim()))) } }, '+ Sección');
+  }, ['Para comer', 'Tragos', 'Postres', 'Bebidas', 'Promos'].filter(t => !D.groups.some(x => norm(x.name).trim() === norm(t).trim()))) } }, ic('plus', 16), ' Nueva sección');
+  const addSec = h('div', { class: 'ct-addw' }, addBtn, h('div', { class: 'help' }, 'Ej: Postres o Tragos'));
   box.replaceChildren(h('div', { class: 'subh cap' }, 'Mi carta'), h('div', { class: 'ct-body' }, root), h('div', { class: 'ct-foot' }, addSec, h('div', { class: 'help' }, 'Arrastra ⋮⋮ para ordenar o mover · ⋯ para renombrar y más')));
   box.scrollTop = sc;
 }
