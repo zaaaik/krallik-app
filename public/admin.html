@@ -880,6 +880,12 @@ textarea.autog{resize:none;overflow:hidden;transition:height .15s ease;line-heig
 .gt-tip{position:fixed;background:#131315;border:1px solid var(--line);border-top:2px solid var(--ember);border-radius:14px;padding:14px 16px;box-shadow:0 24px 60px rgba(0,0,0,.9);animation:rise .35s cubic-bezier(.2,.8,.2,1) backwards}
 .gt-t{font-weight:700;font-size:15px;margin:6px 0 4px}
 .gt-x{color:var(--mute);font-size:13px;line-height:1.5}
+/* aviso mientras la guía espera la acción: no bloquea y queda bajo los menús */
+.gw{position:fixed;left:12px;bottom:12px;z-index:80;width:min(280px,calc(100vw - 24px));display:flex;flex-direction:column;align-items:flex-start;gap:8px;background:#131315;border:1px solid var(--line);border-top:2px solid var(--ember);border-radius:14px;padding:12px 14px;box-shadow:0 18px 44px rgba(0,0,0,.8)}
+.mode-d .gw{left:244px}
+@media (max-width:1279px){.mode-d .gw{left:212px}}
+.mode-m .gw{left:8px;right:8px;width:auto;bottom:calc(160px + var(--sb));flex-direction:row;align-items:center;padding:8px 10px}
+.mode-m .gw .gt-x{flex:1}.mode-m .gw .btn{flex:none}
 @media (prefers-reduced-motion:reduce){.gt-hole,.gbar i,.gtask{transition:none}}
 
 /* ===== promociones: tarjetas que se abren en su lugar ===== */
@@ -906,6 +912,9 @@ textarea.autog{resize:none;overflow:hidden;transition:height .15s ease;line-heig
 .qrs-link{display:flex;align-items:center;gap:12px;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:8px 8px 8px 14px;font-size:14px;color:var(--mute)}
 .qrs-link .ellip{flex:1;min-width:0}
 .qrs-st{display:flex;flex-direction:column;gap:4px;padding:14px 16px;border-left:2px solid var(--ember);background:rgba(255,255,255,.03);border-radius:0 12px 12px 0}
+/* fundido entre pantallas (crossfade): solo opacidad, por eso se ve aunque el sistema tenga apagados los efectos de animación */
+::view-transition-old(root),::view-transition-new(root){animation-duration:.28s}
+::view-transition{pointer-events:none}
 </style>
 </head>
 <body>
@@ -1404,6 +1413,7 @@ function priceInput(obj, key, attrs, touch, onBad, always) {
     if (touch) touch(obj[key]); });
   i._price = () => { const t = i.value; if (obj._bad || readPrice(t) !== undefined) return; i.value = pStr(obj[key]); warnPrice(badPrice(t, obj[key])); };   // save() también lo llama: se puede publicar sin salir del campo
   i.addEventListener('blur', i._price);
+  i.addEventListener('blur', () => { if (!obj._bad && pNum(obj[key]) !== pNum(prev)) guideDone('precio'); });
   return i;
 }
 function hourSel(val, fn, label) {
@@ -1688,7 +1698,7 @@ async function discard() {
   if (!S.changes) return;
   const ok = await ask({ title: '¿Descartar los cambios?', text: (S.changes === 1 ? 'Se perderá ' : 'Se perderán ') + plural(S.changes, 'cambio', 'cambios') + ' que no has guardado.', ok: 'Descartar', danger: true });
   if (!ok) return;
-  setD(clone(S.base)); undoReset(); S.open = ''; S.hl = ''; S.nw = null; clearDraft(); S.changes = 0; render({ keep: true }); toast('Cambios descartados');
+  setD(clone(S.base)); undoReset(); S.open = ''; S.hl = ''; S.nw = null; clearDraft(); S.changes = 0; guideDiscard(); render({ keep: true }); toast('Cambios descartados');
 }
 async function leaveGuard(title, text, ok) { return !(S.changes || nwDirty()) || ask({ title, text, ok, danger: true }); }
 async function viewClient() { if (await leaveGuard('Tienes cambios sin guardar', 'Los clientes no verán tus cambios. Quedan como borrador en este equipo.', 'Ver menú igual')) location.href = '/' + SLUG; }
@@ -1726,7 +1736,7 @@ $('#loginForm').addEventListener('submit', async e => {
       D = null; S.changes = 0; $('#root').replaceChildren(); $('#recover').hidden = true; document.body.className = ''; document.body.classList.remove('verifying');
       showLogin(); $('#pw').value = pw; $('#loginErr').textContent = err.message; $('#pw').select(); return;
     }
-    document.body.classList.remove('verifying'); firstGuide();
+    document.body.classList.remove('verifying');
     // el panel se dibujó antes de confirmar la contraseña: los datos que piden sesión (visitas, último cambio) fallaron; se vuelven a pedir
     S.lastSave = undefined; render({ keep: true });
     // el panel se dibujó con el menú cargado al abrir la página: se refresca en silencio por si cambió (solo si aún no hay cambios sin guardar)
@@ -1919,6 +1929,7 @@ function dishPicker(p, key, label, help) {
   return wrap;
 }
 function promoFields(p) {
+  guideDone('promo');
   const warn = h('div', { role: 'status' });
   const chk = () => { const eq = sameHours(p); warn.className = eq ? 'warn' : 'help'; warn.textContent = eq ? HOURS_ERR : nextDay(p) ? 'Termina a las ' + hh(p.to) + ' del día siguiente.' : ''; };
   const t0 = h('input', { maxlength: 80, placeholder: 'Ej: Happy Hour' }); t0.value = p.title || '';
@@ -2014,7 +2025,7 @@ function refreshPromoList() {
 }
 function guideCard() {
   return h('div', { class: 'card cardp' }, h('div', { class: 'row', style: 'gap:14px;align-items:center;flex-wrap:wrap' },
-    h('div', { class: 'grow', style: 'min-width:220px' }, h('b', {}, 'Aprende a usar el panel en un minuto'), h('div', { class: 'help', style: 'margin-top:4px' }, 'Te muestra cómo ordenar la carta, cambiar precios, agotar platos y publicar.')),
+    h('div', { class: 'grow', style: 'min-width:220px' }, h('b', {}, 'Aprende a usar el panel en un minuto'), h('div', { class: 'help', style: 'margin-top:4px' }, 'Te muestra cómo cambiar precios, agotar platos, ver tus promociones y publicar.')),
     h('button', { type: 'button', class: 'btn primary', id: 'guideOpen', on: { click: showGuide } }, 'Ver la guía')));
 }
 function localCard() {
@@ -2188,6 +2199,7 @@ function keepChipVisible(btn) {
   if (l < c.scrollLeft + 20 || r > c.scrollLeft + c.clientWidth - 20)
     c.scrollTo({ left: Math.max(0, l - (c.clientWidth - btn.offsetWidth) / 2), behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' });
 }
+let shownScreen = '';
 function render(o) {
   if (!D) return;
   o = o || {};
@@ -2213,6 +2225,7 @@ function render(o) {
     const key = sc.getAttribute('aria-label'), id = on.dataset.g || on.dataset.c || on.textContent;
     if (lastChip[key] !== id) { keepChipVisible(on); lastChip[key] = id; }
   });
+  shownScreen = screenKey();
   updateSaveUI(); renderPreview(); postRender();
   if (S.focusSearch) { S.focusSearch = false; const s = $('#deskSearch') || $('#cardSearch'); if (s) s.focus({ preventScroll: true }); }
   else if (o.focus) focusHandle(o.focus);
@@ -2509,7 +2522,7 @@ function dishCard(it, search) {
         inp._o = o;
         const mark = t => { if (t) o._bad = t; else delete o._bad; inp.setAttribute('aria-invalid', String(!!t)); msg.textContent = firstBad([o]); };
         let fin = false;
-        const done = cancel => { if (fin || (o._bad && !cancel)) return; fin = true; mark(''); const n = cancel ? orig : readPrice(inp.value); set(n === undefined ? orig : n); inp.replaceWith(val); syncP(); markChanged(); if (n === undefined) warnPrice(badPrice(inp.value, orig)); else priceOk(); };
+        const done = cancel => { if (fin || (o._bad && !cancel)) return; fin = true; mark(''); const n = cancel ? orig : readPrice(inp.value); set(n === undefined ? orig : n); inp.replaceWith(val); syncP(); markChanged(); if (n === undefined) warnPrice(badPrice(inp.value, orig)); else priceOk(); if (n !== undefined && pNum(n) !== pNum(orig)) guideDone('precio'); };
         inp._price = () => done(false);
         inp.addEventListener('input', () => { const f = fmtInput(inp.value); if (f !== inp.value) inp.value = f; if (orig == null) { mark(readPrice(f) === undefined ? f : ''); markChanged(); } });
         inp.addEventListener('blur', () => done(false));
@@ -2950,7 +2963,7 @@ function promoCard(p, isOpen) {
       h('button', { type: 'button', class: 'btn ghost sm', on: { click: () => askRemovePromo(p, () => { S.pOpen = ''; render(); }) } }, 'Eliminar promoción')));
     ['input', 'change', 'click'].forEach(ev => pad.addEventListener(ev, () => setTimeout(paint, 0)));
   };
-  card._set = on => { if (on) build(); card.classList.toggle('open', on); head.setAttribute('aria-expanded', String(on)); };
+  card._set = on => { if (on) { build(); guideDone('promo'); } card.classList.toggle('open', on); head.setAttribute('aria-expanded', String(on)); };
   if (isOpen) build();
   card.append(head, body); paint();
   return card;
@@ -3245,7 +3258,7 @@ function ctPriceDialog(at) {
     val.addEventListener('input', draw);
     ok.addEventListener('click', () => {
       if (!plan.length) return; const total = plan.length, np = new Set(plan.map(q => q.e.it)).size;
-      pushUndo('cambiar precios de ' + plural(np, 'plato', 'platos')); plan.forEach(q => { q.e.o.p = q.nv; }); markChanged(); ctClosePop(); drawTable(); if (S.selK) { const it = D.items.find(i => i._k === S.selK); if (it) syncEditor(it); }
+      pushUndo('cambiar precios de ' + plural(np, 'plato', 'platos')); plan.forEach(q => { q.e.o.p = q.nv; }); guideDone('precio'); markChanged(); ctClosePop(); drawTable(); if (S.selK) { const it = D.items.find(i => i._k === S.selK); if (it) syncEditor(it); }
       toastAct('Cambiaste ' + plural(total, 'precio', 'precios') + ' en ' + plural(np, 'plato', 'platos'), 'Deshacer', undo);
     });
     val.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); ok.click(); } });
@@ -3259,30 +3272,46 @@ function ctPriceDialog(at) {
 const GUIDE_TASKS = [
   { k: 'precio', t: 'Cambia el precio de un plato', route: '#platos/comer/c0',
     sel: '#deskTable .tr .tprices', selM: '.dish .dhead', title: 'Cambia el precio en la misma fila', text: 'Haz clic en el precio, escribe el valor nuevo y listo. No hace falta abrir nada.',
-    titleM: 'Toca un plato', textM: 'Se abre y ahí subes o bajas el precio con − y +.' },
+    titleM: 'Cambia el precio de un plato', textM: 'En el plato abierto subes o bajas el precio con − y +. Si está cerrado, tócalo.',
+    selT: '#liList .li', titleT: 'Toca un plato', textT: 'Su ficha se abre a la derecha y ahí escribes el precio.',
+    wait: 'Escribe el precio nuevo y haz clic fuera del campo.', waitT: 'Escribe el precio nuevo en la ficha y toca fuera del campo.', waitM: 'Abre el plato y cambia el precio con − o +, o tocando el número.' },
   { k: 'agotar', t: 'Agota un plato por un rato', route: '#platos/comer/c0',
     sel: '#deskTable .tr .sw', selM: '.dish .dhead', title: 'Apaga el interruptor para agotarlo', text: 'Eliges hasta cuándo: hasta el cierre, 4 horas, una semana… y el plato vuelve solo a la carta.',
-    titleM: 'Abre un plato y apaga «Disponible»', textM: 'Eliges hasta cuándo y vuelve solo a la carta.' },
+    titleM: 'Abre un plato y apaga «Disponible»', textM: 'Eliges hasta cuándo y vuelve solo a la carta.',
+    selT: '#liList .li', titleT: 'Abre un plato y apaga «Disponible»', textT: 'Eliges hasta cuándo y vuelve solo a la carta.',
+    wait: 'Apaga el interruptor y elige hasta cuándo.', waitT: 'Apaga «Disponible» en la ficha y elige hasta cuándo.', waitM: 'Abre el plato, apaga «Disponible» y elige hasta cuándo.' },
   { k: 'varios', t: 'Marca varios platos a la vez', route: '#platos/comer/c0', desk: true,
-    sel: '#deskTable .tr .tck', title: 'Usa la casilla de cada plato', text: 'Al marcar aparece una barra abajo para moverlos, cambiar sus precios, agotarlos o quitarlos de una vez.' },
+    sel: '#deskTable .tr .tck', title: 'Usa la casilla de cada plato', text: 'Al marcar aparece una barra abajo para moverlos, cambiar sus precios, agotarlos o quitarlos de una vez.',
+    wait: 'Marca la casilla de un plato.' },
   { k: 'promo', t: 'Mira tus promociones', route: '#promo',
     sel: '#prCards .prc .prc-h', selM: '.promo-row', title: 'Cada promoción dice qué hace', text: 'Una frase resume el descuento, los días y la hora. Pulsa una para editarla o crea otra con «+ Nueva».',
-    titleM: 'Cada promoción tiene su interruptor', textM: 'Tócala para editar los días, la hora y el descuento.' },
-  { k: 'publicar', t: 'Publica tus cambios', route: '', sel: '.dtop', selM: '.tabbar', title: 'Nada se ve en la carta hasta publicar', text: 'Cuando cambies algo aparece «Publicar» arriba a la derecha. Si te equivocas, Ctrl+Z lo deshace.',
-    titleM: 'Nada se ve en la carta hasta publicar', textM: 'Cuando cambies algo aparece «Guardar» abajo. Si te equivocas, puedes deshacer.' }
+    titleM: 'Cada promoción tiene su interruptor', textM: 'Tócala para editar los días, la hora y el descuento.',
+    selT: '.promo-row', titleT: 'Cada promoción tiene su interruptor', textT: 'Tócala para editar los días, la hora y el descuento.',
+    wait: 'Abre una promoción.' },
+  { k: 'publicar', t: 'Publica tus cambios', route: '', look: true, sel: '.dtop', selM: '.tabbar', title: 'Nada se ve en la carta hasta publicar', text: 'Cuando cambies algo aparece «Publicar» arriba a la derecha. Si te equivocas, Ctrl+Z lo deshace.',
+    titleM: 'Nada se ve en la carta hasta publicar', textM: 'Cuando cambies algo aparece «Guardar» abajo. Si te equivocas, puedes deshacer.',
+    selT: '.tb', titleT: 'Nada se ve en la carta hasta publicar', textT: 'Cuando cambies algo aparece «Guardar» arriba a la derecha. Si te equivocas, «Descartar» deshace los cambios.' }
 ];
-const guideTasks = () => GUIDE_TASKS.filter(t => !t.desk || MODE() !== 'm');
+const guideTasks = () => GUIDE_TASKS.filter(t => !t.desk || MODE() === 'd');
 function guideDoneSet() { try { return new Set(JSON.parse(localStorage.getItem('krGuideDone') || '[]')); } catch (e) { return new Set(); } }
+let guideUnsaved = [];   // en celular: pasos recién marcados por un cambio aún sin guardar
+function guideDiscard() {
+  const d = guideDoneSet(); guideUnsaved.forEach(k => d.delete(k)); guideUnsaved = [];
+  try { localStorage.setItem('krGuideDone', JSON.stringify([...d])); } catch (e) {}
+  drawGuideList();
+}
 function guideDone(k) {
+  if (guideWait && guideWait.k === k) guideWait.hit();
+  if (k === 'publicar') guideUnsaved = [];
   const d = guideDoneSet(); if (d.has(k)) return; d.add(k);
   try { localStorage.setItem('krGuideDone', JSON.stringify([...d])); } catch (e) {}
+  if (MODE() === 'm' && (k === 'precio' || k === 'agotar')) guideUnsaved.push(k);
   if ($('#guide')) drawGuideList();
 }
 function drawGuideList() {
   const ov = $('#guide'); if (!ov) return;
   const done = guideDoneSet(), list = guideTasks(), n = list.filter(t => done.has(t.k)).length, all = n === list.length;
   const close = () => { try { localStorage.setItem('krGuide', '1'); } catch (e) {} ov.remove(); };
-  ov.onkeydown = e => { if (e.key === 'Escape') close(); };
   ov.onclick = e => { if (e.target === ov) close(); };
   ov.replaceChildren(h('div', { class: 'gcard' },
     h('button', { type: 'button', class: 'gx', 'aria-label': 'Cerrar la guía', title: 'Cerrar (Esc)', on: { click: close } }, '✕'),
@@ -3294,25 +3323,86 @@ function drawGuideList() {
       h('span', { class: 'gck' }, done.has(t.k) ? '✓' : ''), h('span', { class: 'grow' }, t.t), h('span', { class: 'gmore' }, done.has(t.k) ? 'Ver otra vez' : 'Mostrarme ›')))),
     h('div', { class: 'chf' }, h('span', { class: 'help', style: 'margin-right:auto' }, n + ' de ' + list.length + ' listos'), h('button', { type: 'button', class: 'btn primary sm', id: 'gclose', on: { click: close } }, all ? 'Cerrar' : 'Saltar la guía'))));
 }
+/* tocado lo señalado, la guía espera a que la acción se haga de verdad y ahí vuelve sola con la lista */
+let guideWait = null;
+function waitFor(task, text) {
+  const msg = h('div', { class: 'gt-x', role: 'status' }, text);
+  const box = h('div', { class: 'gw' }, msg, h('button', { type: 'button', class: 'btn ghost sm', on: { click: () => showGuide() } }, 'Volver a la guía'));
+  const area = task.route.slice(1).split('/')[0], evs = ['pointerdown', 'keydown', 'input', 'wheel', 'touchmove'];
+  let done = false, last = Date.now();
+  const busy = () => { last = Date.now(); };
+  const remode = () => showGuide();   // otro tamaño: el aviso ya no vale
+  const stop = () => { clearInterval(tick); evs.forEach(e => removeEventListener(e, busy, true)); removeEventListener('hashchange', moved); mqT.removeEventListener('change', remode); mqD.removeEventListener('change', remode); box.remove(); guideWait = null; };
+  const moved = () => { const n = route().name; if (n !== area && !(area === 'platos' && n === 'editar')) stop(); };   // se fue a otra pantalla
+  const tick = setInterval(() => {
+    if (!D || !$('#login').hidden) return stop();
+    if (!done) return;
+    const a = document.activeElement;
+    if (ctPop || modalOpen() || $('.p-edit') || (a && a.matches('input:not([type=checkbox]),textarea,select'))) return busy();   // nada a medias
+    if (Date.now() - last < (task.k === 'precio' ? 1500 : 2500)) return;
+    if (MODE() === 'm' && (task.k === 'precio' || task.k === 'agotar') && S.changes) { msg.textContent = '¡Hecho! Toca «Guardar» abajo para publicarlo.'; return; }
+    stop(); showGuide();
+  }, 200);
+  evs.forEach(e => addEventListener(e, busy, true)); addEventListener('hashchange', moved); mqT.addEventListener('change', remode); mqD.addEventListener('change', remode);
+  document.body.append(box);
+  if (task.k === 'precio' && MODE() === 'm') setTimeout(() => {   // cuando el plato termina de abrirse, sus − y + quedan sobre el aviso
+    const p = box.isConnected && $('.dish.open .dprices'); if (!p) return;
+    p.style.scrollMarginBottom = (innerHeight - box.getBoundingClientRect().top + 8) + 'px'; p.scrollIntoView({ block: 'nearest' });
+  }, 800);
+  guideWait = { k: task.k, stop, hit: () => { done = true; busy(); msg.textContent = '¡Hecho! Volvemos a la guía en un momento.'; } };
+}
 function showGuide() {
+  if (guideWait) guideWait.stop();
   if ($('#guide') || $('.gt')) return;
   const ov = h('div', { id: 'guide', class: 'guide', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Guía rápida' });
   document.body.append(ov); drawGuideList();
   const b = $('#gclose', ov); if (b) b.focus();
 }
+/* con la guía o el recorrido abiertos, Tab no sale del recuadro y Esc cierra la guía aunque el foco se haya perdido */
+document.addEventListener('keydown', e => {
+  const box = $('.gt') || $('#guide'); if (!box || modalOpen()) return;
+  if (e.key === 'Tab') { const bs = $$('button', box), i = bs.indexOf(document.activeElement); e.preventDefault(); bs[i < 0 ? (e.shiftKey ? bs.length - 1 : 0) : (i + (e.shiftKey ? -1 : 1) + bs.length) % bs.length].focus(); }
+  else if (e.key === 'Escape' && box.id === 'guide') { e.preventDefault(); e.stopPropagation(); $('.gx', box).click(); }
+}, true);
+[mqT, mqD].forEach(q => q.addEventListener('change', drawGuideList));
 /* recorrido: un recuadro deja ver solo lo señalado y una sombra oscurece todo lo demás */
 async function startTour(task) {
+  if (guideWait) guideWait.stop();
   const ov = $('#guide'); if (ov) ov.remove();
-  const mob = MODE() === 'm';
-  if (task.route && !location.hash.startsWith(task.route.split('/').slice(0, 1)[0])) { location.hash = task.route; }
-  const sel = mob && task.selM ? task.selM : task.sel;
-  let el = null;
-  for (let i = 0; i < 25 && !el; i++) { await new Promise(r => setTimeout(r, 120)); el = document.querySelector(sel); }
+  const mode = MODE(), of = k => task[k + mode.toUpperCase()] || task[k];   // selM y selT: variantes de celular y tablet
+  if (task.route && (!location.hash.startsWith(task.route.split('/').slice(0, 1)[0]) || (task.route === '#promo' && mode !== 'd'))) { location.hash = task.route; }   // en celular y tablet, «#promo/…» muestra solo la ficha: hay que ir a la lista
+  const sel = of('sel');
+  let el = null, over = false;
   const layer = h('div', { class: 'gt', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Guía' });
   const hole = h('div', { class: 'gt-hole' }), tip = h('div', { class: 'gt-tip' });
-  const end = ok => { removeEventListener('resize', place); document.removeEventListener('keydown', key, true); layer.remove(); if (ok) guideDone(task.k); showGuide(); };
-  const key = e => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); end(false); } else if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); end(true); } };
-  tip.append(h('div', { class: 'cap' }, 'Guía rápida'), h('div', { class: 'gt-t' }, mob && task.titleM ? task.titleM : task.title), h('div', { class: 'gt-x' }, mob && task.textM ? task.textM : task.text),
+  const end = (ok, stay) => {
+    over = true; removeEventListener('resize', place); removeEventListener('hashchange', leave); mqT.removeEventListener('change', remode); mqD.removeEventListener('change', remode);
+    document.removeEventListener('keydown', key, true); layer.remove(); if (ok) guideDone(task.k); if (!stay) showGuide();
+  };
+  const key = e => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); end(false); } else if (e.key === 'Enter' && !layer.contains(e.target)) { e.preventDefault(); e.stopPropagation(); end(true); } };   // sobre «Salir» o «Entendido» vale el clic del botón
+  const leave = () => end(false);   // «Atrás» del navegador: la pantalla señalada ya no está
+  const remode = () => { end(false, true); if (guideTasks().includes(task)) startTour(task); else showGuide(); };   // otro tamaño: otro elemento y otro texto
+  await new Promise(r => setTimeout(r));   // deja pasar el hashchange de la navegación de arriba
+  addEventListener('hashchange', leave); mqT.addEventListener('change', remode); mqD.addEventListener('change', remode);
+  /* precio y agotar: un plato disponible, o el que ya está abierto en celular (tocarlo lo cerraría) */
+  const find = () => {
+    if (task.k !== 'precio' && task.k !== 'agotar') return document.querySelector(sel);
+    const free = e => { const row = e.closest('[data-k]'), it = row && D.items.find(i => i._k === row.dataset.k); return !!it && !offNow(it); };
+    if (task.k === 'agotar') return (mode === 'm' && $('.dish.open:not(.off) .sw.avail')) || $$(sel).find(free) || null;
+    return (mode === 'm' && $('.dish.open .dprices')) || $$(sel).find(free) || document.querySelector(sel);   // el precio de un agotado también se cambia
+  };
+  for (let i = 0; i < 25 && !el && !over; i++) { await new Promise(r => setTimeout(r, 120)); el = find(); }
+  if (over) return;
+  const none = !el && task.k === 'agotar';   // nada que agotar: se dice, en vez de pedir un toque
+  /* tocar lo señalado quita la sombra y le pasa el toque; no en «publicar», para no publicar sin querer */
+  layer.addEventListener('click', e => {
+    if (e.target !== layer || task.look || !el) return;
+    const t = document.elementsFromPoint(e.clientX, e.clientY).find(n => !layer.contains(n)); if (!t || !el.contains(t)) return;
+    e.stopPropagation(); end(false, true); waitFor(task, of('wait'));
+    const lab = t.closest('label'), f = lab ? lab.control : t.closest('input,button,[tabindex]'); if (f) f.focus();
+    (t.closest('label,button') || t).dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, clientX: e.clientX, clientY: e.clientY }));
+  });
+  tip.append(h('div', { class: 'cap' }, 'Guía rápida'), h('div', { class: 'gt-t' }, of('title')), h('div', { class: 'gt-x' }, none ? 'No hay platos disponibles en este grupo.' : of('text')),
     h('div', { class: 'row', style: 'justify-content:flex-end;gap:8px;margin-top:12px' }, h('button', { type: 'button', class: 'btn ghost sm', on: { click: () => end(false) } }, 'Salir'), h('button', { type: 'button', class: 'btn primary sm', id: 'gtOk', on: { click: () => end(true) } }, 'Entendido')));
   layer.append(hole, tip); document.body.append(layer);
   function place() {
@@ -3329,7 +3419,6 @@ async function startTour(task) {
   addEventListener('resize', place); document.addEventListener('keydown', key, true);
   requestAnimationFrame(() => { place(); setTimeout(place, 250); const b = $('#gtOk', layer); if (b) b.focus(); });
 }
-document.addEventListener('input', e => { if (e.target.matches && e.target.matches('input.tp')) guideDone('precio'); });
 document.addEventListener('click', e => { if (e.target.closest && e.target.closest('.p-minus,.p-plus')) guideDone('precio'); });
 
 /* ---------- deshacer, avisos con acción y menús flotantes ---------- */
@@ -3374,7 +3463,7 @@ function stepLabel(a, b) {
 function restoreD(snap) { closeChanges(); setD(clone(snap)); S.last = JSON.stringify(D); S.open = ''; S.hl = ''; S.nw = null; markChanged(); render({ keep: true }); }
 function undo() {
   const e = (S.undo || []).pop(); if (!e) { toast('No hay nada que deshacer'); return; }
-  (S.redo = S.redo || []).push({ label: e.label, snap: clone(D) }); restoreD(e.snap); toast('Deshecho: ' + e.label);
+  (S.redo = S.redo || []).push({ label: e.label, snap: clone(D) }); restoreD(e.snap); if (!S.changes) guideDiscard(); toast('Deshecho: ' + e.label);
 }
 function redo() {
   const e = (S.redo || []).pop(); if (!e) { toast('No hay nada que rehacer'); return; }
@@ -4149,7 +4238,13 @@ function shellD(R) {
 /* ---------- eventos globales ---------- */
 mqT.addEventListener('change', () => { if (D) render(); });
 mqD.addEventListener('change', () => { if (D) render(); });
-addEventListener('hashchange', () => { if (D) render(); });
+/* al cambiar de pantalla, fundido; dentro de la misma (elegir grupo o plato) el cambio es directo */
+const screenKey = () => { const n = route().name; return MODE() !== 'm' && (n === 'editar' || n === 'nuevo') ? 'platos' : n; };
+addEventListener('hashchange', () => {
+  if (!D) return;
+  if (document.startViewTransition && screenKey() !== shownScreen) document.startViewTransition(() => render()).ready.catch(() => {});
+  else render();
+});
 addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key === 's' && D) { e.preventDefault(); save(); } });
 
 /* ---------- arranque ---------- */
@@ -4266,14 +4361,12 @@ function enterApp(m) {
   offerDraft();   // antes de flush(): pasa el borrador a S.held; flush deja libre su lugar para el nuevo
   render(); flush(); hideLogin();
 }
-/* la guía de primera vez se abre solo con la contraseña confirmada: si el acceso falla, no debe tapar el aviso */
-function firstGuide() { try { if (!localStorage.getItem('krGuide')) setTimeout(showGuide, 700); } catch (e) {} }
 async function start(justLoggedIn) {
   const fresh = Date.now() - menuPre.t < 20000;
   const [authed, pre] = await Promise.all([justLoggedIn ? true : api('me').then(() => true, () => false), fresh ? menuPre.p : Promise.resolve(null)]);
   if (!authed) { showLogin(); return; }
   let m = pre; if (!m) { try { m = await fetchMenu(); } catch (e) { showLogin(); $('#loginErr').textContent = 'No se pudo leer el menú.'; return; } }
-  enterApp(m); firstGuide();
+  enterApp(m);
 }
 start();
 

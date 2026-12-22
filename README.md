@@ -36,7 +36,7 @@ Lo que se publica en el panel aparece solo en la carta que ven los clientes. Sin
 - **Editor de plato:** foto, varios precios con nombre (Con papas / Sin papas, Simple / Doble…), veggie, descripción y notas.
 - **Promociones:** hasta 30, con descuento en % o en monto, días, horario (puede pasar de medianoche), y a qué grupos o platos aplica.
 - **Código QR:** pantalla propia para copiar el enlace, descargar la imagen y ver los escaneos de los últimos 30 días.
-- **Guía rápida:** lista de tareas y recorrido que oscurece todo lo demás y marca qué tocar. Se puede saltar.
+- **Guía rápida:** lista de tareas y recorrido que oscurece todo lo demás y marca qué tocar. Se abre solo desde Ajustes.
 - **Respaldo:** las últimas 30 versiones del menú, restaurables desde Ajustes.
 - Funciona en computador y en celular.
 

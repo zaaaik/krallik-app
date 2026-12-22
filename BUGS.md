@@ -4,6 +4,7 @@
 - Abiertos: Crítico 0 · Alto 0 · Medio 0 · Bajo 0
 - Arreglar primero: Ninguno
 - Arreglos que cierran varios:
+  - Posición del aviso de la guía: BUG-064 y BUG-065 (arreglados)
   - Alcance de la promo: BUG-001, BUG-002 y BUG-006 (arreglados)
   - Validar al publicar: BUG-003, BUG-004, BUG-017 y BUG-021 (arreglados)
   - Detalle de la promo en la carta: BUG-013, BUG-015 y BUG-016 (arreglados)
@@ -29,6 +30,14 @@
 | BUG-045 | 2026-12-22 | Medio | Chico | "Fijar el mismo precio" redondea a $50 y cambia el precio escrito | public/admin.html:3224-3226 | Redondear solo al subir o bajar un porcentaje y ocultar el selector en los demás tipos | Arreglado |
 | BUG-050 | 2026-12-22 | Medio | Chico | La ficha del plato no permite subir, ajustar ni quitar el modelo 3D | public/admin.html:1190, public/admin.html:2613-2639 | No es un bug: el usuario no quiere la opción de 3D disponible | Descartado |
 | BUG-052 | 2026-12-22 | Medio | Chico | Apagar "Disponible" en la ficha agota el plato sin preguntar hasta cuándo | public/admin.html:2628, public/admin.html:2656 | Preguntar el plazo en el interruptor de la ficha con ctAskOff y guardarlo también en el plato nuevo | Arreglado |
+| BUG-053 | 2026-12-22 | Medio | Chico | En tablet, la guía rápida no señala nada y describe el panel de computador | public/admin.html:3259-3274, public/admin.html:3306-3315 | Dar a cada paso selector y texto propios de tablet y ofrecer las casillas solo en computador | Arreglado |
+| BUG-054 | 2026-12-22 | Medio | Chico | Cambiar el precio en la ficha del plato no marca el paso "Cambia el precio" de la guía | public/admin.html:3332-3333, public/admin.html:2597, public/admin.html:2609 | Marcar el paso donde se aplica el precio (priceInput, edición de celular y precios en bloque) y no según la clase del campo | Arreglado |
+| BUG-055 | 2026-12-22 | Medio | Chico | En el recorrido de la guía, Enter sobre "Salir" marca el paso como hecho | public/admin.html:3314 | No interceptar Enter cuando el foco está en un botón del recorrido y dejar su clic nativo | Arreglado |
+| BUG-056 | 2026-12-22 | Medio | Chico | Con la guía abierta, el foco se escapa al panel de atrás y Esc deja de cerrarla | public/admin.html:3285, public/admin.html:3299, public/admin.html:3311-3314 | Un manejador en document que, con la guía o el recorrido abiertos, retenga Tab dentro y cierre con Esc | Arreglado |
+| BUG-057 | 2026-12-22 | Medio | Chico | El recorrido de la guía pide tocar un elemento, pero bloquea el clic sobre él | public/admin.html:876-877, public/admin.html:3311-3317 | Al hacer clic dentro del hueco, cerrar el recorrido sin reabrir la guía y pasar el clic al elemento | Arreglado |
+| BUG-058 | 2026-12-22 | Medio | Chico | "Atrás" del navegador durante el recorrido lo deja encima de otra pantalla | public/admin.html:3304-3330, public/admin.html:4152 | Cerrar el recorrido sin marcar al cambiar el hash y quitar ese oyente en end | Arreglado |
+| BUG-063 | 2026-12-22 | Medio | Chico | Al tocar lo resaltado en la guía, la guía se cierra, da el paso por hecho y no vuelve sola | public/admin.html:3311-3333, public/admin.html:3373 | Dejar pasar el toque, esperar a que la acción ocurra y volver sola a la lista, con un aviso no bloqueante | Arreglado |
+| BUG-064 | 2026-12-22 | Medio | Chico | En celular, el aviso de la guía tapa la cabecera y la flecha de volver en Editar plato y en la promoción | public/admin.html:885 | En celular, poner el aviso abajo, por encima de la barra de pestañas y la de Guardar | Arreglado |
 | BUG-007 | 2026-12-21 | Medio | Medio | Un horario que cruza la medianoche se publica y nunca se activa | public/index.html:350, public/admin.html:1750, public/admin.html:1797 | Admitir el cruce: el día marcado es el de inicio y sigue hasta la madrugada siguiente | Arreglado |
 | BUG-012 | 2026-12-21 | Medio | Medio | Ctrl+Z no deshace promos y puede revertirlas por accidente | public/admin.html:3149-3154, public/admin.html:1418-1419, public/admin.html:1795-1849 | Crear un paso de deshacer por cada cambio, detectado al comparar con la carta anterior, y vaciar los pasos al publicar o descartar | Arreglado |
 | BUG-023 | 2026-12-21 | Medio | Medio | El borrador sin guardar se pierde si se recarga otra vez sin tocar "Recuperar" | public/admin.html:3969-3973, public/admin.html:1470-1474 | Guardar aparte los borradores anteriores y, al recuperarlos, aplicar solo sus cambios sobre lo publicado | Arreglado |
@@ -63,6 +72,16 @@
 | BUG-048 | 2026-12-22 | Bajo | Chico | En el cuadro rojo del grupo, una opción con precio y sin nombre se descarta sin aviso | public/admin.html:3981, public/admin.html:4016 | Contar como cambio las filas con precio y, al guardar, pedir el nombre | Arreglado |
 | BUG-049 | 2026-12-22 | Bajo | Chico | Con 1 plato, "Duplicar con sus platos", su aviso y la confirmación de Quitar en "Ajustes del grupo" usan plural | public/admin.html:3518, public/admin.html:3471, public/admin.html:4024 | Elegir las tres frases en singular cuando el grupo tiene 1 plato | Arreglado |
 | BUG-051 | 2026-12-22 | Bajo | Chico | En celular, al guardar un plato nuevo sin nombre el aviso queda fuera de la pantalla | public/admin.html:2650, public/admin.html:2669 | En commitNew, mostrar el mismo texto también con toast() | Arreglado |
+| BUG-059 | 2026-12-22 | Bajo | Chico | Abrir una promoción no marca el paso "Mira tus promociones" de la guía | public/admin.html:1453, public/admin.html:1921 | Marcar el paso en promoFields, que se arma al abrir cualquier promoción | Arreglado |
+| BUG-060 | 2026-12-22 | Bajo | Chico | Cambiar el tamaño de la ventana durante el recorrido pierde el resaltado y deja el texto del otro modo | public/admin.html:3306-3310, public/admin.html:3321 | Al cambiar de modo, rehacer el recorrido del mismo paso, o volver a la lista si el paso no existe en ese modo | Arreglado |
+| BUG-061 | 2026-12-22 | Bajo | Chico | La tarjeta "Guía rápida" de Ajustes promete enseñar a ordenar la carta y no hay ese paso | public/admin.html:2017, public/admin.html:3259-3273 | Cambiar el texto de la tarjeta para que nombre los pasos reales | Arreglado |
+| BUG-062 | 2026-12-22 | Bajo | Chico | En celular y tablet, con una promoción abierta, el paso "Mira tus promociones" de la guía no va a la lista y sale sin recuadro | public/admin.html:3319 | En celular y tablet, ir siempre a #promo al iniciar ese paso | Arreglado |
+| BUG-065 | 2026-12-22 | Bajo | Chico | En PC, el aviso de la guía tapa los botones Ver carta y Cerrar sesión | public/admin.html:884 | En PC, correr el aviso a la derecha del menú lateral | Arreglado |
+| BUG-066 | 2026-12-22 | Bajo | Chico | La guía señala siempre el primer plato, aunque esté agotado o ya abierto | public/admin.html:3367 | Señalar el primer plato disponible y, en celular, los controles del que ya está abierto | Arreglado |
+| BUG-067 | 2026-12-22 | Bajo | Chico | El aviso de espera de la guía conserva el texto del otro modo al cambiar el tamaño | public/admin.html:3313-3333 | En waitFor, al cambiar de modo, quitar el aviso y volver a la lista de la guía | Arreglado |
+| BUG-068 | 2026-12-22 | Bajo | Chico | En celular, agotar (o cambiar el precio) y luego Descartar deja el paso de la guía marcado | public/admin.html:3292-3303 | Recordar los pasos marcados sin guardar y quitarles la marca al descartar | Arreglado |
+| BUG-069 | 2026-12-22 | Bajo | Chico | Con todo el grupo agotado, los pasos de precio y agotar de la guía no señalan nada y no dejan tocar | public/admin.html:3383-3391 | En precio, señalar un plato aunque esté agotado; en agotar, avisar que no hay platos disponibles en el grupo | Arreglado |
+| BUG-070 | 2026-12-22 | Bajo | Chico | En celular, agotar desde la guía y tocar "Deshacer" deja el paso marcado | public/admin.html:3461, public/admin.html:3293-3297 | Si al deshacer no quedan cambios sin guardar, quitar las marcas pendientes y redibujar la guía | Arreglado |
 | BUG-044 | 2026-12-22 | Bajo | Medio | El panel abierto sigue mostrando agotado un plato cuyo plazo ya venció | public/admin.html:3115, public/admin.html:1423 | Temporizador que detecte plazos vencidos y repinte solo lo que muestra disponibilidad, sin cambiar los datos | Arreglado |
 
 ## Detalle
@@ -1469,3 +1488,309 @@
 - **Gravedad:** Medio, igual que la propuesta.
 - **Confianza:** Alta
 - **Arreglado (2026-12-22):** en `editorFields` (public/admin.html, cerca de la línea 2628), al apagar "Disponible" se pregunta hasta cuándo con `ctAskOff`; cancelar deja el plato disponible. `commitNew` (cerca de la línea 2656) guarda `until` en el plato nuevo. Probado en una copia en 127.0.0.1:3100, con JavaScript sobre la interfaz: cierre, 4 h, 1 semana, sin fecha, cancelar con Escape y con clic fuera, Ctrl+Z, publicar, plato nuevo, celular y tablet. No rompe BUG-037 (encender borra el plazo).
+
+### BUG-053 · En tablet, la guía rápida no señala nada y describe el panel de computador
+- **Pasos:**
+  1. Ventana de 768x1024 (modo `t`, de 700 a 1099 px de ancho).
+  2. Entrar por primera vez, o pulsar "Ver la guía".
+  3. Pulsar cada uno de los 5 pasos.
+- **Pasa / debería pasar:**
+  - Pasa: los 5 recorridos oscurecen toda la pantalla sin recuadro (`.gt.nohole`). Los textos son los de computador: cambiar el precio "en la misma fila", marcar casillas que no existen, y «Publicar» y Ctrl+Z cuando el botón dice «Guardar».
+  - Debería: resaltar el elemento real, con textos de tablet, y no ofrecer pasos imposibles.
+  - Confirmado en la app por quien reporta.
+- **Causa raíz:** public/admin.html:3306, 3308 y 3315. La guía solo distingue celular (`MODE() === 'm'`); tablet cae en la variante de computador.
+  - public/admin.html:3261-3271: `#deskTable`, `#prCards` y `.dtop` solo se crean en `shellD` y `scrPromoD`. Tablet usa `.tb`, `#liList .li` y `.promo-row`.
+  - public/admin.html:3274: el filtro `MODE() !== 'm'` deja en tablet el paso de las casillas.
+  - public/admin.html:3310: al no encontrar el elemento, espera unos 3 segundos (25 intentos de 120 ms) antes de mostrar el aviso sin recuadro (visto en código).
+- **Mejor solución:** en `GUIDE_TASKS`, agregar selector, título y texto de tablet, y que `startTour` elija entre los tres modos. En `guideTasks`, ofrecer los pasos `desk` solo con `MODE() === 'd'` (quedan 4 en tablet). Corrige la causa en un solo archivo y no cambia celular ni computador.
+  - Precio: `#liList .li`. "Toca un plato": su ficha se abre a la derecha y ahí se escribe el precio.
+  - Agotar: `#liList .li`. Tocar un plato y apagar «Disponible» en su ficha; se elige hasta cuándo.
+  - Promociones: `.promo-row`, con el texto de celular.
+  - Publicar: `.tb`. «Guardar» aparece arriba a la derecha cuando hay cambios, y «Descartar» los deshace. El texto de celular no sirve: dice "abajo".
+- **Descartadas:**
+  - Tratar tablet como celular (`MODE() !== 'd'`): `.dish` y `.tabbar` tampoco existen en tablet, y los textos hablan de − y + y de botones abajo.
+  - Abrir un plato automáticamente para señalar el campo de precio y el interruptor: más preciso, pero cambia la selección y la dirección y necesita más código.
+- **Riesgo y cómo probarlo:** riesgo bajo; solo cambia la guía. Probar en 768x1024, 1099 y 1100 px de ancho y en celular:
+  - Cada paso muestra el recuadro sobre el elemento, sin la espera de 3 segundos.
+  - Tablet muestra "Empieza en 4 pasos" y la barra llega a completo.
+  - Iniciar la guía desde Ajustes y desde Carta.
+  - Casos sin elemento, vistos en código y sin probar en la app: sin promociones, o con una promoción abierta (`#promo/...`), no hay `.promo-row`; un grupo vacío no tiene `.li`.
+- **Observación aparte (visto en código):** el paso del precio solo se marca solo con `input.tp` o `.p-minus`/`.p-plus` (3332-3333). El campo de la ficha no usa esas clases, así que en tablet se marca únicamente con "Entendido". Conviene incluir `#edPrice` en el mismo arreglo.
+- **Misma causa que:** Ninguno
+- **Gravedad:** Medio, distinta de la propuesta (Alto). La ayuda confunde en el primer uso, pero no se pierden datos ni se bloquea ninguna tarea: la guía se puede cerrar y el panel funciona. BUG-034 fue Alto porque tapaba el acceso.
+- **Confianza:** Alta
+- **Estado:** Arreglado
+- **Arreglado (2026-12-22):** cada paso tiene `selT`, título y texto de tablet (`#liList .li`, `.promo-row`, `.tb`) y el de las casillas solo se ofrece en computador (public/admin.html:3261-3280). Antes, en tablet, 5 pasos sin recuadro y unos 3,7 s de espera; después, 4 pasos, todos con recuadro (unos 0,8 s) y la barra llega a 100%. Probado en la copia 127.0.0.1:3100 con el navegador integrado a 1280x800, 768x1024 y 375x812; se reprodujo antes del cambio.
+
+### BUG-054 · Cambiar el precio en la ficha del plato no marca el paso "Cambia el precio" de la guía
+- **Pasos:** borrar `krGuideDone`; en computador (1280x800) o tablet (768x1024), Carta > abrir la ficha de un plato, cambiar el precio y salir del campo.
+- **Pasa / debería pasar:** el precio cambia (1 cambio), pero el paso queda sin marcar. Cualquier cambio de precio debería marcarlo. Confirmado en la app por quien reporta (computador y tablet).
+- **Causa raíz:** public/admin.html:3332-3333. El paso se marca según el elemento tocado (`input.tp` de la fila o `.p-minus`/`.p-plus`), no según el cambio de precio. Los campos de la ficha usan la clase `num` (2597 y 2609).
+  - Mismo error, visto en el código y sin probar: el precio escrito a mano en celular (`.p-edit`, 2508-2515) y "Cambiar precios" en bloque (3248).
+- **Mejor solución:** llamar a `guideDone('precio')` donde se aplica un precio válido y distinto del anterior: en el evento `input` de `priceInput` (1400, cubre fila y ficha), en `done()` de la edición de celular (2512) y al aplicar precios en bloque (3248). Quitar la línea 3332 y conservar la 3333 para los botones − y +.
+- **Descartadas:**
+  - Agregar `#edPrice` o la clase `tp` en la línea 3332: `#edPrice` no cubre las variantes, `tp` arrastra estilos de la fila, y siguen fuera celular escrito y bloque.
+  - Marcarlo dentro de `priceOk()`: en celular se llama aunque el precio no cambie o se cancele.
+- **Riesgo y cómo probarlo:** riesgo bajo; solo cambia la guía. `priceInput` también sirve a las opciones del cuadro rojo del grupo (4007), que marcarán el paso. Probar, borrando `krGuideDone` cada vez: fila, ficha (precio principal y variante), celular escrito y con − y +, y bloque. Con letras o el mismo precio no debe marcarse.
+- **Misma causa que:** Ninguno. Relacionado con BUG-053 (su "Observación aparte" es este bug): el arreglo de BUG-053 no necesita incluirlo.
+- **Gravedad:** Medio, igual que la propuesta.
+- **Confianza:** Alta
+- **Estado:** Arreglado
+- **Arreglado (2026-12-22):** el paso se marca al aplicar un precio distinto: al salir del campo de `priceInput` (public/admin.html:1407), en el precio escrito en celular (2514) y en precios en bloque (3250); se quitó el oyente de `input.tp`. Probado en la copia 127.0.0.1:3100: ficha, variante, fila, bloque, celular escrito y − y + marcan; sin cambio, letras, mismo precio y Escape no marcan. Se reprodujo antes del cambio.
+
+### BUG-055 · En el recorrido de la guía, Enter sobre "Salir" marca el paso como hecho
+- **Pasos:** abrir la guía, pulsar un paso, Shift+Tab hasta "Salir" y Enter.
+- **Pasa / debería pasar:** el paso queda marcado y se guarda en `krGuideDone`. Salir por teclado no debería marcar, igual que con el mouse o Esc. Confirmado en la app (2 veces) por quien reporta.
+- **Causa raíz:** public/admin.html:3314. El manejador `key`, puesto en `document` en fase de captura (3329), trata todo Enter como "Entendido": anula el clic del botón con foco y llama a `end(true)`.
+- **Mejor solución:** cambiar la condición a `e.key === 'Enter' && !layer.contains(e.target)`. En "Salir" y "Entendido" actúa el clic nativo de cada botón; con el foco fuera del recuadro, Enter sigue como hoy.
+- **Descartadas:**
+  - Quitar la rama de Enter: con el foco fuera del recuadro, Enter llegaría al panel que está detrás.
+  - Comparar el texto o añadir un id a "Salir": solo cubre ese botón.
+- **Riesgo y cómo probarlo:** riesgo bajo; una línea que solo afecta la guía. Borrando `krGuideDone` cada vez: Enter y Espacio en "Salir" no marcan; en "Entendido" sí marcan; Esc no marca; el mouse sigue igual.
+- **Misma causa que:** Ninguno
+- **Gravedad:** Medio, igual que la propuesta.
+- **Confianza:** Alta
+- **Estado:** Arreglado
+- **Arreglado (2026-12-22):** Enter solo se intercepta si el foco está fuera del recuadro (public/admin.html:3328). Probado en la copia 127.0.0.1:3100: Enter y Espacio en "Salir" y Esc no marcan; Enter en "Entendido" marca. Se reprodujo antes del cambio.
+
+### BUG-056 · Con la guía abierta, el foco se escapa al panel de atrás y Esc deja de cerrarla
+- **Pasos:** entrar por primera vez y pulsar Tab 2 veces (el foco queda en "Resumen", detrás); Esc y Enter. Variante: clic en una zona vacía de la tarjeta y Esc. En el recorrido, Shift+Tab.
+- **Pasa / debería pasar:** Esc no cierra y Enter navega detrás del velo; en el recorrido el foco también sale. El foco debería quedar dentro del diálogo y Esc cerrarlo siempre. Confirmado en la app (2 veces) por quien reporta.
+- **Causa raíz:** public/admin.html:3299 y 3311 declaran `aria-modal="true"`, que no retiene el foco, y nada más lo hace. El Esc de la guía es `ov.onkeydown` (3285): solo llega si el foco está dentro. El recorrido escucha Esc en `document` (3314), así que ahí solo falla la retención. `modalOpen()` (3031) solo ve `dialog[open]`, por lo que los atajos del panel tampoco saben que la guía está abierta.
+- **Mejor solución:** un único `keydown` en `document`, en fase de captura, que actúe solo si existe `.gt` o `#guide` y no hay `modalOpen()`: Tab y Shift+Tab dan la vuelta entre los botones del recuadro (y traen el foco si estaba fuera); en la guía, Esc llama al cierre, con `preventDefault` y `stopPropagation`. Reemplaza `ov.onkeydown`; el Esc del recorrido queda igual. Cubre las dos capas y no hay que quitarlo al cerrar.
+- **Descartadas:**
+  - `<dialog>` con `showModal()`: retiene el foco solo, pero obliga a rehacer los estilos y el cierre de ambas capas.
+  - `inert` en el panel: hay que ponerlo y quitarlo en cada salida, y el Esc con el foco en `body` seguiría sin cerrar.
+- **Riesgo y cómo probarlo:** riesgo bajo. En la guía y el recorrido: Tab y Shift+Tab varias veces; clic en zona vacía y Esc; Enter y Espacio en cada botón. Al cerrar, Tab y Esc deben funcionar como antes en el panel.
+- **Misma causa que:** Ninguno. BUG-015 (arreglado) es el mismo tipo de error en la carta, con otro código: no es regresión. BUG-055 toca el manejador de la línea 3314; conviene arreglarlos juntos.
+- **Gravedad:** Medio, igual que la propuesta.
+- **Confianza:** Alta
+- **Estado:** Arreglado
+- **Arreglado (2026-12-22):** un `keydown` en `document`, en captura, retiene Tab y Shift+Tab en la guía y el recorrido y cierra la guía con Esc (public/admin.html:3308-3313); se quitó `ov.onkeydown`. Probado con teclado real en la copia 127.0.0.1:3100; al cerrar, Tab funciona en el panel. Se reprodujo antes del cambio.
+
+### BUG-057 · El recorrido de la guía pide tocar un elemento, pero bloquea el clic sobre él
+- **Pasos:** en computador, abrir la guía, pulsar "Cambia el precio de un plato" y hacer clic en el precio resaltado.
+- **Pasa / debería pasar:** no ocurre nada, aunque el texto dice "Haz clic en el precio". Lo mismo con "Apaga el interruptor", "Usa la casilla" y "Toca un plato". El clic en el hueco debería llegar al elemento y cerrar o avanzar el recorrido. Confirmado en la app por quien reporta.
+- **Causa raíz:** public/admin.html:876-877. La capa `.gt` cubre toda la pantalla y recibe los clics. El hueco es solo dibujo (la sombra de `.gt-hole`); su `pointer-events:none` deja pasar el clic a `.gt`, no al panel. `startTour` (3311-3317) no trata ese clic. El paso de promociones ("Pulsa una", "Tócala") tiene el mismo problema.
+- **Mejor solución:** en `startTour`, atender el clic sobre la capa que caiga dentro del recuadro de `el`: detener ese clic, cerrar el recorrido marcando el paso, sin reabrir la guía (`end` necesita esa opción, porque `showGuide()` taparía el elemento), y aplicar `focus()` y `click()` a lo que esté en ese punto. Arregla todos los pasos en un solo lugar y conserva los textos.
+- **Descartadas:**
+  - Cambiar los textos para no pedir el clic: es más simple, pero la guía deja de dejar probar lo que señala.
+  - `pointer-events:none` en `.gt`: dejaría activo todo el panel, también fuera del hueco.
+  - Recortar la capa con `clip-path` o usar cuatro bloques alrededor: más cambios de estilo y de posición.
+- **Riesgo y cómo probarlo:** riesgo bajo a medio, porque el clic reenviado puede no abrir el menú de plazo del interruptor o cerrarlo al instante. Probar cada paso en computador y celular: clic en el hueco (precio con cursor listo para escribir, menú de plazo abierto, casilla marcada, ficha o promo abierta), clic fuera (no pasa nada), "Entendido" y "Salir" (vuelven a la guía).
+- **Misma causa que:** Ninguno. BUG-055 toca el mismo `end` y BUG-053 los mismos pasos en tablet; conviene revisarlos juntos.
+- **Gravedad:** Medio, igual que la propuesta.
+- **Confianza:** Alta
+- **Estado:** Arreglado
+- **Arreglado (2026-12-22):** el clic sobre lo resaltado cierra el recorrido, marca el paso y pasa el clic (public/admin.html:3336-3343); fuera del recuadro no hace nada. A diferencia de la solución propuesta, en "publicar" no se pasa el clic, para no publicar sin querer. Probado en la copia 127.0.0.1:3100: computador (precio, agotar, varios, promo, publicar), tablet (precio, promo) y celular (precio, agotar, promo). Se reprodujo antes del cambio.
+
+### BUG-058 · "Atrás" del navegador durante el recorrido lo deja encima de otra pantalla
+- **Pasos:** en Ajustes, abrir la guía, pulsar "Mira tus promociones" y pulsar Atrás. Confirmado en la app 2 veces por quien reporta.
+- **Pasa / debería pasar:** la pantalla vuelve a Ajustes, pero sigue el aviso de promociones, con el hueco en una posición vieja o sin hueco, y "Entendido" marca el paso. Atrás debería cerrar el recorrido y volver a la lista sin marcar.
+- **Causa raíz:** public/admin.html:3304-3330. La capa `.gt` se agrega a `body` y `startTour` solo escucha `resize` y `keydown`. El `hashchange` global (4152) redibuja el panel y no toca la capa.
+- **Mejor solución:** en `startTour`, escuchar `hashchange` y llamar a `end(false)`, quitando ese oyente dentro de `end`. Registrarlo después de la primera espera del bucle (3310), para que no lo dispare la propia navegación del recorrido (3307). Si Atrás se pulsa mientras aún busca el elemento, no crear la capa y volver a la lista.
+- **Descartadas:**
+  - Cerrar la capa desde el `hashchange` global: `end` y sus oyentes son locales de `startTour` y quedarían activos (Enter seguiría marcando el paso).
+  - Agregar una entrada de historial propia para el recorrido: más cambios y choca con la navegación que ya hace el recorrido.
+  - Reubicar el hueco tras cada cambio: el recorrido seguiría sobre una pantalla que no corresponde.
+- **Riesgo y cómo probarlo:** riesgo bajo. Repetir los pasos con Atrás y Adelante, también con Atrás justo al pulsar el paso; la lista debe aparecer sin marca. Comprobar que cada paso, incluidos los que cambian de pantalla, sigue abriendo su recorrido.
+- **Misma causa que:** Ninguno. BUG-055, BUG-056 y BUG-057 tocan la misma función; conviene arreglarlos juntos.
+- **Gravedad:** Medio, igual que la propuesta.
+- **Confianza:** Alta
+- **Estado:** Arreglado
+- **Arreglado (2026-12-22):** `hashchange` cierra el recorrido sin marcar, también si "Atrás" se pulsa mientras busca el elemento (public/admin.html:3324-3334). Probado en la copia 127.0.0.1:3100: Atrás y Adelante en los 5 pasos y Atrás inmediato. Se reprodujo antes del cambio.
+
+### BUG-059 · Abrir una promoción no marca el paso "Mira tus promociones" de la guía
+- **Pasos:** borrar `krGuideDone`, ir a Promociones, abrir una promoción existente y reabrir la guía.
+- **Pasa / debería pasar:** el paso sigue sin marcar; solo se marca al crear una promo o con "Entendido". Debería marcarse al abrir una promoción. Confirmado en la app por quien reporta.
+- **Causa raíz:** public/admin.html:1453. `guideDone('promo')` solo está en `addPromo()`; abrir una promo (2898 en celular y tablet, 2949 en computador) no lo llama.
+- **Mejor solución:** llamar a `guideDone('promo')` al inicio de `promoFields(p)` (1921). Las dos vistas lo usan solo al mostrar una promo abierta, así que cubre clic, teclado y enlaces directos. Se puede dejar la llamada de `addPromo()`.
+- **Descartadas:**
+  - Llamarlo en `toggle()` (2934) y en la ruta de celular y tablet: dos lugares, y en computador faltarían los enlaces directos a una promo.
+  - Marcarlo al entrar en `#promo`: el pedido es marcar al abrir una promoción, no al ver la lista.
+- **Riesgo y cómo probarlo:** riesgo bajo; solo cambia la guía. Borrando `krGuideDone` cada vez: abrir una promo en computador, tablet y celular (marca); entrar a la lista sin abrir ninguna (no marca).
+- **Misma causa que:** Ninguno. Relacionado con BUG-054 (otro paso de la guía que no se marca), con causa distinta.
+- **Gravedad:** Bajo, igual que la propuesta.
+- **Confianza:** Alta
+- **Estado:** Arreglado
+- **Arreglado (2026-12-22):** `promoFields` llama a `guideDone('promo')` (public/admin.html:1923). Probado en la copia 127.0.0.1:3100: marca al abrir en computador (clic y enlace directo), tablet y celular; ver la lista no marca. Se reprodujo antes del cambio.
+
+### BUG-060 · Cambiar el tamaño de la ventana durante el recorrido pierde el resaltado y deja el texto del otro modo
+- **Pasos:** a 375x812, abrir la guía y pulsar "Cambia el precio"; con el aviso abierto, pasar a 1280x800.
+- **Pasa / debería pasar:** desaparece el hueco y en PC queda "Toca un plato... con − y +". Debería volver a buscar el elemento y usar el texto del modo actual. Confirmado en la app (1 vez) por quien reporta.
+- **Causa raíz:** public/admin.html:3306-3310 calcula el modo, el texto y el elemento una sola vez al abrir. Al cambiar de modo, el panel se redibuja (4150-4151), pero `place` (3321) solo atiende `resize` y sigue con el elemento anterior.
+  - Visto en el código, sin probar: pasa entre cualquier par de modos, y la lista `#guide` abierta tampoco se actualiza (el paso de las casillas depende del modo).
+- **Mejor solución:** en `startTour`, escuchar el cambio de `mqT` y `mqD` (se ejecuta después del redibujado) y rehacer el recorrido del mismo paso sin marcarlo. Si el paso no existe en el modo nuevo, volver a la lista. Quitar esos oyentes en `end`.
+- **Descartadas:**
+  - Buscar de nuevo el elemento dentro de `place`: corre antes del redibujado y no cambia el texto.
+  - Cerrar el recorrido al cambiar de modo: más simple, pero no hace lo que se espera.
+- **Riesgo y cómo probarlo:** riesgo bajo; solo cambia la guía. Pasar de celular a PC y al revés con cada paso abierto: recuadro y texto del modo actual, una sola capa y nada marcado. En tablet depende de BUG-053.
+- **Misma causa que:** Ninguno. BUG-053 y BUG-058 tocan la misma función; conviene arreglarlos juntos.
+- **Gravedad:** Bajo, igual que la propuesta.
+- **Confianza:** Alta
+- **Estado:** Arreglado
+- **Arreglado (2026-12-22):** al cambiar de modo se rehace el recorrido del mismo paso, o vuelve a la lista si no existe en ese modo, y la lista abierta se redibuja (public/admin.html:3314 y 3330). Probado en la copia 127.0.0.1:3100 entre celular, computador y tablet: una sola capa y nada marcado. Se reprodujo antes del cambio.
+
+### BUG-061 · La tarjeta "Guía rápida" de Ajustes promete enseñar a ordenar la carta y no hay ese paso
+- **Pasos:** en PC o tablet, ir a Ajustes, leer la tarjeta "Guía rápida" y abrir la guía.
+- **Pasa / debería pasar:** dice "Te muestra cómo ordenar la carta, cambiar precios, agotar platos y publicar", pero los pasos son precio, agotar, varios, promociones y publicar. El texto debería describir los pasos reales. Confirmado en la app por quien reporta.
+- **Causa raíz:** public/admin.html:2017 es un texto fijo que no coincide con `GUIDE_TASKS` (3259-3273), donde ningún paso enseña a ordenar. El paso "varios" solo menciona mover los marcados.
+- **Mejor solución:** cambiar la frase por "Te muestra cómo cambiar precios, agotar platos, ver tus promociones y publicar." Una línea; no nombra las casillas, que dependen del modo (BUG-053).
+- **Descartadas:** añadir un paso de ordenar: pide selector y texto por modo y agrega una función que no hace falta para corregir la promesa.
+- **Riesgo y cómo probarlo:** sin riesgo funcional; solo texto. Abrir Ajustes en PC y tablet y comparar la frase con los pasos.
+- **Misma causa que:** Ninguno
+- **Gravedad:** Bajo, igual que la propuesta.
+- **Confianza:** Alta
+- **Estado:** Arreglado
+- **Arreglado (2026-12-22):** la tarjeta dice "Te muestra cómo cambiar precios, agotar platos, ver tus promociones y publicar." (public/admin.html:2019). Probado en la copia 127.0.0.1:3100; se reprodujo antes del cambio.
+
+### BUG-062 · En celular y tablet, con una promoción abierta, el paso "Mira tus promociones" de la guía no va a la lista y sale sin recuadro
+- **Pasos:** en celular o tablet, abrir una promoción (`#promo/<id>`), recargar en primera vez (sale la guía) y pulsar "Mira tus promociones". Reproducido en la app a 375x812.
+- **Pasa / debería pasar:** se queda en la promoción y, tras buscar unos segundos, muestra el texto sin recuadro. Debería ir a la lista y resaltar una promoción.
+- **Causa raíz:** public/admin.html:3319. `startTour` solo compara la primera parte de la dirección (`#promo`), así que `#promo/<id>` cuenta como ya estar en destino. En celular y tablet esa ruta muestra solo la ficha (`scrPromo`, 2912-2914), donde no existe `.promo-row`.
+- **Mejor solución:** en la línea 3319, navegar a `task.route` también cuando la ruta es `#promo` y el modo no es computador. Una línea; computador no cambia, porque las tarjetas siguen visibles con una promo abierta.
+- **Descartadas:**
+  - Comparar la dirección completa en todos los pasos: cambiaría el grupo o el plato que se está viendo en los pasos de la Carta, y en computador cerraría la promo abierta.
+  - Señalar un elemento de la ficha de la promo: pide otro selector y texto, y el paso trata de ver la lista.
+- **Riesgo y cómo probarlo:** riesgo bajo; solo cambia la guía. En celular y tablet, con una promo abierta y desde la lista: recuadro sobre una promoción. En computador, con una promo abierta: sigue abierta. "Atrás" durante el recorrido lo cierra sin marcar.
+- **Misma causa que:** Ninguno. Relacionado con BUG-053 (anotó este caso como sin probar).
+- **Gravedad:** Bajo: solo afecta la guía y no impide usar el panel.
+- **Reproducido (2026-12-22):** confirmado en la app a 375x812. Con una promoción abierta (`#promo/<id>`), se recargó en primera vez (sale la guía) y se pulsó "Mira tus promociones": la dirección no cambió, salió `.gt nohole` con el texto "Cada promoción tiene su interruptor" y no existía `.promo-row`.
+- **Confianza:** Alta (reproducido en la app)
+- **Estado:** Arreglado
+- **Arreglado (2026-12-22):** `startTour` navega a `#promo` también cuando ya se está en `#promo/<id>` y el modo no es computador (public/admin.html:3319). Probado en la copia 127.0.0.1:3100, navegador integrado: antes, a 375x812, quedaba en `#promo/<id>` sin recuadro y sin `.promo-row`; después, a 375x812 y 768x1024, desde la lista y desde una promo abierta va a `#promo` con recuadro, y "Atrás" cierra el recorrido. A 1280x800 la promo abierta sigue abierta y con recuadro.
+
+### BUG-063 · Al tocar lo resaltado en la guía, la guía se cierra, da el paso por hecho y no vuelve sola
+- **Pasos:** abrir la guía, elegir el primer paso ("Cambia el precio de un plato") y tocar lo resaltado. Reporte del usuario: "se salió la guía".
+- **Pasa / debería pasar:** la guía desaparecía y no volvía sola. Debería esperar a que se haga la acción y volver a la lista (opción elegida por el usuario: "que espere y vuelva").
+- **Causa raíz:** el arreglo de BUG-057 (clic sobre la capa en `startTour`, public/admin.html:3370-3376) cerraba el recorrido marcando el paso al primer toque y sin reabrir la lista. No había nada que esperara la acción real. Es una mejora de BUG-057, no una regresión: el toque sí llegaba al elemento.
+- **Mejor solución:** al tocar lo resaltado, quitar la sombra y pasar el toque sin marcar todavía, y dejar un aviso no bloqueante que espere la acción. Mantiene el panel utilizable y el cambio queda en un solo archivo.
+- **Descartadas:**
+  - Mantener la sombra hasta terminar la acción: bloquearía los menús y campos necesarios para completarla.
+  - Reabrir la lista justo tras el toque: taparía el elemento antes de usarlo.
+- **Riesgo y cómo probarlo:** riesgo bajo; solo cambia la guía. Probar cada paso en computador, tablet y celular: tocar lo resaltado, completar la acción, "Volver a la guía" y salir de la pantalla a medias.
+- **Misma causa que:** Ninguno. Mejora de BUG-057.
+- **Gravedad:** Medio, igual que la sugerida.
+- **Confianza:** Alta
+- **Estado:** Arreglado
+- **Arreglado (2026-12-22):** tocar lo resaltado quita la sombra, el toque llega al elemento y el paso no se marca todavía; queda un aviso con lo que falta y el botón "Volver a la guía" (`waitFor`, public/admin.html:3311-3333; clic en 3373; textos `wait` en `GUIDE_TASKS`, 3270-3283; estilo `.gw`, 884-886). El paso se marca cuando la acción ocurre y la lista vuelve sola tras una pausa sin actividad, sin menús abiertos ni campo de texto con foco. En celular, precio y agotar con cambios pendientes esperan a "Guardar". Abrir otra vez una tarjeta de promo ya armada también marca (public/admin.html:2959). "Publica tus cambios" y "Entendido" no cambian. Al salir de la pantalla, el aviso se quita sin marcar.
+- **Probado (según quien reporta):** copia 127.0.0.1:3100, navegador integrado, clics reales. 1280x800: precio, agotar, varios, promo (también ya abierta), salir de la pantalla y "Volver a la guía". 768x1024: precio, agotar y promo. 375x812: precio con +, "Guardar", agotar y promo. Sin errores de JavaScript capturados.
+
+### BUG-064 · En celular, el aviso de la guía tapa la cabecera y la flecha de volver en Editar plato y en la promoción
+- **Pasos:** a 375x812, Ajustes > "Ver la guía" > "Cambia el precio", tocar el plato resaltado y tocar "Editar". También "Mira tus promociones" y abrir una promo.
+- **Pasa / debería pasar:** el aviso fijo arriba (8 a 71 px) cubre toda la cabecera y tocar donde está la flecha no hace nada; en Editar sigue hasta completar la acción. No debería tapar la cabecera ni la flecha.
+- **Causa raíz:** `.mode-m .gw` fija el aviso arriba con `top:calc(8px + env(safe-area-inset-top))` y z-index 80, justo sobre las cabeceras (public/admin.html:884-885). `waitFor` lo agrega a `body` y lo mantiene al pasar a "editar" y dentro de una promo (public/admin.html:3313-3333). Surge del arreglo de BUG-063.
+- **Mejor solución:** en `.mode-m .gw`, cambiar `top` por `top:auto` y `bottom:calc(160px + var(--sb))`, para que quede sobre la barra de pestañas y la de Guardar. Es solo CSS. Las hojas inferiores (`.ctpop`, z-index 96) siguen quedando por encima.
+- **Descartadas:**
+  - Bajarlo justo debajo de la cabecera: sigue tapando el buscador, los filtros o el inicio del contenido, y el alto de la cabecera cambia según la pantalla.
+  - Insertarlo en el flujo para empujar el contenido: no tapa nada, pero hay que reponerlo en cada redibujado; más cambio y riesgo.
+- **Riesgo y cómo probarlo:** riesgo bajo; solo cambia el celular. Abajo puede tapar contenido o cruzarse con un toast. A 375x812, probar precio, agotar y promo en la lista, en Editar y en la promo, con y sin la barra de Guardar, comprobando que la flecha responde y que los controles bajo el aviso se pueden alcanzar.
+- **Misma causa que:** BUG-065 (el aviso fijo tapa controles). Relacionado con BUG-063. Un mismo cambio en el CSS de `.gw` cierra ambos: la regla de celular de esta ficha y la de PC de BUG-065.
+- **Gravedad:** Medio, igual que la sugerida.
+- **Confianza:** Alta
+- **Estado:** Arreglado
+- **Arreglado (2026-12-22):** en celular el aviso va abajo, con `bottom:calc(160px + var(--sb))` (`.mode-m .gw`, public/admin.html:887). Las líneas citadas en "Causa raíz" son las de antes del arreglo.
+- **Probado (según quien reporta):** copia 127.0.0.1:3100, navegador integrado, a 375x812: la flecha de volver responde en Editar y en la promo, y "Guardar plato" queda libre. Sin errores de JavaScript capturados.
+- **Límite conocido:** el aviso puede tapar contenido desplazable.
+- **Ajuste (2026-12-22):** en celular, al abrir el plato desde el paso de precio, si el aviso tapa los botones − y +, la lista se desplaza para dejarlos libres (`waitFor`, public/admin.html:3343-3346).
+- **Probado el ajuste (según quien reporta):** con la pantalla normal quedan libres. Con varios banners de borrador apilados, la lista no se desplazó en la prueba.
+
+### BUG-065 · En PC, el aviso de la guía tapa los botones Ver carta y Cerrar sesión
+- **Pasos:** en PC, abrir la guía desde Ajustes, elegir un paso, tocar lo resaltado e intentar cerrar sesión.
+- **Pasa / debería pasar:** el aviso abajo a la izquierda cubre "Ver carta" y "Cerrar sesión", y el clic cae en "Volver a la guía". No debería tapar los botones del menú lateral.
+- **Causa raíz:** `.gw` se fija en `left:12px; bottom:12px` con z-index 80 (public/admin.html:884), justo sobre el pie del menú lateral donde están ambos botones (public/admin.html:4175-4176). Surge del arreglo de BUG-063.
+- **Mejor solución:** añadir `.mode-d .gw{left:244px}` y, con `max-width:1279px`, `left:212px` (ancho del menú, 232 o 200 px, más 12). Es solo CSS; `--sbw` se define en `.dsk` y el aviso cuelga de `body`, por eso van los valores fijos.
+- **Descartadas:**
+  - Pasarlo abajo a la derecha: puede tapar los controles del panel de edición.
+  - Subirlo por encima del pie del menú: depende del alto del pie y tapa la navegación.
+- **Riesgo y cómo probarlo:** riesgo bajo; puede tapar la parte baja de la primera columna de contenido. En PC, a más y menos de 1280 px de ancho, comprobar que ambos botones responden con el aviso visible y que la lista se puede desplazar.
+- **Misma causa que:** BUG-064
+- **Gravedad:** Bajo, igual que la sugerida; "Volver a la guía" quita el aviso y libera los botones.
+- **Confianza:** Alta
+- **Estado:** Arreglado
+- **Arreglado (2026-12-22):** `.mode-d .gw` usa `left:244px`, y `212px` con `max-width:1279px` (public/admin.html:885-886). Las líneas citadas en "Causa raíz" son las de antes del arreglo.
+- **Probado (según quien reporta):** copia 127.0.0.1:3100, navegador integrado: "Ver carta" y "Cerrar sesión" responden a 1280 y 1100 px. Sin errores de JavaScript capturados.
+
+### BUG-066 · La guía señala siempre el primer plato, aunque esté agotado o ya abierto
+- **Pasos:** (a) con el primer plato agotado, elegir "Agota un plato" en la guía. (b) en celular, justo después del paso de precio (el plato queda abierto), elegir "Agota un plato" y tocar lo resaltado.
+- **Pasa / debería pasar:** (a) resalta un interruptor ya apagado y tocarlo repone el plato. (b) el plato se cierra. Debería resaltar un plato disponible y no cerrar el que está abierto.
+- **Causa raíz:** `startTour` toma la primera coincidencia del selector, `document.querySelector(sel)` (public/admin.html:3367), sin mirar si el plato está agotado o abierto. Los selectores de `GUIDE_TASKS` (public/admin.html:3267, 3269, 3272, 3274) tampoco lo filtran, y en celular `.dhead` alterna abrir y cerrar (public/admin.html:2480, 2501).
+- **Mejor solución:** solo en `startTour`, para los pasos "precio" y "agotar": en celular, si hay un plato abierto y disponible, señalar sus controles (`.dish.open .dpanel`; en "agotar", su interruptor `.sw.avail`); si no, tomar la primera coincidencia cuyo `data-k` (del elemento o de su contenedor) sea un plato con `offNow` falso. Si no hay ninguno, queda el aviso sin recuadro, que ya existe. Los textos de celular deben servir también con el plato ya abierto.
+- **Descartadas:**
+  - Filtrar con CSS (`:not(.off)`): la fila de PC no se marca como agotada en el elemento señalado y no resuelve el plato abierto.
+  - Cerrar o reponer el plato antes de señalar: cambia la vista o los datos sin que se pida.
+- **Riesgo y cómo probarlo:** riesgo bajo; solo cambia la guía. Probar "precio" y "agotar" en PC, tablet y celular, con el primer plato agotado, con uno abierto en celular y con todo el grupo agotado.
+- **Misma causa que:** Ninguno. Relacionado con BUG-057 y BUG-063.
+- **Gravedad:** Bajo, igual que la sugerida.
+- **Confianza:** Alta
+- **Estado:** Arreglado
+- **Arreglado (2026-12-22):** `find()` en `startTour` (public/admin.html:3378-3382) elige un plato disponible y, en celular, los controles del plato abierto (`.dprices` o `.sw.avail`). Se ajustó el texto de celular del paso de precio. Las líneas citadas en "Causa raíz" son las de antes del arreglo.
+- **Probado (según quien reporta):** copia 127.0.0.1:3100, navegador integrado: con el primer plato agotado, PC, tablet y celular señalan el segundo; también en celular con un plato abierto. Sin errores de JavaScript capturados.
+- **No probado:** un grupo entero agotado.
+
+### BUG-067 · El aviso de espera de la guía conserva el texto del otro modo al cambiar el tamaño
+- **Pasos:** en PC (1280x800), elegir "Cambia el precio" en la guía, tocar el precio resaltado y, con el aviso abierto, pasar a tablet (768x1024).
+- **Pasa / debería pasar:** sigue "Escribe el precio nuevo y haz clic fuera del campo" sin ningún campo de precio a la vista. Debería actualizar el texto al modo nuevo o volver a la guía.
+- **Causa raíz:** el texto se fija al tocar lo resaltado, `of('wait')` (public/admin.html:3373), y `end` quita los oyentes de `mqT`/`mqD` del recorrido (public/admin.html:3359). `waitFor` no escucha el cambio de modo (public/admin.html:3313-3333). Surge del arreglo de BUG-063.
+- **Mejor solución:** en `waitFor`, escuchar `change` de `mqT` y `mqD`, llamar a `showGuide()` (que ya quita el aviso) y quitar esos oyentes en `stop`. Desde la lista, el paso se repite con el elemento y el texto del modo nuevo.
+- **Descartadas:**
+  - Cambiar solo el texto: en el modo nuevo el plato o la ficha pueden no estar abiertos, y el paso de casillas no existe fuera de PC.
+  - Relanzar el recorrido, como en BUG-060: vuelve a oscurecer la pantalla en medio de una acción ya empezada.
+- **Riesgo y cómo probarlo:** riesgo bajo; solo cambia la guía. Cambiar de PC a tablet y celular, y al revés, con el aviso de cada paso abierto, antes y después de hacer la acción: el aviso se quita, aparece la lista y lo ya hecho sigue marcado.
+- **Misma causa que:** Ninguno. Relacionado con BUG-060 (mismo efecto en el recorrido) y BUG-063. BUG-064 y BUG-065 tocan el mismo aviso.
+- **Gravedad:** Bajo, igual que la sugerida.
+- **Confianza:** Alta
+- **Estado:** Arreglado
+- **Arreglado (2026-12-22):** `waitFor` escucha `mqT` y `mqD` y vuelve a la lista de la guía (public/admin.html:3328-3340). Las líneas citadas en "Causa raíz" son las de antes del arreglo.
+- **Probado (según quien reporta):** copia 127.0.0.1:3100, navegador integrado, de PC a tablet. Sin errores de JavaScript capturados.
+
+### BUG-068 · En celular, agotar (o cambiar el precio) y luego Descartar deja el paso de la guía marcado
+- **Pasos:** en celular, hacer desde la guía el paso de agotar (o el de precio) y, sin guardar, tocar "Descartar".
+- **Pasa / debería pasar:** el cambio se descarta, pero el paso queda marcado como hecho. Debería quedar sin marcar.
+- **Causa raíz:** `guideDone` guardaba la marca en `localStorage` (`krGuideDone`) al hacer la acción, antes de guardar, y `discard()` no la revertía (public/admin.html:3297-3303 y 1698).
+- **Mejor solución:** recordar en `guideUnsaved` las marcas de precio y agotar hechas en celular sin guardar, y quitarlas con `guideDiscard()` desde `discard()`. Guardar las confirma. Es un cambio chico en un solo archivo.
+- **Descartadas:**
+  - Marcar el paso solo al guardar: la guía no reconocería la acción al hacerla.
+  - Borrar todo el avance al descartar: quitaría pasos ya guardados o hechos antes.
+- **Riesgo y cómo probarlo:** riesgo bajo; solo cambia la guía. En celular, con precio y con agotar: Descartar deja el paso sin marcar y Guardar lo conserva; un paso marcado antes no se pierde. Probar también "Deshacer".
+- **Misma causa que:** BUG-070. Relacionado con BUG-063.
+- **Confianza:** Alta
+- **Estado:** Arreglado
+- **Arreglado (2026-12-22):** `guideUnsaved` y `guideDiscard()` (public/admin.html:3292-3303), llamada desde `discard()` (1698).
+- **Probado (según quien reporta):** copia 127.0.0.1:3100, navegador integrado, en celular: agotar y Descartar deja el paso sin marcar. Sin errores de JavaScript capturados.
+- **No probado:** precio y Descartar, ni "Deshacer".
+- **Límite, visto en el código y sin probar:** `guideUnsaved` solo vive en memoria; si se recarga la página antes de descartar, la marca se conserva.
+
+### BUG-069 · Con todo el grupo agotado, los pasos de precio y agotar de la guía no señalan nada y no dejan tocar
+- **Pasos:** en PC, agotar todos los platos de "Shawarmas de la casa", ir a Ajustes > Ver la guía y elegir "Cambia el precio" (o "Agota un plato").
+- **Pasa / debería pasar:** pantalla oscura sin recuadro que dice "Haz clic en el precio" y solo deja Salir o Entendido (que marca el paso sin hacerlo). En precio debería señalar un plato aunque esté agotado; en agotar, avisar que no hay platos disponibles.
+- **Causa raíz:** `find()` en `startTour` exige un plato disponible (`free`) también para "precio", aunque el precio de un agotado se puede cambiar (public/admin.html:3380-3381). Sin elemento, el recorrido queda sin hueco (3399), no pasa el toque (3387) y conserva el texto normal (3393). Surge del arreglo de BUG-066.
+- **Mejor solución:** en `find()`, para "precio", preferir un plato disponible y, si no hay, tomar la primera coincidencia (en celular, también el plato abierto aunque esté agotado). Para "agotar", si no se encuentra elemento, cambiar el texto del recuadro por uno como "No hay platos disponibles en este grupo".
+- **Descartadas:**
+  - Quitar el filtro de disponibles para los dos pasos: vuelve BUG-066 y en agotar un toque repondría el plato.
+  - Cambiar a otro grupo con platos disponibles: mueve la vista sin que se pida y puede no haber ninguno.
+- **Riesgo y cómo probarlo:** riesgo bajo; solo cambia la guía. Probar los dos pasos en PC, tablet y celular con el grupo entero agotado, y repetir las pruebas de BUG-066 (primer plato agotado y plato abierto en celular).
+- **Misma causa que:** Ninguno. Relacionado con BUG-066.
+- **Gravedad:** Bajo, igual que la sugerida.
+- **Confianza:** Alta (confirmado en la app según quien reporta, y en el código)
+- **Estado:** Arreglado
+- **Arreglado (2026-12-22):** `find()` en `startTour` (public/admin.html:3383-3388): en precio prefiere un plato disponible y, si no hay, toma el primero (en celular, también el abierto aunque esté agotado). En agotar sin disponibles, el recuadro dice "No hay platos disponibles en este grupo." (3391 y 3400). Las líneas citadas en "Causa raíz" son las de antes del arreglo.
+- **Probado (según quien reporta):** copia 127.0.0.1:3100, navegador integrado: todo el grupo agotado a 375x812, 768x1024 y 1280x800, y primer plato agotado en celular. Sin errores de JavaScript.
+
+### BUG-070 · En celular, agotar desde la guía y tocar "Deshacer" deja el paso marcado
+- **Pasos:** a 375x812, guía > "Agota un plato", apagar "Disponible", elegir 4 horas y tocar "Deshacer" en el aviso inferior.
+- **Pasa / debería pasar:** el cambio se revierte, pero el paso queda marcado y la guía vuelve como hecho. Debería quedar sin marcar, como con "Descartar".
+- **Causa raíz:** `guideDiscard()` solo se llama desde `discard()`; `undo()` revierte los datos sin quitar las marcas pendientes (public/admin.html:3452-3455, 3293-3296 y 1698). El arreglo de BUG-068 no cubrió este camino.
+- **Mejor solución:** en `undo()`, después de `restoreD`, llamar a `guideDiscard()` si `S.changes` queda en 0; en `guideDiscard()`, redibujar la lista si la guía está abierta. Cubre el "Deshacer" del aviso y el resto de usos de `undo()`, con pocas líneas.
+- **Descartadas:**
+  - Llamar a `guideDiscard()` solo desde el botón del aviso: `toastAct` es genérico y quitaría marcas aunque queden otros cambios sin guardar.
+  - Guardar las marcas en cada paso de deshacer: es exacto, pero el paso se crea antes o después de `guideDone` según la acción, y es más frágil.
+- **Riesgo y cómo probarlo:** riesgo bajo; solo cambia la guía. En celular, con agotar y con precio: "Deshacer" deja el paso sin marcar, Guardar lo conserva y un paso marcado antes no se pierde. Límite: si quedan otros cambios sin guardar, la marca se conserva hasta descartarlos. "Rehacer" no vuelve a marcar.
+- **Misma causa que:** BUG-068
+- **Gravedad:** Bajo, igual que la sugerida.
+- **Confianza:** Alta (confirmado en la app según quien reporta, y en el código)
+- **Estado:** Arreglado
+- **Arreglado (2026-12-22):** `undo()` llama a `guideDiscard()` si `S.changes` queda en 0 (public/admin.html:3461), y `guideDiscard()` redibuja la lista (3293-3297). Las líneas citadas en "Causa raíz" son las de antes del arreglo.
+- **Probado (según quien reporta):** copia 127.0.0.1:3100, navegador integrado, en celular: agotar y "Deshacer" deja el paso sin marcar. Sin errores de JavaScript.
+- **No probado:** precio y "Deshacer".
+- **Límite conocido:** si quedan otros cambios sin guardar, la marca se conserva.

@@ -244,7 +244,10 @@ input,textarea{user-select:text;-webkit-user-select:text}
   #psheet{align-items:center}
   .pbox{border-radius:18px;border:1px solid var(--line);border-top:2px solid var(--accent)}
 }
-@media (prefers-reduced-motion:reduce){.pbk,.pbox{transition:none}}
+@media (prefers-reduced-motion:reduce){.pbk{transition:opacity .25s}.pbox{transition:opacity .28s}}
+/* fundido entre pantallas (crossfade): solo opacidad, por eso se ve aunque el sistema tenga apagados los efectos de animación */
+::view-transition-old(root),::view-transition-new(root){animation-duration:.28s}
+::view-transition{pointer-events:none}
 
 /* ===== letra más legible y barra de secciones en bloque (variante F) ===== */
 body{font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased}
@@ -556,19 +559,22 @@ function spy(){
 }
 let tick = false;
 addEventListener('scroll',()=>{ if(tick) return; tick = true; setTimeout(()=>{ tick = false; spy(); },60); },{passive:true});
-function toTop(from){ const m = $('#menu section.on') || $('#menu');
+/* cambia la pantalla con fundido; en navegadores sin View Transitions el cambio es el de siempre */
+const VT = !!document.startViewTransition;
+function xfade(fn){ if(!VT) return fn(); document.startViewTransition(fn).ready.catch(()=>{}); }
+function toTop(from, now){ const m = $('#menu section.on') || $('#menu');
   /* la página sube hasta que la barra queda pegada arriba (nunca se queda a medias con un pedazo de la portada a la vista) */
   const pr = $('#promos'), above = pr && !pr.hidden ? pr : document.querySelector('.hero');
   const stuck = above.getBoundingClientRect().bottom + scrollY + (parseFloat(getComputedStyle(above).marginBottom) || 0) + (parseFloat(getComputedStyle(nav).marginTop) || 0);
   const y = Math.max(0, stuck, m.getBoundingClientRect().top + scrollY - nav.offsetHeight - 30);
-  glideTo(y, from); }
+  glideTo(y, from, now); }
 /* desplazamiento suave hacia la sección: el destino se calcula UNA vez con la página ya cambiada y solo se anima el recorrido (arranque y frenado suaves).
    Si el usuario toca o gira la rueda, se detiene; si el navegador no anima (pestaña oculta), igual queda en el lugar exacto al terminar. */
 let glideId = 0;
-function glideTo(y, from){
+function glideTo(y, from, now){
   const y0 = from == null ? scrollY : from, d = y - y0, id = ++glideId;
   const free = () => { document.body.style.minHeight = ''; };
-  if(Math.abs(d) < 2 || matchMedia('(prefers-reduced-motion:reduce)').matches){ scrollTo({top:y, behavior:'instant'}); free(); return; }
+  if(now || Math.abs(d) < 2 || matchMedia('(prefers-reduced-motion:reduce)').matches){ scrollTo({top:y, behavior:'instant'}); free(); return; }
   scrollTo({top:y0, behavior:'instant'});   /* si la página se acortó, el navegador subió de golpe: se vuelve al punto de partida y desde ahí se anima */
   const dur = Math.min(520, 300 + Math.abs(d) * 0.18), t0 = performance.now();
   lock = Date.now() + dur + 150;
@@ -587,6 +593,7 @@ function glideTo(y, from){
 tabsEl.addEventListener('click',e=>{
   const a = e.target.closest('a'); if(!a) return;
   e.preventDefault();
+  xfade(() => {
   $('#menu').querySelectorAll('section.enter').forEach(s=>s.classList.remove('enter'));   /* si no, la animación de una visita anterior vuelve a correr al mostrarla y falsea la medida */
   const y0 = scrollY;
   document.body.style.minHeight = document.documentElement.scrollHeight+'px';   /* la nueva sección puede ser más corta: se mantiene la altura mientras dura el movimiento para que la página no salte hacia arriba */
@@ -594,10 +601,11 @@ tabsEl.addEventListener('click',e=>{
   if($('#menu').classList.contains('searching')){ const s = document.getElementById('g-'+a.dataset.c); if(s) s.scrollIntoView({block:'start'}); document.body.style.minHeight = ''; }
   else {
     measure();   /* la altura de la barra cambia según la sección (con o sin fila de grupos): se mide ya, antes de calcular a dónde subir */
-    toTop(y0);
+    toTop(y0, VT);
     const sec = document.getElementById('g-'+a.dataset.c);
-    if(sec){ sec.classList.remove('enter'); void sec.offsetWidth; sec.classList.add('enter'); }
+    if(sec && !VT){ sec.classList.remove('enter'); void sec.offsetWidth; sec.classList.add('enter'); }
   }
+  });
 });
 
 /* promociones: las activas ahora y el detalle al tocar */
@@ -823,8 +831,8 @@ function openDetail(i, fromPop){
   else { dimg.removeAttribute('src'); dimg.hidden = true; dph.hidden = false; }
   $('#stage').hidden = !hasImg; $('#arbar').hidden = !(has3d && AR_ALLOWED);
   arReset();
-  clearTimeout(dTimer); detail.classList.remove('out'); detail.classList.remove('in'); detail.hidden = false; detail.scrollTop = 0;
-  void detail.offsetWidth; detail.classList.add('in');
+  clearTimeout(dTimer);
+  xfade(() => { detail.classList.remove('out','in'); detail.hidden = false; detail.scrollTop = 0; if(!VT){ void detail.offsetWidth; detail.classList.add('in'); } });
   document.body.style.overflow = 'hidden';
   if(!fromPop){ history.scrollRestoration = 'manual'; history.pushState({d:1},''); }   /* al volver, la altura la decide keepPlace, no el navegador */
 }
@@ -832,6 +840,7 @@ let dTimer = 0;
 function closeDetail(){
   document.body.style.overflow = '';
   if(detail.hidden || detail.classList.contains('out')) return;
+  if(VT){ clearTimeout(dTimer); xfade(() => { detail.hidden = true; if(stale){ stale = false; keepPlace(render); } }); return; }
   detail.classList.remove('in'); detail.classList.add('out');
   if(stale){ stale = false; keepPlace(render); }
   clearTimeout(dTimer); dTimer = setTimeout(()=>{ detail.hidden = true; detail.classList.remove('out'); }, 200);
