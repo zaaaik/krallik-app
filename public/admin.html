@@ -34,6 +34,7 @@ body.verifying::after{content:"";position:fixed;top:0;left:0;right:0;height:3px;
 @media (prefers-reduced-motion:reduce){.btn.busy::before{animation-duration:2s}}
 .model-st.err{color:var(--ember);font-weight:600}
 .err.ok{color:var(--tile)}
+input[aria-invalid=true]{border-color:var(--ember)!important}
 .grow{flex:1;min-width:0}
 .row{display:flex;align-items:center;gap:12px}
 .col{display:flex;flex-direction:column}
@@ -106,7 +107,9 @@ button.chip{font:inherit;font-weight:600;font-size:14px}
 .dot.pend{background:var(--ember);box-shadow:0 0 0 4px var(--ember-soft)}
 
 /* layout general */
-#recover{flex:none;background:var(--ember-soft);border-bottom:1px solid var(--ember);padding:10px 16px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:14px;font-weight:600}
+#recover{flex:none;background:var(--ember-soft);border-bottom:1px solid var(--ember);padding:10px 16px;font-size:14px;font-weight:600;max-height:40vh;overflow-y:auto}
+#recover .rc{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+#recover .rc+.rc{margin-top:8px}
 #recover span{flex:1;min-width:200px}
 #root{flex:1;min-height:0;display:flex;flex-direction:column}
 .app{flex:1;min-height:0;display:flex;flex-direction:column;position:relative}
@@ -162,6 +165,7 @@ h1.h1{font-size:26px;font-weight:700;line-height:1.15}
 .stepper .p-val{min-width:88px;padding:0 10px;text-align:center;font-size:17px;background:var(--surface);width:auto;font-weight:600;font-family:var(--disp);font-variant-numeric:tabular-nums}
 .stepper input.p-edit{width:110px;min-height:44px;border:0;border-radius:0;font-size:17px;font-weight:600;text-align:center}
 .stepper button:disabled{opacity:.35}
+.stepper:has(input[aria-invalid=true]){border-color:var(--ember)}
 .davail{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:2px 12px 10px}
 .dprices{display:flex;flex-direction:column;gap:10px;padding:0 12px 14px}
 .dpl{font-size:13px;font-weight:600;color:var(--mute);margin:0 0 5px}
@@ -217,7 +221,6 @@ h1.h1{font-size:26px;font-weight:700;line-height:1.15}
 .d{width:44px;height:44px;border-radius:50%;border:1.5px solid var(--line);background:var(--surface);display:grid;place-items:center;font-weight:700;font-size:14px;flex:none;padding:0}
 .d[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:#fff}
 .d:disabled{opacity:.45}
-.d.big{width:44px;height:44px}
 .days{display:flex;gap:6px;justify-content:space-between;flex-wrap:wrap}
 .two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .prbar{background:#ffe45c;border-radius:var(--r-s);padding:12px 14px;text-align:center;font-weight:600;font-size:13px;font-family:ui-monospace,Menlo,Consolas,monospace;overflow-wrap:anywhere}
@@ -472,7 +475,7 @@ h1.h1{font-size:26px;font-weight:700;line-height:1.15}
 .seg{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .seg button{min-height:48px;border-radius:var(--r-s);border:1.5px solid var(--line);background:var(--surface);font-weight:700;font-size:15px}
 .seg button[aria-checked=true]{background:var(--ink);border-color:var(--ink);color:#fff}
-#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(150px + var(--sb));z-index:90;background:var(--ink);color:#fff;border-radius:12px;padding:12px 18px;font-weight:600;max-width:calc(100vw - 32px);text-align:center;box-shadow:0 8px 24px rgba(0,0,0,.25)}
+#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(150px + var(--sb));z-index:90;background:var(--ink);color:#fff;border-radius:12px;padding:12px 18px;font-weight:600;width:max-content;max-width:calc(100vw - 32px);text-align:center;box-shadow:0 8px 24px rgba(0,0,0,.25)}
 .mode-t #toast,.mode-d #toast{bottom:28px}
 @media (max-width:420px){.two.stack{grid-template-columns:1fr}}
 @media (max-width:800px){.tb .mark{display:none}.tb{gap:10px;padding:0 12px}.tb nav a{padding:0 9px}}
@@ -681,7 +684,8 @@ html::before{content:"";position:fixed;z-index:-1;right:-26vmax;bottom:-38vmax;w
 .chbtn:not([hidden])::after{content:"";border:4px solid transparent;border-top-color:currentColor;border-bottom:0;margin-left:2px}
 .chbtn[aria-expanded=true]::after{transform:rotate(180deg)}
 .sbcount{display:flex;align-items:center;gap:6px;background:none;border:0;padding:0;color:inherit;font:inherit;text-align:left;min-height:44px}
-.sbcount::after{content:"›";opacity:.7;font-size:18px;line-height:1}
+.sbcount::after{content:"›";opacity:.7;font-size:18px;line-height:1;flex:none}
+.sbcount b{min-width:0;overflow:hidden;text-overflow:ellipsis}
 .chpop{position:fixed;z-index:95;width:min(400px,calc(100vw - 24px));background:#131315;border:1px solid #3a3a3f;border-radius:16px;box-shadow:0 28px 60px -22px rgba(0,0,0,.95);overflow:hidden}
 .chh{padding:14px 16px;font-weight:700;font-size:14px}
 .chl{max-height:min(46vh,340px);overflow:auto}
@@ -729,7 +733,12 @@ html::before{content:"";position:fixed;z-index:-1;right:-26vmax;bottom:-38vmax;w
 .ct-sug:hover{border-color:var(--ember);color:#fff;background:rgba(227,38,43,.14)}
 .rn{min-width:0;width:100%;font:inherit;font-weight:700;border:1.5px solid var(--ember);border-radius:8px;background:var(--surface);color:var(--ink);padding:4px 8px;min-height:32px}
 .ct-h .rn,.ct-g .rn{flex:1}
-.phd h2 .rn,.phd .rn{font-size:20px}
+/* renombrar en el sitio: el campo ocupa lo mismo que el texto (no salta nada) y el recuadro aparece suave */
+.phd>div:first-child{position:relative}#pTitle{margin-top:7px}.phd h2[hidden]{display:block!important;visibility:hidden}
+.phd input.rn{position:absolute;left:-9.5px;bottom:-4px;width:max(260px,calc(100% + 19px));height:32px;min-height:0;padding:0 8px;border-radius:10px;font-family:var(--disp);letter-spacing:-.02em;font-size:22px;font-weight:700;line-height:1.15}
+.tr input.rn,.ct-h input.rn,.ct-g input.rn{height:32px;min-height:0;padding:0 8px;font-size:inherit}
+@media (prefers-reduced-motion:no-preference){.phd input.rn,.tr input.rn,.ct-h input.rn,.ct-g input.rn{animation:rnIn .28s ease-out}}
+@keyframes rnIn{from{border-color:transparent;background:transparent;box-shadow:0 0 0 0 rgba(227,38,43,0)}}
 .cttree.dim .ct-body{opacity:.5}
 .tcard .th{grid-template-columns:28px 36px minmax(0,1fr) auto 56px}
 .tprices{display:flex;gap:8px;justify-content:flex-end}
@@ -766,7 +775,7 @@ html::before{content:"";position:fixed;z-index:-1;right:-26vmax;bottom:-38vmax;w
 .tcard .th{grid-template-columns:28px 36px minmax(0,1fr) auto 56px 30px}
 .rowm{width:30px;height:30px;border:0;background:none;color:var(--mute);border-radius:8px;font-size:17px;line-height:1;padding:0}
 .rowm:hover,.rowm[aria-expanded=true]{background:rgba(255,255,255,.1);color:var(--ink)}
-.ctpop{position:fixed;z-index:96;min-width:220px;max-width:330px;background:#17171a;border:1px solid #3a3a3f;border-radius:14px;padding:6px;box-shadow:0 26px 60px -20px rgba(0,0,0,.95)}
+.ctpop{position:fixed;z-index:96;max-height:calc(100vh - 16px);overflow:auto;min-width:220px;max-width:330px;background:#17171a;border:1px solid #3a3a3f;border-radius:14px;padding:6px;box-shadow:0 26px 60px -20px rgba(0,0,0,.95)}
 .ctpop.picker{width:300px;padding:0}
 .ctm{display:flex;align-items:center;gap:10px;width:100%;min-height:38px;padding:0 10px;border:0;background:none;color:var(--ink);font:inherit;font-size:13px;font-weight:600;text-align:left;border-radius:9px}
 .ctm:hover,.ctm:focus-visible{background:rgba(255,255,255,.08);outline:none}
@@ -779,7 +788,8 @@ html::before{content:"";position:fixed;z-index:-1;right:-26vmax;bottom:-38vmax;w
 .ctp-q{display:block;width:calc(100% - 20px)!important;margin:0 10px 6px;min-height:36px;font-size:13px}
 .ctp-l{max-height:min(52vh,340px);overflow:auto;padding:4px 6px 8px}
 .ctp-s{padding:10px 8px 4px;font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--mute);font-weight:700}
-.toast-act{margin-left:14px;border:0;background:none;color:#ff7a7e;font:inherit;font-weight:700;padding:0 2px}
+#toast{pointer-events:none}
+.toast-act{pointer-events:auto;margin-left:14px;border:0;background:none;color:#ff7a7e;font:inherit;font-weight:700;padding:0 2px}
 @media (prefers-reduced-motion:no-preference){.ctpop{animation:dlgIn .22s cubic-bezier(.2,.8,.2,1)}}
 
 /* ===== fase 3: selección, barra de acciones, precios en bloque ===== */
@@ -811,6 +821,7 @@ textarea.autog{resize:none;overflow:hidden;transition:height .15s ease;line-heig
 .tr.sel{background:rgba(255,255,255,.06);transition:background-color .2s}
 .tr.picked,.tr.sel.picked{background:rgba(227,38,43,.17);transition:background-color .2s}
 .tr .tn small.offtag{color:#ff7a7e;font-weight:700}
+.tr .tn small.badtag{white-space:normal}
 .pmain{position:relative}
 .bulkbar{position:absolute;left:0;right:0;margin:0 auto;width:max-content;max-width:calc(100% - 24px);bottom:18px;z-index:20;display:flex;align-items:center;gap:8px;padding:8px 10px 8px 16px;background:#1b1b1e;border:1px solid var(--ember);border-radius:16px;box-shadow:0 24px 50px -18px rgba(0,0,0,.95);white-space:nowrap}
 .bulkbar[hidden]{display:none}
@@ -835,9 +846,10 @@ textarea.autog{resize:none;overflow:hidden;transition:height .15s ease;line-heig
 .bulkbar .btn.danger{color:#ff7a7e}
 .ctpop.pricepop{width:360px;padding:0}
 .pp-form{display:flex;flex-direction:column;gap:8px;padding:0 14px 8px}
-.pp-list{display:flex;flex-direction:column;gap:2px;padding:4px 14px;max-height:190px;overflow:auto;border-top:1px solid var(--line)}
+.pp-list{display:flex;flex-direction:column;gap:2px;padding:4px 14px;flex:none;overflow:auto;border-top:1px solid var(--line)}
 .pp-row{display:flex;flex-direction:column;padding:5px 0;border-bottom:1px solid #1c1c1f;font-size:13px}
 .ctpop .chf{display:flex;justify-content:flex-end;gap:8px;padding:10px 14px 12px;border-top:1px solid var(--line)}
+.pricepop .chf{position:sticky;bottom:0;background:#17171a}
 .ctpop>.help,.ctpop>.err{padding-left:14px;padding-right:14px}
 @media (prefers-reduced-motion:no-preference){.bulkbar:not([hidden]){animation:rise .35s cubic-bezier(.2,.8,.2,1) backwards}}
 
@@ -931,7 +943,7 @@ textarea.autog{resize:none;overflow:hidden;transition:height .15s ease;line-heig
 
 <dialog id="ask" aria-labelledby="askTitle">
   <h2 id="askTitle"></h2>
-  <p id="askText"></p>
+  <p id="askText" style="white-space:pre-line"></p>
   <div class="acts"><button type="button" id="askCancel" class="btn ghost">Cancelar</button><button type="button" id="askOk" class="btn dark">Aceptar</button></div>
 </dialog>
 <dialog id="nsDlg" aria-labelledby="nsTitle">
@@ -980,7 +992,7 @@ const DAYL = ['D', 'L', 'M', 'M', 'J', 'V', 'S'];
 const DAYORD = [1, 2, 3, 4, 5, 6, 0];
 const norm = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 const clone = o => JSON.parse(JSON.stringify(o));
-const strip = o => JSON.parse(JSON.stringify(o, (k, v) => (k === '_k' || k === '_gm') ? undefined : v));
+const strip = o => JSON.parse(JSON.stringify(o, (k, v) => (k === '_k' || k === '_gm' || k === '_bad') ? undefined : v));
 
 /* ---------- estado ---------- */
 const S = {
@@ -1050,19 +1062,19 @@ async function fetchMenu() {
   return r.json();
 }
 let toastT = 0;
-function toast(msg) {
+function toast(msg, ms = 3500) {
   const t = $('#toast'); t.textContent = msg; t.hidden = false;
-  clearTimeout(toastT); toastT = setTimeout(() => { t.hidden = true; }, 3500);
+  clearTimeout(toastT); toastT = setTimeout(() => { t.hidden = true; }, ms);
 }
-function ask({ title, text, ok = 'Aceptar', danger = false }) {
+function ask({ title, text, ok = 'Aceptar', cancel = 'Cancelar', danger = false }) {
   return new Promise(res => {
     const d = $('#ask'), okB = $('#askOk'), cB = $('#askCancel');
     $('#askTitle').textContent = title || ''; $('#askText').textContent = text || '';
-    okB.textContent = ok; okB.className = 'btn ' + (danger ? 'primary' : 'dark');
+    okB.textContent = ok; cB.textContent = cancel; okB.className = 'btn ' + (danger ? 'primary' : 'dark');
     let fin = false;
     const done = v => { if (fin) return; fin = true; if (d.open) d.close(); res(v); };
     okB.onclick = () => done(true); cB.onclick = () => done(false);
-    d.oncancel = e => { e.preventDefault(); done(false); };
+    d.oncancel = e => { e.preventDefault(); done(null); };   // Escape: null, para distinguirlo del botón
     if (d.open) d.close();
     d.showModal(); cB.focus();
   });
@@ -1349,7 +1361,9 @@ function resetTo(m) {
   setBase(m); S.open = ''; S.selK = ''; S.hl = ''; S.nw = null; S.pvg = null; clearDraft(); S.changes = 0;
 }
 function setBase(m) {
-  S.baseJSON = JSON.stringify(m); tag(m); setD(m); S.base = clone(m); S.baseMap = new Map(S.base.items.map(i => [i._k, i]));
+  S.baseJSON = JSON.stringify(m); tag(m); setD(m); S.base = clone(m); S.baseMap = new Map(S.base.items.map(i => [i._k, i])); undoReset();
+  S.sel = new Set(); S.selLast = '';   // las claves de los platos se renumeran: la selección podría apuntar a otros
+  if (S.held && S.held.length) setHeld(S.held.map(x => x.k));
 }
 
 const group3 = n => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
@@ -1361,20 +1375,44 @@ function fmtInput(v) { const t = String(v).trim(); if (/^\$?\s*[\d.]*$/.test(t))
 const pNum = p => (p == null || p === '' ? null : typeof p === 'number' ? p : parsePrice(p));
 const pStr = p => { const n = pNum(p); return n == null ? '' : fmtPrice(n); };
 const fmtShow = pStr;
+const PRICE_MAX = 99999999;   // igual que priceOf en store.js
+/* lo escrito en un campo de precio: null = vacío, número = válido, undefined = no se entiende ("7mil", "7,200"). No se adivina: se avisa y queda el precio anterior */
+function readPrice(v) { const t = String(v).trim(); if (!t) return null; const n = parsePrice(t); return n == null || n > PRICE_MAX ? undefined : n; }
+const badPrice = (t, kept) => '«' + t.trim() + '» no se guardó: ' + (parsePrice(t) > PRICE_MAX ? 'el máximo es ' + fmtPrice(PRICE_MAX) : 'escribe el precio solo con números, por ejemplo $7.200') + '. ' + (pStr(kept) ? 'Se mantiene ' + pStr(kept) + '.' : 'Sigue sin precio.');
+let priceMsg = '';
+function warnPrice(msg) { priceMsg = msg; toast(msg, 7000); }
+const priceNote = () => { const t = $('#toast'); return !t.hidden && t.textContent === priceMsg ? priceMsg : ''; };   // el aviso, si sigue a la vista: otro mensaje no debe taparlo
+const priceOk = () => { if (priceNote()) $('#toast').hidden = true; };   // se escribió un precio válido: el aviso anterior ya no vale
 
 function sw(on, fn, label, extra) {
   const b = h('button', Object.assign({ type: 'button', class: 'sw', role: 'switch', 'aria-checked': String(!!on), 'aria-label': label }, extra || {}));
   b.addEventListener('click', () => { const v = b.getAttribute('aria-checked') !== 'true'; b.setAttribute('aria-checked', String(v)); fn(v, b); });
   return b;
 }
-function priceInput(obj, key, attrs, touch) {
-  const i = h('input', Object.assign({ inputmode: 'numeric', autocomplete: 'off', value: pStr(obj[key]) }, attrs || {}));
-  i.addEventListener('input', () => { const v = fmtInput(i.value); if (v !== i.value) i.value = v; obj[key] = parsePrice(v.trim()); if (touch) touch(obj[key]); });
+/* un precio sin valor anterior que conservar (y todos los del plato nuevo y el cuadro rojo) no se guarda hasta corregirlo o vaciarlo:
+   el texto no válido queda en el campo, con un mensaje fijo. Va en el propio plato, precio u opción (_bad): así cuenta como cambio,
+   sigue ahí al redibujar, deshacer o recuperar un borrador, y descartar lo limpia. strip() no lo envía al servidor. */
+const firstBad = objs => { const o = objs.find(x => x._bad), t = o && o._bad; return !o ? '' : '«' + t.trim() + '» no es un precio válido: ' + (parsePrice(t) > PRICE_MAX ? 'el máximo es ' + fmtPrice(PRICE_MAX) + '. Escribe uno menor' : 'escríbelo solo con números, por ejemplo $7.200,') + ' o deja el campo vacío.'; };
+const badOf = it => firstBad([it, ...(it.v || [])]);
+function focusBad(box) { const e = $('input[aria-invalid=true]', box); if (e) { e.focus({ preventScroll: true }); e.scrollIntoView({ block: 'center' }); } return !!e; }
+function paintPrice(i) { if (i !== document.activeElement) i.value = i._o._bad || pStr(i._o.p); i.setAttribute('aria-invalid', String(!!i._o._bad)); }
+function priceInput(obj, key, attrs, touch, onBad, always) {
+  const i = h('input', Object.assign({ inputmode: 'numeric', autocomplete: 'off', value: obj._bad || pStr(obj[key]), 'aria-invalid': String(!!obj._bad) }, attrs || {}));
+  i._o = obj;
+  let prev = obj[key];   // el precio al entrar al campo: vuelve si lo escrito no se entiende
+  i.addEventListener('focus', () => { prev = obj[key]; });
+  i.addEventListener('input', () => { const v = fmtInput(i.value); if (v !== i.value) i.value = v; const n = readPrice(v); obj[key] = n === undefined ? prev : n;
+    if (n === undefined && (always || prev == null)) obj._bad = v; else delete obj._bad;
+    if (n !== undefined) priceOk();
+    i.setAttribute('aria-invalid', String(!!obj._bad)); if (onBad) onBad();
+    if (touch) touch(obj[key]); });
+  i._price = () => { const t = i.value; if (obj._bad || readPrice(t) !== undefined) return; i.value = pStr(obj[key]); warnPrice(badPrice(t, obj[key])); };   // save() también lo llama: se puede publicar sin salir del campo
+  i.addEventListener('blur', i._price);
   return i;
 }
 function hourSel(val, fn, label) {
   const s = h('select', { 'aria-label': label, class: 'num' });
-  for (let i = 0; i <= 24; i++) s.append(h('option', { value: String(i) }, String(i).padStart(2, '0') + ':00'));
+  for (let i = 0; i <= (label === 'Desde' && val !== 24 ? 23 : 24); i++) s.append(h('option', { value: String(i) }, String(i).padStart(2, '0') + ':00'));
   s.value = String(val); s.addEventListener('change', () => fn(+s.value)); return s;
 }
 function selectOf(opts, val, fn, attrs) {
@@ -1415,7 +1453,8 @@ function moveGroup(f, t) { if (f < 0 || t < 0 || f >= D.groups.length || t >= D.
 function uid(p, list) { let id; do { id = p + Date.now().toString(36) + (NK++ % 1296).toString(36); } while (list.some(x => x.id === id)); return id; }
 function addGroup(o) { o = o || {}; const g = { id: uid('g', D.groups), name: o.name || 'Nueva sección', desc: o.desc || '', days: o.days || [], from: o.from == null ? 0 : o.from, to: o.to == null ? 24 : o.to, _k: nk() }; D.groups.push(g); return g; }
 function removeGroup(gid) { D.cats.forEach(c => { if (c.g === gid) c.g = ''; }); D.groups = D.groups.filter(g => g.id !== gid); }
-function addPromo() { const p = { id: uid('pr', D.promos), title: '', text: '', on: true, days: [], from: 18, to: 23, pct: 0, scopeG: '*', scopeCs: [], _k: nk() }; D.promos.push(p); guideDone('promo'); return p; }
+const PROMO_MAX = 30;   // igual que en store.js
+function addPromo() { if (D.promos.length >= PROMO_MAX) { toast('Máximo ' + PROMO_MAX + ' promociones. Elimina una para crear otra.'); return null; } const p = { id: uid('pr', D.promos), title: '', text: '', on: true, days: [], from: 18, to: 23, pct: 0, scopeG: '*', scopeCs: [], _k: nk() }; D.promos.push(p); guideDone('promo'); return p; }
 function removePromo(id) { D.promos = D.promos.filter(p => p.id !== id); }
 function addCat(gid, name) { const c = { id: uid('c', D.cats), name: name || 'Nuevo grupo', sub: '', g: gid || '', _k: nk() }; D.cats.push(c); return c; }
 function removeCat(cid) { if (D.cats.length <= 1) return false; D.items = D.items.filter(i => i.c !== cid); D.cats = D.cats.filter(c => c.id !== cid); return true; }
@@ -1428,10 +1467,10 @@ function removeItem(it) { D.items = D.items.filter(x => x !== it); }
 function moveItemToCat(it, cid) { if (it.c === cid) return; D.items = D.items.filter(x => x !== it); it.c = cid; insertAfterCat(it, cid); }
 
 /* ---------- cambios ---------- */
-const iSig = i => [i.c, i.n, i.d, i.nt || '', pNum(i.p), i.pl || '', (i.v || []).map(x => (x.l || '') + '|' + pNum(x.p)).join(';'), i.m || '', i.veg ? 1 : 0, i.off ? 1 : 0, i.until || 0, i.img || '', i.glb || '', Array.isArray(i.md) ? i.md.join(',') : ''].join('\u0001');
+const iSig = i => [i.c, i.n, i.d, i.nt || '', pNum(i.p), i._bad || '', i.pl || '', (i.v || []).map(x => (x.l || '') + '|' + pNum(x.p) + (x._bad || '')).join(';'), i.m || '', i.veg ? 1 : 0, i.off ? 1 : 0, i.until || 0, i.img || '', i.glb || '', Array.isArray(i.md) ? i.md.join(',') : ''].join('\u0001');
 const cSig = c => [c.id, c.name, c.sub || '', c.g || '', c.ext || '', c.exd || '', (c.ex || []).map(x => (x.n || '') + '|' + (x.p || '')).join(';')].join('\u0001');
-const gSig = g => [g.id, g.name, g.desc || '', (g.days || []).join(','), g.from, g.to].join('\u0001');
-const prSig = p => [p.title || '', p.text, p.on !== false ? 1 : 0, (p.days || []).join(','), p.from, p.to, p.pct || 0, p.amt || 0, p.scopeG || '*', (p.scopeCs || []).slice().sort().join(','), (p.only || []).slice().sort().join(','), (p.skip || []).slice().sort().join(',')].join('\u0001');
+const gSig = g => [g.id, g.name, g.desc || '', (g.days || []).slice().sort().join(','), g.from, g.to].join('\u0001');
+const prSig = p => [p.title || '', p.text, p.on !== false ? 1 : 0, (p.days || []).slice().sort().join(','), p.from, p.to, p.pct || 0, p.amt || 0, p.scopeG ?? '*', (p.scopeCs || []).slice().sort().join(','), (p.only || []).slice().sort().join(','), (p.skip || []).slice().sort().join(',')].join('\u0001');
 function countChanges() {
   const B = S.base; if (!B || !D) return 0;
   let n = 0;
@@ -1461,17 +1500,21 @@ function countChanges() {
 const dirtyItem = it => { const b = S.baseMap.get(it._k); return !b || iSig(b) !== iSig(it); };
 let raf = 0;
 function markChanged() {
+  noteStep();
   S.changes = countChanges(); updateSaveUI(); refreshSide(); refreshCounts(); refreshPromoList();
   if (raf) return;
   raf = requestAnimationFrame(() => { raf = 0; renderPreview(); saveDraft(); });
 }
 function flush() { cancelAnimationFrame(raf); raf = 0; S.changes = countChanges(); updateSaveUI(); renderPreview(); saveDraft(); }
-const draftKey = () => 'krallik-draft:' + SLUG;
+/* cada carga del panel guarda su borrador en su propia clave: así dos pestañas no se pisan */
+const draftPre = 'krallik-draft:' + SLUG, newDraftId = () => 'd' + Math.random().toString(36).slice(2, 10);
+let draftId = newDraftId();
+const draftKey = () => draftPre + ':' + draftId;
 function saveDraft() {
-  try { if (S.changes) localStorage.setItem(draftKey(), JSON.stringify({ D, at: Date.now() })); else localStorage.removeItem(draftKey()); } catch (e) {}
+  try { if (S.changes) localStorage.setItem(draftKey(), JSON.stringify({ D, base: S.baseJSON, at: Date.now() })); else localStorage.removeItem(draftKey()); } catch (e) {}
 }
 function clearDraft() { try { localStorage.removeItem(draftKey()); } catch (e) {} }
-const nwDirty = () => !!(S.nw && (S.nw.n.trim() || S.nw.d.trim() || S.nw.p != null || (S.nw.pl || '').trim() || (S.nw.v || []).length || S.nw.img || S.nw.glb));
+const nwDirty = () => !!(S.nw && (S.nw.n.trim() || S.nw.d.trim() || S.nw.p != null || S.nw._bad || (S.nw.pl || '').trim() || (S.nw.v || []).length || S.nw.img || S.nw.glb));
 addEventListener('beforeunload', e => { if (S.changes || nwDirty()) { e.preventDefault(); e.returnValue = ''; } });
 
 /* ---------- lista de cambios (barra superior) ---------- */
@@ -1499,6 +1542,7 @@ function listChanges() {
     else if (x.off && (x.until || 0) !== (y.until || 0)) { tag = 'Stock'; parts.push(x.until ? 'agotado hasta ' + fmtUntil(x.until) : 'agotado sin fecha'); hot = true; }
     if (pNum(x.p) !== pNum(y.p)) { if (!parts.length) tag = 'Precio'; parts.push((pStr(y.p) || '—') + ' → ' + (pStr(x.p) || '—')); }
     if (JSON.stringify(x.v || []) !== JSON.stringify(y.v || []) || (x.pl || '') !== (y.pl || '')) parts.push('precios por variante');
+    if (badOf(x)) parts.push('precio por corregir');
     if (x.n !== y.n) parts.push('nombre: ' + y.n + ' → ' + x.n);
     if (x.c !== y.c) parts.push('movido a ' + ((D.cats.find(c => c.id === x.c) || {}).name || '—'));
     if ((x.d || '') !== (y.d || '') || (x.nt || '') !== (y.nt || '')) parts.push('descripción');
@@ -1556,7 +1600,7 @@ function updateSaveUI() {
   $$('.js-discard').forEach(e => { e.disabled = !n || S.saving; if (e.dataset.hide) e.hidden = !n; });
   $$('.js-save').forEach(e => { e.disabled = !n || S.saving; if (e.dataset.hide) e.hidden = !n; if (e.dataset.lbl) e.textContent = S.saving ? 'Guardando…' : e.dataset.lbl; });
   $$('.js-busy').forEach(e => { e.disabled = S.saving; });
-  const sb = $('#sbBar'); if (sb) { sb.hidden = !n; $('#sbCount').textContent = lbl.replace(/^1 cambios?$/, '1 cambio') + ' sin guardar'; }
+  const sb = $('#sbBar'); if (sb) { sb.hidden = !n; $('#sbCount').textContent = lbl; }
   const app = $('.app'); if (app) app.classList.toggle('has-sb', !!sb && n > 0);
   $$('.js-hbadge').forEach(e => { e.classList.toggle('red', !!n); e.textContent = n ? n + (n === 1 ? ' cambio sin guardar' : ' cambios sin guardar') : 'Publicada'; });
   $$('.js-last').forEach(e => { e.hidden = !!n; });
@@ -1564,25 +1608,65 @@ function updateSaveUI() {
 }
 
 /* ---------- guardar / descartar ---------- */
+/* qué le falta a una promoción para publicarse; '' = nada. Las que ya estaban publicadas y no se tocaron no se revisan */
+function promoError(p, i) {
+  if (i >= PROMO_MAX) return 'pasa del máximo de ' + PROMO_MAX + ' promociones';
+  const b = S.base.promos.find(x => x.id === p.id); if (b && prSig(b) === prSig(p)) return '';
+  const miss = [String(p.text || '').replace(/<[^>]*>/g, '').trim() ? '' : 'escribir el texto', p.on !== false && !(p.days || []).length ? 'elegir al menos un día' : '', p.on !== false && sameHours(p) ? 'elegir horas de inicio y fin distintas' : ''].filter(Boolean);
+  return miss.length ? 'falta ' + miss.join(' y ') : '';
+}
+function goPromo(p, err) {
+  S.pOpen = p.id; go(promoHash(p.id)); toast('«' + promoName(p) + '»: ' + err);
+  setTimeout(() => { const c = $('.prc.open'); if (c) c.scrollIntoView({ block: 'start' }); }, 80);
+}
+const checkPrice = () => { const a = document.activeElement; if (a && a._price) a._price(); };   // el campo de precio donde aún está el cursor
+/* lleva al precio por corregir: en la ficha si está abierta, en la lista si se ve ahí, o abre la ficha */
+function goBad(it) {
+  closeChanges(); warnPrice('No se publicó: corrige o vacía el precio marcado en rojo de «' + (it.n || 'plato') + '».');
+  const seen = e => e._o && (e._o === it || (it.v || []).includes(e._o)) && e.offsetWidth, all = $$('input[aria-invalid=true]').filter(seen);
+  if (all.length) { const e = all.find(x => x.closest('.vars')) || all[0]; e.focus({ preventScroll: true }); e.scrollIntoView({ block: 'center' }); return; }
+  S.q = ''; go('#editar/' + encodeURIComponent(it._k)); setTimeout(() => focusBad($('.vars') || document), 400);
+}
 async function save() {
+  checkPrice();
   if (S.saving || !S.changes) return false;
-  S.saving = true; updateSaveUI();
+  const pend = D.items.find(badOf); if (pend) { goBad(pend); return false; }
+  const note = priceNote().startsWith('No se publicó') ? '' : priceNote(); S.saving = true; updateSaveUI();
   try {
     let fresh = null; try { fresh = await fetchMenu(); } catch (e) {}
     if (fresh && JSON.stringify(fresh) !== S.baseJSON) {
       const ok = await ask({ title: 'Hay una versión más nueva', text: 'El menú cambió mientras editabas. ¿Sobrescribir?', ok: 'Sobrescribir', danger: true });
       if (!ok) { S.saving = false; updateSaveUI(); return false; }
     }
-    await api('menu', 'PUT', strip(D));
+    // promociones incompletas: se completan ahora, o se publica el resto y quedan como borrador
+    const bad = D.promos.map((p, i) => ({ p, err: promoError(p, i) })).filter(x => x.err), n = bad.length;
+    if (n) {
+      const rest = S.changes > n, over = bad.some(x => D.promos.indexOf(x.p) >= PROMO_MAX);
+      const ok = await ask({ title: over ? 'Hay más de ' + PROMO_MAX + ' promociones' : n === 1 ? 'Falta completar una promoción' : 'Falta completar ' + n + ' promociones',
+        text: bad.map(x => '«' + promoName(x.p) + '»: ' + x.err + '.').join(' ') + (over ? ' Elimina las que sobran.' : ' Complétala' + (n > 1 ? 's' : '') + ' o elimínala' + (n > 1 ? 's' : '') + '.') + (rest ? ' También puedes publicar lo demás: ' + (n > 1 ? 'quedan' : 'queda') + ' como borrador en este equipo.' : ''),
+        ok: rest ? 'Publicar lo demás' : 'Ir a la promoción', cancel: rest ? 'Ir a la promoción' : 'Cancelar', danger: true });
+      const toPromo = rest ? ok === false : ok;
+      if (toPromo || !ok) { S.saving = false; updateSaveUI(); if (toPromo) goPromo(bad[0].p, bad[0].err); return false; }
+    }
+    // de las incompletas se envía lo que ya estaba publicado; las nuevas se omiten
+    const promos = D.promos.map(p => bad.some(x => x.p === p) ? S.base.promos.find(b => b.id === p.id) : p).filter(Boolean);
+    const lost = promos.filter(p => p.on !== false && promoScope(p).lost);   // el servidor las apaga: se avisa antes de publicar
+    if (lost.length) {
+      const ok = await ask({ title: lost.length === 1 ? 'Se apagará una promoción' : 'Se apagarán ' + lost.length + ' promociones', text: 'Lo que elegiste en ' + lost.map(p => '«' + promoName(p) + '»').join(', ') + ' ya no está en la carta. Para evitarlo, cancela y elige en Promociones dónde aplicar el descuento.', ok: 'Publicar igual', danger: true });
+      if (!ok) { S.saving = false; updateSaveUI(); return false; }
+    }
+    await api('menu', 'PUT', strip(Object.assign({}, D, { promos })));
     S.lastSave = Date.now();
     const idx = k => k ? D.items.findIndex(i => i._k === k) : -1;
     const iSel = idx(S.selK), iOpen = idx(S.open), iHl = idx(S.hl);
-    const m = await fetchMenu();
+    const prev = D.promos, m = await fetchMenu();
     setBase(m);
+    if (n) D.promos = prev.map(p => bad.some(x => x.p === p) ? p : D.promos.find(x => x.id === p.id)).filter(Boolean);   // las incompletas vuelven a su lugar
+    undoReset();
     const back = i => i >= 0 && i < D.items.length ? D.items[i]._k : '';
     S.selK = back(iSel); S.open = back(iOpen); S.hl = back(iHl);
-    clearDraft(); S.saving = false; S.changes = 0; guideDone('publicar');
-    render({ keep: true }); toast('Guardado ✓ (' + m.items.length + ' platos)');
+    S.saving = false; S.changes = countChanges(); saveDraft(); guideDone('publicar');
+    render({ keep: true }); toast('Guardado ✓ (' + m.items.length + ' platos)' + (n ? '. Sin publicar: ' + plural(n, 'promoción', 'promociones') : '') + (note ? '. ' + note : ''), note ? 7000 : undefined);
     return true;
   } catch (e) {
     S.saving = false;
@@ -1594,7 +1678,7 @@ async function discard() {
   if (!S.changes) return;
   const ok = await ask({ title: '¿Descartar los cambios?', text: 'Se perderán ' + plural(S.changes, 'cambio', 'cambios') + ' que no has guardado.', ok: 'Descartar', danger: true });
   if (!ok) return;
-  setD(clone(S.base)); S.open = ''; S.hl = ''; S.nw = null; clearDraft(); S.changes = 0; render({ keep: true }); toast('Cambios descartados');
+  setD(clone(S.base)); undoReset(); S.open = ''; S.hl = ''; S.nw = null; clearDraft(); S.changes = 0; render({ keep: true }); toast('Cambios descartados');
 }
 async function leaveGuard(title, text, ok) { return !(S.changes || nwDirty()) || ask({ title, text, ok, danger: true }); }
 async function viewClient() { if (await leaveGuard('Tienes cambios sin guardar', 'Los clientes no verán tus cambios. Quedan como borrador en este equipo.', 'Ver menú igual')) location.href = '/' + SLUG; }
@@ -1736,10 +1820,10 @@ function catSelect(value, fn, attrs) {
   });
   s.value = value; s.addEventListener('change', () => fn(s.value)); return s;
 }
-function daysRow(get, set, cls, labelPre, big) {
+function daysRow(get, set, cls, labelPre) {
   const box = h('div', { class: 'days', role: 'group', 'aria-label': 'Días' });
   DAYORD.forEach(d => {
-    const b = h('button', { type: 'button', class: 'd ' + cls + (big ? ' big' : ''), 'data-d': String(d), 'aria-pressed': String(get().includes(d)), 'aria-label': (labelPre || '') + DAYN[d] }, DAYL[d]);
+    const b = h('button', { type: 'button', class: 'd ' + cls, 'data-d': String(d), 'aria-pressed': String(get().includes(d)), 'aria-label': (labelPre || '') + DAYN[d] }, DAYL[d]);
     b.addEventListener('click', () => { const on = b.getAttribute('aria-pressed') !== 'true'; b.setAttribute('aria-pressed', String(on)); const s = new Set(get()); on ? s.add(d) : s.delete(d); set([...s].sort((a, c) => a - c)); });
     box.append(b);
   });
@@ -1747,7 +1831,16 @@ function daysRow(get, set, cls, labelPre, big) {
 }
 /* ---------- promociones: varias, independientes, cada una con su interruptor ---------- */
 const promoHash = id => '#promo' + (id ? '/' + id : '');
-const promoLiveNow = p => p.on !== false && !!p.text && (() => { const t = nowCL(); return (p.days || []).includes(t.day) && t.h >= p.from && t.h < p.to; })();
+/* ¿está en horario? El día marcado es el de inicio: si termina antes de la hora en que empieza (21:00 a 02:00), sigue hasta la madrugada siguiente. Con horas iguales no se activa. Misma regla en index.html */
+function liveAt(x, t) {
+  const days = x.days || [], a = x.from, b = x.to;
+  if (a < b) return days.includes(t.day) && t.h >= a && t.h < b;
+  return a > b && ((days.includes(t.day) && t.h >= a) || (days.includes((t.day + 6) % 7) && t.h < b));
+}
+const sameHours = x => x.from % 24 === x.to % 24 && !(x.from === 0 && x.to === 24);
+const HOURS_ERR = 'Las horas de inicio y fin son iguales. Elige otra hora de fin o, para todo el día, 00:00 a 24:00.';
+const nextDay = x => x.from > x.to && x.to > 0 && !sameHours(x);
+const promoLiveNow = p => p.on !== false && !!p.text && liveAt(p, nowCL());
 const promosLiveNow = list => (list || []).filter(promoLiveNow);
 function promoStatusBadge(p) {
   if (p.on === false) return h('span', { class: 'badge off' }, 'Apagada');
@@ -1755,20 +1848,42 @@ function promoStatusBadge(p) {
 }
 function daysShort(days) {
   const n = (days || []).length;
-  if (!n || n === 7) return 'Todos los días';
+  if (!n) return 'Sin días';
+  if (n === 7) return 'Todos los días';
   const names = DAYORD.filter(d => days.includes(d)).map(d => DAYN[d].slice(0, 3));
   return names.length === 2 ? names[0] + ' y ' + names[1] : names.join(', ');
 }
 const hh = n => String(n).padStart(2, '0') + ':00';
+const hoursText = p => hh(p.from) + ' a ' + hh(p.to) + (nextDay(p) ? ' (día siguiente)' : '');
 const promoName = p => p.title || p.text || '(sin título)';
+/* a qué aplica de verdad según el borrador (misma regla que clean() en store.js): sigue a los grupos elegidos si se movieron juntos; lost = tiene descuento y ya no queda nada de lo elegido */
+function promoScope(p) {
+  const chosen = p.only || [], only = chosen.filter(id => D.items.some(i => i.id === id));
+  const found = (p.scopeCs || []).map(catById).filter(Boolean), secs = new Set(found.map(c => loose(c) ? '' : c.g));
+  const g = secs.size === 1 ? [...secs][0] : p.scopeG ?? '*';
+  const cs = g === '*' ? [] : catsOf(g).filter(c => found.includes(c));
+  const lost = !!(p.pct || p.amt) && (chosen.length ? !only.length : (p.scopeCs || []).length ? !cs.length : g !== '*' && !sections().some(s => s.id === g));
+  return { g, cs, only, lost };
+}
+/* platos (o precios de un plato) que cuestan lo mismo o menos que el monto: la carta no les aplica la rebaja */
+function amtSkips(p) {
+  const sc = promoScope(p); if (!p.amt || sc.lost) return null;
+  const inG = sc.g === '*' ? D.cats : sc.cs.length ? sc.cs : catsOf(sc.g), cids = new Set(inG.map(c => c.id)), skip = p.skip || [];
+  const its = D.items.filter(i => !skip.includes(i.id) && (sc.only.length ? sc.only.includes(i.id) : cids.has(i.c))), names = [];
+  let ok = 0;
+  its.forEach(i => { const all = [{ l: i.pl, p: i.p }].concat(i.v || []).filter(x => pNum(x.p) != null), low = all.filter(x => pNum(x.p) <= p.amt); ok += all.length - low.length;
+    if (low.length) names.push((i.n || '(sin nombre)') + (low.length < all.length ? ' (' + low.map(x => x.l || pStr(x.p)).join(', ') + ')' : '')); });
+  return { names, ok };
+}
 function promoRow(p, opts) {
   opts = opts || {};
-  const t = h('div', { class: 'grow', style: 'min-width:0;display:flex;flex-direction:column;gap:3px' },
+  const sc = promoScope(p), np = sc.only.length;
+  const t = h('a', { href: promoHash(p.id), class: 'grow', style: 'min-width:0;display:flex;flex-direction:column;gap:3px;text-decoration:none' },
     h('b', { style: 'display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap' }, promoName(p)),
-    h('div', { class: 'help', style: 'overflow:hidden;text-overflow:ellipsis;white-space:nowrap' }, daysShort(p.days) + ' · ' + hh(p.from) + ' a ' + hh(p.to)),
+    h('div', { class: 'help', style: 'overflow:hidden;text-overflow:ellipsis;white-space:nowrap' }, daysShort(p.days) + ' · ' + hoursText(p)),
     h('div', { class: 'row', style: 'gap:6px' }, promoStatusBadge(p), p.pct ? h('span', { class: 'badge ember' }, '-' + p.pct + '%') : null, p.amt ? h('span', { class: 'badge ember' }, '-' + fmtPrice(p.amt)) : null,
-      (p.only || []).length ? h('span', { class: 'badge off' }, p.only.length + (p.only.length === 1 ? ' plato' : ' platos')) : null));
-  return h('div', { class: 'promo-row' + (opts.sel ? ' sel' : ''), 'data-pr': p.id, on: { click: e => { if (e.target.closest('.sw')) return; go(promoHash(p.id)); } } },
+      sc.lost ? h('span', { class: 'badge ember' }, 'Sin platos') : np ? h('span', { class: 'badge off' }, np + (np === 1 ? ' plato' : ' platos')) : null));
+  return h('div', { class: 'promo-row' + (opts.sel ? ' sel' : ''), 'data-pr': p.id, on: { click: e => { if (e.target.closest('.sw,a')) return; go(promoHash(p.id)); } } },
     sw(p.on !== false, v => { p.on = v; markChanged(); }, promoName(p) + ': mostrar en el menú'), t, h('span', { class: 'chev' }, ic('chev', 18)));
 }
 /* elegir platos concretos para una promoción (por su id estable): fichas de lo elegido + buscador */
@@ -1778,6 +1893,7 @@ function dishPicker(p, key, label, help) {
   const byId = id => D.items.find(i => i.id === id);
   const drawChips = () => {
     chips.replaceChildren();
+    if (key === 'only' && (p.only || []).length && !p.only.some(byId)) chips.append(h('button', { type: 'button', class: 'chip sub on', on: { click: () => { delete p.only; markChanged(); drawChips(); drawRes(); } } }, 'Lo elegido ya no está en la carta ×'));
     (p[key] || []).forEach(id => { const it = byId(id); if (!it) return;
       chips.append(h('button', { type: 'button', class: 'chip sub on', 'aria-label': 'Quitar ' + it.n, on: { click: () => { p[key] = p[key].filter(x => x !== id); if (!p[key].length) delete p[key]; markChanged(); drawChips(); drawRes(); } } }, it.n + ' ×')); });
   };
@@ -1793,8 +1909,8 @@ function dishPicker(p, key, label, help) {
   return wrap;
 }
 function promoFields(p) {
-  const warn = h('div', { class: 'warn', role: 'status' });
-  const chk = () => { warn.textContent = p.from >= p.to ? 'La hora de inicio debe ser anterior al fin.' : ''; };
+  const warn = h('div', { role: 'status' });
+  const chk = () => { const eq = sameHours(p); warn.className = eq ? 'warn' : 'help'; warn.textContent = eq ? HOURS_ERR : nextDay(p) ? 'Termina a las ' + hh(p.to) + ' del día siguiente.' : ''; };
   const t0 = h('input', { maxlength: 80, placeholder: 'Ej: Happy Hour' }); t0.value = p.title || '';
   t0.addEventListener('input', () => { p.title = t0.value; markChanged(); const h2 = $('#prEdTitle'); if (h2) h2.textContent = promoName(p); });
   const t1 = h('textarea', { rows: 3, maxlength: 200, placeholder: 'Happy Hour 50% en shawarmas 🔥' }); t1.value = p.text || '';
@@ -1804,22 +1920,52 @@ function promoFields(p) {
   const t = hourSel(p.to, v => { p.to = v; chk(); markChanged(); }, 'Hasta');
   chk();
   // descuento: se aplica solo a los platos del alcance elegido, y solo mientras la promoción está activa
+  const pctNote = h('span', { class: 'help', role: 'status', hidden: true }), amtMsg = h('span', { class: 'help', role: 'status', hidden: true });
+  let gone = {};   // lo que se quitó del otro campo: cada promoción lleva un solo tipo de descuento
+  const say = (el, msg) => { if (gone.el !== el) gone = {}; [pctNote, amtMsg].forEach(x => { x.textContent = x === el ? [msg, gone.msg].filter(Boolean).join(' ') : ''; x.hidden = !x.textContent; }); };
   const pct = h('input', { type: 'number', inputmode: 'numeric', min: 1, max: 90, placeholder: 'Ej: 40', value: p.pct || '' });
-  pct.addEventListener('input', () => { const n = Math.round(Number(pct.value)); p.pct = Number.isFinite(n) && n > 0 ? Math.min(90, n) : 0; markChanged(); });
+  pct.addEventListener('input', () => { const n = Math.round(Number(pct.value)); p.pct = Number.isFinite(n) && n > 0 ? Math.min(90, n) : 0;
+    if (p.pct && p.amt) { gone = { el: pctNote, msg: 'Se quitó la rebaja de ' + fmtPrice(p.amt) + ': cada promoción lleva un solo tipo de descuento.' }; delete p.amt; amt.value = ''; say(pctNote, ''); }
+    markChanged(); });
+  pct.addEventListener('change', () => { const n = Number(pct.value), bad = pct.validity.badInput || (pct.value !== '' && !p.pct);
+    say(pctNote, bad ? 'Escribe un número del 1 al 90.' : n > 90 ? 'El máximo es 90%.' : n !== Math.round(n) ? 'Se redondea a ' + p.pct + '%.' : ''); pct.value = p.pct || ''; });
   const amt = h('input', { type: 'text', inputmode: 'numeric', placeholder: 'Ej: $1.000', value: p.amt ? fmtPrice(p.amt) : '' });
-  amt.addEventListener('input', () => { const v = fmtInput(amt.value); if (v !== amt.value) amt.value = v; const n = parsePrice(v); if (n) p.amt = Math.min(1000000, n); else delete p.amt; markChanged(); });
+  let was = {};   // el descuento al entrar al campo: vuelve si el monto no se entiende
+  amt.addEventListener('focus', () => { was = { pct: p.pct, amt: p.amt }; });
+  amt.addEventListener('input', () => { const v = fmtInput(amt.value); if (v !== amt.value) amt.value = v; const n = parsePrice(v);
+    if (!n && v.trim()) { if (was.amt) p.amt = was.amt; else delete p.amt; if (p.pct !== was.pct) { p.pct = was.pct; pct.value = p.pct || ''; gone = {}; say(amtMsg, ''); } markChanged(); return; }
+    if (n) p.amt = Math.min(1000000, n); else delete p.amt;
+    priceOk();
+    if (p.amt && p.pct) { gone = { el: amtMsg, msg: 'Se quitó el ' + p.pct + '%: cada promoción lleva un solo tipo de descuento.' }; p.pct = 0; pct.value = ''; say(amtMsg, ''); }
+    markChanged(); });
+  amt._price = () => { const n = parsePrice(amt.value), bad = !n && amt.value.trim() ? 'Escribe el monto solo con números, mayor que $0.' + (p.amt ? ' Se mantiene ' + fmtPrice(p.amt) + '.' : '') : '';
+    say(amtMsg, bad || (n > 1000000 ? 'El máximo es $1.000.000.' : '')); amt.value = p.amt ? fmtPrice(p.amt) : ''; if (bad) warnPrice(bad); };
+  amt.addEventListener('change', amt._price);
+  const both = h('span', { class: 'help', style: 'color:#d92d20;font-weight:600' });
+  const amtNote = h('span', { class: 'help', role: 'status' });
+  const paintAmt = () => {
+    both.hidden = !(p.pct && p.amt); both.textContent = both.hidden ? '' : 'Tiene % y monto a la vez: cada plato se queda con el que más lo rebaja. Al cambiar uno, el otro se quita.';
+    const r = amtSkips(p), n = r ? r.names.length : 0; amtNote.hidden = !n; if (!n) return;
+    amtNote.textContent = (r.ok ? 'Sin esta rebaja, porque cuestan ' : 'Este monto no rebaja ningún plato: todos cuestan ') + fmtPrice(p.amt) + ' o menos' + (r.ok ? ': ' + r.names.slice(0, 5).join(', ') + (n > 5 ? ' y ' + (n - 5) + ' más' : '') : '') + '.';
+    amtNote.style.color = r.ok ? '' : '#d92d20';
+  };
   const secs = sections();
   const subWrap = h('div', {});
+  let scG = promoScope(p).g;   // si los grupos elegidos se movieron de sección, se muestra la sección donde están ahora
   function paintSub() {
     subWrap.replaceChildren();
-    if (p.scopeG === '*') return;
-    const cs = catsOf(p.scopeG);
-    p.scopeCs = (p.scopeCs || []).filter(id => cs.some(c => c.id === id));   // al cambiar de sección, se olvidan las que ya no pertenecen
+    if (scG === '*') return;
     const help = h('span', { class: 'help' });
-    const paintHelp = () => { const n = p.scopeCs.length; help.textContent = n ? n + ' de ' + cs.length + ' elegidos.' : 'Ninguna marcada: aplica a todos los grupos de esa sección.'; help.style.color = n ? '' : '#d92d20'; help.style.fontWeight = n ? '' : '600'; };
+    if (!secs.some(s => s.id === scG)) {
+      help.textContent = 'La sección elegida ya no está en la carta. Elige dónde aplicar el descuento.'; help.style.color = '#d92d20'; help.style.fontWeight = '600';
+      subWrap.append(help); return;
+    }
+    const cs = catsOf(scG), sel = () => (p.scopeCs || []).filter(id => cs.some(c => c.id === id));
+    const paintHelp = () => { const n = sel().length; help.textContent = n ? n + ' de ' + cs.length + ' elegidos.' : (p.scopeCs || []).length ? 'Los grupos que elegiste ya no están en esta sección. Marca a cuáles aplicar.' : 'Ninguna marcada: aplica a todos los grupos de esa sección.'; help.style.color = n ? '' : '#d92d20'; help.style.fontWeight = n ? '' : '600'; };
     const list = h('div', { class: 'row', role: 'group', 'aria-label': 'Grupos con descuento', style: 'flex-wrap:wrap;gap:8px' }, cs.map(c => {
-      const on = p.scopeCs.includes(c.id);
+      const on = sel().includes(c.id);
       const chip = h('button', { type: 'button', class: 'chip sub' + (on ? ' on' : ''), 'aria-pressed': String(on), on: { click: () => {
+        p.scopeG = scG; p.scopeCs = sel();
         const i = p.scopeCs.indexOf(c.id);
         if (i < 0) p.scopeCs.push(c.id); else p.scopeCs.splice(i, 1);
         const nowOn = i < 0; chip.classList.toggle('on', nowOn); chip.setAttribute('aria-pressed', String(nowOn));
@@ -1830,18 +1976,20 @@ function promoFields(p) {
     paintHelp();
     subWrap.append(h('div', { class: 'field' }, h('label', {}, 'Grupos'), list, help));
   }
-  const scopeSel = selectOf([['*', 'Todo el menú']].concat(secs.map(s => [s.id, s.name || '(sin nombre)'])), p.scopeG, v => { p.scopeG = v; p.scopeCs = []; markChanged(); paintSub(); }, { 'aria-label': 'Sección con descuento' });
-  paintSub();
-  return h('div', { class: 'col', style: 'gap:16px' },
-    h('div', { class: 'card cardp' }, h('div', { class: 'field' }, h('label', {}, 'Título'), t0, h('span', { class: 'help' }, 'Para encontrarla en la lista. El cliente no lo ve.')),
-      h('div', { class: 'field' }, h('label', {}, 'Texto'), t1, h('span', { class: 'help' }, 'Se muestra arriba en el menú del cliente mientras está activa.'))),
+  const scopeSel = selectOf([['*', 'Todo el menú']].concat(secs.map(s => [s.id, s.name || '(sin nombre)'])), scG, v => { p.scopeG = scG = v; p.scopeCs = []; markChanged(); paintSub(); }, { 'aria-label': 'Sección con descuento' });
+  paintSub(); paintAmt();
+  const box = h('div', { class: 'col', style: 'gap:16px' },
+    h('div', { class: 'card cardp' }, h('div', { class: 'field' }, h('label', {}, 'Título'), t0, h('span', { class: 'help' }, 'El cliente lo ve como nombre de la promoción. Si lo dejas vacío, ve el texto.')),
+      h('div', { class: 'field' }, h('label', {}, 'Texto'), t1, h('span', { class: 'help' }, 'Si hay título, el cliente lee el texto al tocar la promoción. Si no, lo ve directo en la carta.'))),
     h('div', { class: 'card cardp' }, h('div', { class: 'field' }, h('span', { class: 'lbl' }, 'Días en que está activa'), days),
       h('div', { class: 'two' }, h('div', { class: 'field' }, h('label', {}, 'Desde'), f), h('div', { class: 'field' }, h('label', {}, 'Hasta'), t)), warn),
-    h('div', { class: 'card cardp' }, h('div', { class: 'field' }, h('label', {}, 'Descuento'), h('div', { class: 'row', style: 'gap:8px;align-items:center' }, pct, h('span', {}, '%')), h('span', { class: 'help' }, 'Se nota en el precio del plato, en tiempo real, mientras la promoción está activa. Vacío = sin descuento.')),
-      h('div', { class: 'field' }, h('label', {}, 'o rebajar un monto fijo'), amt, h('span', { class: 'help' }, 'Pesos que se descuentan a cada plato (por ejemplo $1.000). Si pones % y monto, vale el que deje el precio más bajo.')),
+    h('div', { class: 'card cardp' }, h('div', { class: 'field' }, h('label', {}, 'Descuento'), h('div', { class: 'row', style: 'gap:8px;align-items:center' }, pct, h('span', {}, '%')), pctNote, h('span', { class: 'help' }, 'Se nota en el precio del plato, en tiempo real, mientras la promoción está activa. Vacío = sin descuento.')),
+      h('div', { class: 'field' }, h('label', {}, 'o rebajar un monto fijo'), amt, amtMsg, both, h('span', { class: 'help' }, 'Pesos que se descuentan a cada plato (por ejemplo $1.000). Se usa % o monto, no los dos. No se aplica a precios iguales o menores que el monto.'), amtNote),
       h('div', { class: 'field' }, h('label', {}, 'Aplicar a'), scopeSel), subWrap,
       dishPicker(p, 'only', 'Solo estos platos (opcional)', 'Si eliges platos aquí, el descuento aplica solo a ellos y se ignora la sección de arriba.'),
       dishPicker(p, 'skip', 'Excepto estos platos (opcional)', 'Quedan fuera del descuento aunque estén en la sección elegida.')));
+  ['input', 'change', 'click'].forEach(ev => box.addEventListener(ev, () => setTimeout(paintAmt, 0)));
+  return box;
 }
 async function askRemovePromo(p, after) {
   if (!(await ask({ title: '¿Eliminar esta promoción?', text: '"' + promoName(p) + '" se quitará al guardar.', ok: 'Eliminar', danger: true }))) return;
@@ -1850,8 +1998,9 @@ async function askRemovePromo(p, after) {
 function sepRows(items) { const out = []; items.forEach((it, i) => { if (i) out.push(h('div', { class: 'sep' })); out.push(it); }); return out; }
 function refreshPromoList() {
   const el = $('#prList'); if (!el || !D) return;
-  const sel = el.dataset.sel || '';
+  const sel = el.dataset.sel || '', act = document.activeElement, row = act && act.closest('#prList .promo-row');
   el.replaceChildren(...sepRows(D.promos.map(p => promoRow(p, { sel: p.id === sel }))));
+  const same = row && $('.promo-row[data-pr="' + CSS.escape(row.dataset.pr) + '"] ' + (act.matches('.sw') ? '.sw' : 'a'), el); if (same) same.focus({ preventScroll: true });   // la lista se rehace: el foco sigue donde estaba
 }
 function guideCard() {
   return h('div', { class: 'card cardp' }, h('div', { class: 'row', style: 'gap:14px;align-items:center;flex-wrap:wrap' },
@@ -1870,7 +2019,7 @@ const LOGO = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAWgAAACQCAMAAAASjQEn
 function qrCard(ext) {
   const local = /^(localhost|127\.|0\.0\.0\.0)/.test(location.hostname);
   const def = location.origin + location.pathname.replace(/\/admin\/?$/, '');
-  if (!D.url && !local) { D.url = def; markChanged(); }   // se fija la primera vez: el QR impreso no cambia nunca
+  if (!D.url && !local) { D.url = def; S.last = JSON.stringify(D); markChanged(); }   // se fija la primera vez: el QR impreso no cambia nunca
   const url = D.url || def;
   const box = h('div', { id: 'qrBox', style: 'width:min(100%,300px);margin:0 auto;line-height:0;border-radius:16px;box-shadow:0 0 0 1px var(--line)' });
   const msg = h('div', { class: 'err', role: 'status' });
@@ -1946,7 +2095,7 @@ function pvPromos() {
   return list.filter(promoLiveNow);
 }
 function pvGroups() {
-  const sim = S.pvMode === 'on', cl = nowCL(), day = cl.day, hr = cl.h;
+  const sim = S.pvMode === 'on', cl = nowCL();
   const items = D.items.filter(i => !i.off && i.n), used = new Set(items.map(i => i.c));
   const CATS = D.cats.filter(c => used.has(c.id)), GROUPS = D.groups || [];
   const catsOfG = id => CATS.filter(c => c.g === id);
@@ -1956,7 +2105,7 @@ function pvGroups() {
   real.concat(lo).forEach(g => {
     if (!g.cats.length) return;
     if (g.days && g.days.length) {
-      g.today = sim || g.days.includes(day); g.live = g.today && (sim || (hr >= g.from && hr < g.to));
+      g.live = sim || liveAt(g, cl); g.today = g.live || g.days.includes(cl.day);
       (g.today ? first : last).push(g);
     } else mid.push(g);
   });
@@ -1982,7 +2131,7 @@ function fillPhone(el) {
     phone.append(body);
   }
   const prs = pvPromos();
-  if (prs.length) phone.append(h('div', { class: 'pv-promo', id: 'pvPromo' }, ...prs.map(p => h('div', {}, p.text))));
+  if (prs.length) phone.append(h('div', { class: 'pv-promo', id: 'pvPromo' }, ...prs.map(p => h('div', {}, p.title || p.text))));
   el.append(phone);
 }
 function renderPreview() {
@@ -2046,6 +2195,7 @@ function render(o) {
   const fid = document.activeElement && document.activeElement.id;
   document.body.className = 'mode-' + m;
   const root = $('#root'); root.replaceChildren(m === 'm' ? shellM(R) : m === 't' ? shellT(R) : shellD(R));
+  ctSyncSel();   // la barra de los platos elegidos nace oculta en cada pantalla nueva
   $$('.scroll').forEach((e, i) => { if (xs[i]) e.scrollLeft = xs[i]; });
   $$('.scr').forEach((e, i) => { if (ys[i]) e.scrollTop = ys[i]; });
   $$('.scroll').forEach(sc => {   // solo se mueve la fila cuya selección realmente cambió (así elegir un grupo no toca la fila de secciones, y al revés)
@@ -2335,28 +2485,34 @@ function dishCard(it, search) {
   card.append(head);
   if (open) {
     /* un selector de precio por cada precio del plato (el principal y las variantes), todos dentro de la tarjeta */
-    const mkStepper = (get, set) => {
+    const mkStepper = o => {
+      const get = () => o.p, set = x => { o.p = x; }, msg = h('div', { class: 'err', role: 'alert' }, firstBad([o]));
       const minus = h('button', { type: 'button', class: 'p-minus', 'aria-label': 'Bajar precio' }, '−');
       const plus = h('button', { type: 'button', class: 'p-plus', 'aria-label': 'Subir precio' }, '+');
       const val = h('button', { type: 'button', class: 'p-val', 'aria-label': 'Editar precio' }, pStr(get()) || 'Sin precio');
       const syncP = () => { val.textContent = pStr(get()) || 'Sin precio'; const n = pNum(get()); minus.disabled = n == null || n <= 0; plus.disabled = n == null; sync(); };
       const stepBy = dir => { const np = stepPrice(get(), dir); if (np == null) return; set(np); syncP(); markChanged(); };
       minus.addEventListener('click', () => stepBy(-1)); plus.addEventListener('click', () => stepBy(1));
-      val.addEventListener('click', () => {
-        const orig = get(), inp = h('input', { class: 'p-edit', inputmode: 'numeric', value: pStr(get()), 'aria-label': 'Precio', autocomplete: 'off' });
+      const edit = () => {
+        const orig = get(), inp = h('input', { class: 'p-edit', inputmode: 'numeric', value: o._bad || pStr(get()), 'aria-label': 'Precio', autocomplete: 'off', 'aria-invalid': String(!!o._bad) });
+        inp._o = o;
+        const mark = t => { if (t) o._bad = t; else delete o._bad; inp.setAttribute('aria-invalid', String(!!t)); msg.textContent = firstBad([o]); };
         let fin = false;
-        const done = cancel => { if (fin) return; fin = true; if (cancel) set(orig); else set(parsePrice(inp.value.trim())); inp.replaceWith(val); syncP(); markChanged(); };
-        inp.addEventListener('input', () => { const f = fmtInput(inp.value); if (f !== inp.value) inp.value = f; });
+        const done = cancel => { if (fin || (o._bad && !cancel)) return; fin = true; mark(''); const n = cancel ? orig : readPrice(inp.value); set(n === undefined ? orig : n); inp.replaceWith(val); syncP(); markChanged(); if (n === undefined) warnPrice(badPrice(inp.value, orig)); else priceOk(); };
+        inp._price = () => done(false);
+        inp.addEventListener('input', () => { const f = fmtInput(inp.value); if (f !== inp.value) inp.value = f; if (orig == null) { mark(readPrice(f) === undefined ? f : ''); markChanged(); } });
         inp.addEventListener('blur', () => done(false));
         inp.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); inp.blur(); } if (e.key === 'Escape') done(true); });
-        val.replaceWith(inp); inp.focus(); inp.select();
-      });
+        val.replaceWith(inp); return inp;
+      };
+      val.addEventListener('click', () => { const i = edit(); i.focus(); i.select(); });
       syncP();
-      return h('div', { class: 'stepper full' }, minus, val, plus);
+      const box = h('div', { class: 'stepper full' }, minus, val, plus); if (o._bad) edit();
+      return [box, msg];
     };
     const many = (it.v || []).length > 0;
-    const prices = [{ l: it.pl || 'Precio', get: () => it.p, set: x => { it.p = x; } }].concat((it.v || []).map(v => ({ l: v.l || 'Precio', get: () => v.p, set: x => { v.p = x; } })));
-    const priceRows = prices.map(p => h('div', { class: 'dpr' }, many ? h('div', { class: 'dpl' }, p.l) : null, mkStepper(p.get, p.set)));
+    const prices = [{ l: it.pl || 'Precio', o: it }].concat((it.v || []).map(v => ({ l: v.l || 'Precio', o: v })));
+    const priceRows = prices.map(p => h('div', { class: 'dpr' }, many ? h('div', { class: 'dpl' }, p.l) : null, ...mkStepper(p.o)));
     const al = h('span', { style: 'font-size:14px;font-weight:600' }, offNow(it) ? (it.until ? 'Agotado hasta ' + fmtUntil(it.until) : 'Agotado') : 'Disponible');
     const redo = () => drawDishes();
     let av; av = sw(!offNow(it), v => { if (v) ctSetOn(it, redo); else ctSetOff(it, av, redo); }, 'Disponible', { class: 'sw avail' });
@@ -2424,8 +2580,10 @@ function variantsField(it, touch) {
 }
 /* precios: el principal (con su nombre opcional) y los demás, con atajos para los casos comunes */
 const PRICE_PRESETS = [['Con papas', 'Sin papas'], ['Simple', 'Doble'], ['Chico', 'Grande']];
-function pricesField(it, touch, pr) {
-  const box = h('div', { class: 'field vars' });
+function pricesField(it, touch, isNew) {
+  const box = h('div', { class: 'field vars' }), bad = h('div', { class: 'err', role: 'alert' });
+  const paintBad = box._bad = () => { const t = badOf(it); if (bad.textContent !== t) bad.textContent = t; };
+  const pr = priceInput(it, 'p', { id: 'edPrice', placeholder: '$0', class: 'num' }, touch, paintBad, isNew);
   const again = () => { if ($('#deskTable')) drawTable(); };
   const draw = () => {
     box.replaceChildren();
@@ -2437,10 +2595,11 @@ function pricesField(it, touch, pr) {
     (it.v || []).forEach((x, idx) => {
       const l = h('input', { value: x.l || '', maxlength: 40, placeholder: 'Ej.: Sin papas', autocomplete: 'off', 'aria-label': 'Nombre del precio ' + (idx + 2) });
       l.addEventListener('input', () => { x.l = l.value; touch(); });
-      const p2 = priceInput(x, 'p', { placeholder: '$0', class: 'num', 'aria-label': 'Precio ' + (idx + 2) }, touch);
+      const p2 = priceInput(x, 'p', { placeholder: '$0', class: 'num', 'aria-label': 'Precio ' + (idx + 2) }, touch, paintBad, isNew);
       const rm = h('button', { type: 'button', class: 'rmv', title: 'Quitar este precio', 'aria-label': 'Quitar precio ' + (idx + 2), on: { click: () => { it.v.splice(idx, 1); if (!it.v.length) delete it.v; touch(); draw(); again(); } } }, ic('trash', 18, 1.8));
       box.append(row(l, p2, rm));
     });
+    box.append(bad); paintBad();
     if ((it.v || []).length < 5) box.append(h('button', { type: 'button', class: 'btn sm ghost', style: 'margin-top:10px', on: { click: () => { (it.v = it.v || []).push({ l: '', p: null }); touch(); draw(); again(); const ins = box.querySelectorAll('input'); const f = ins[ins.length - 2]; if (f) f.focus(); } } }, '+ Agregar precio'));
     if (!multi) box.append(h('div', { class: 'psug' }, h('span', { class: 'help' }, 'Atajos:'), ...PRICE_PRESETS.map(([a, b]) => h('button', { type: 'button', class: 'ct-sug', on: { click: () => { it.pl = a; it.v = [{ l: b, p: null }]; touch(); draw(); again(); } } }, a + ' / ' + b))));
     else box.append(h('div', { class: 'help', style: 'margin-top:6px' }, 'Cada precio lleva su nombre, por ejemplo "Con papas".'));
@@ -2462,14 +2621,13 @@ function editorFields(it, o) {
   ds.addEventListener('input', () => { it.d = ds.value; paintDesc(); touch(); });
   ntx.addEventListener('input', () => { it.nt = ntx.value; paintDesc(); touch(); });
   paintDesc();
-  const pr = priceInput(it, 'p', { id: 'edPrice', placeholder: '$0', class: 'num' }, touch);
   const cat = catSelect(it.c, cid => { if (o.isNew) it.c = cid; else moveItemToCat(it, cid); touch(); if (o.recat) o.recat(it); }, { id: 'edCat', 'aria-label': 'Grupo' });
   const off = sw(!it.off, v => { it.off = v ? 0 : 1; touch(); }, 'Disponible', { id: 'edOn' });
   const veg = sw(!!it.veg, v => { it.veg = v ? 1 : 0; touch(); }, 'Etiqueta Veggie', { id: 'edVeg' });
   const sr =(t, hp, ctl, cls) => h('div', { class: 'srow' + (cls ? ' ' + cls : '') }, h('div', { class: 'grow' }, h('b', {}, t), hp ? h('div', { class: 'help' }, hp) : null), ctl);
   w.append(h('div', { class: 'ed-top' }, photoMini(() => it.img, u => { it.img = u; touch(); }),
       h('div', { class: 'field grow' }, h('label', { for: 'edName' }, 'Nombre'), nm)),
-    pricesField(it, touch, pr),
+    pricesField(it, touch, o.isNew),
     h('div', { class: 'card' }, sr('Disponible', 'Si lo apagas, el cliente no lo ve', off), h('div', { class: 'sep' }), sr('Etiqueta Veggie', '', veg)),
     h('div', { class: 'field' }, h('label', { for: 'edDesc' }, 'Descripción'), ds, h('div', { class: 'help' }, 'Un ingrediente por línea.')),
     h('div', { class: 'field' }, h('label', { for: 'edNote' }, 'Notas'), ntx, h('div', { class: 'help' }, 'Una nota por línea.'), dpv),
@@ -2488,6 +2646,7 @@ async function commitNew(err) {
   const nw = S.nw;
   if (!nw.n.trim()) { err.textContent = 'El nombre es obligatorio.'; const e = $('#edName'); if (e) e.focus(); return false; }
   if (!catById(nw.c)) { err.textContent = 'Elige un grupo.'; return false; }
+  if (badOf(nw)) { focusBad($('.vars')); return false; }
   const it = addItem(nw.c, { n: nw.n.trim(), d: nw.d.trim(), nt: (nw.nt || '').trim(), p: pNum(nw.p), ...((nw.pl || '').trim() ? { pl: nw.pl.trim() } : {}), ...((nw.v || []).length ? { v: nw.v } : {}), m: nw.m, veg: nw.veg, off: nw.off, img: nw.img || '', glb: nw.glb || '', md: nw.glb && nw.md ? nw.md : undefined });
   const c = catById(it.c); S.nw = null; S.selK = it._k; S.hl = it._k; S.q = ''; S.g = secOfCat(c).id; S.c = MODE() === 'm' ? c.id : (S.c && S.c !== c.id ? '' : S.c);
   markChanged(); go(platosHash(S.g, S.c));
@@ -2510,6 +2669,7 @@ function editorM(R) {
       : h('button', { type: 'button', class: 'btn danger', id: 'edRemove', 'aria-label': 'Quitar plato', on: { click: () => removeCurrent(it, () => go(back)) } }, 'Quitar'),
     h('button', { type: 'button', class: 'btn primary grow js-busy', id: 'edSave', style: 'font-size:16px', on: { click: async () => {
       if (isNew) { await commitNew(err); return; }
+      checkPrice(); if (badOf(it)) { focusBad($('.vars')); return; }
       if (!S.changes) { go(back); return; }
       go(back); await save();
     } } }, 'Guardar plato'));
@@ -2532,7 +2692,7 @@ function editorPanel(wide) {
   const acts = h('div', { class: 'acts2' },
     isNew ? h('button', { type: 'button', class: 'btn danger', id: 'edCancel', on: { click: () => cancelNew(after) } }, 'Cancelar')
       : h('button', { type: 'button', class: 'btn danger', id: 'edRemove', on: { click: () => removeCurrent(it, () => { drawList(); renderAside(); refreshSide(); }) } }, 'Quitar'),
-    h('button', { type: 'button', class: 'btn primary grow js-busy', id: 'edSave', on: { click: async () => { if (isNew) { await commitNew(err); return; } if (S.changes) await save(); else toast('Todo está guardado'); } } }, 'Guardar plato'));
+    h('button', { type: 'button', class: 'btn primary grow js-busy', id: 'edSave', on: { click: async () => { if (isNew) { await commitNew(err); return; } checkPrice(); if (badOf(it)) { focusBad($('.vars')); return; } if (S.changes) await save(); else if (!priceNote()) toast('Todo está guardado'); } } }, 'Guardar plato'));
   const mvBox = isNew || wide ? null : (() => {
     const mv = d => { const idx = itemsOf(it.c).indexOf(it); if (reorderItems(it.c, idx, idx + d)) { markChanged(); drawList(); } };
     return h('div', { class: 'mvrow' }, h('span', { class: 'help grow' }, 'Mover en la lista'), h('button', { type: 'button', class: 'ibtn', 'aria-label': 'Subir plato', on: { click: () => mv(-1) } }, '↑'), h('button', { type: 'button', class: 'ibtn', 'aria-label': 'Bajar plato', on: { click: () => mv(1) } }, '↓'));
@@ -2567,7 +2727,7 @@ function syncRows(it) {
   if (r) {
     r.setAttribute('data-name', it.n); $('.tn b', r).textContent = it.n || '(sin nombre)';
     const sm = $('.tn .dsc', r); if (sm) { sm.textContent = it.d || ''; sm.hidden = !it.d || r.classList.contains('srch'); }
-    $$('.tp', r).forEach(i => { if (i !== document.activeElement && i._o) i.value = pStr(i._o.p); });
+    $$('.tp', r).forEach(paintPrice); $('.badtag', r).textContent = badOf(it);
     r.classList.toggle('off', !!it.off); $('.sw', r).setAttribute('aria-checked', String(!it.off));
   }
   const l = $('.li[data-k="' + k + '"]');
@@ -2606,10 +2766,12 @@ function ctQuickAdd(cat) {
   inp.addEventListener('keydown', e => {
     e.stopPropagation(); if (e.key !== 'Enter') return; e.preventDefault();
     let v = inp.value.trim(); if (!v) return;
-    let price = null; const m = /^(.*\S)\s+\$?(\d[\d.]*)$/.exec(v); if (m) { v = m[1]; price = parsePrice(m[2]); }
+    let price = null; const m = /^(.*\S)\s+\$?(\d[\d.]*)$/.exec(v); if (m && readPrice(m[2]) != null) { v = m[1]; price = parsePrice(m[2]); }
+    const odd = price == null && /\s(\$\S+|\d[\d.]*,\d{3}|\d[\d.,]* ?mil)$/i.exec(v);   // parece un precio, pero no se entiende
     pushUndo('agregar un plato'); const it = addItem(cat.id, { n: v, p: price }); markChanged(); S.hl = it._k; S.fresh = price == null ? it._k : '';
     drawTable();
     const row = $('#deskTable .tr[data-k="' + CSS.escape(it._k) + '"]');
+    if (odd) warnPrice('«' + odd[1] + '» quedó en el nombre. Escribe el precio solo con números, por ejemplo $7.200.');
     if (price == null && row) { const pi = $('input.tp', row); if (pi) pi.focus(); }
     else { const q = $('#deskTable [data-c="' + CSS.escape(cat.id) + '"]'); const qa = q && q.nextElementSibling && $('.qadd', q.nextElementSibling); if (qa) qa.focus(); }
   });
@@ -2682,12 +2844,11 @@ function trow(it, handle, where) {
   const r = h('div', { class: 'th tr' + (where ? ' srch' : '') + (S.selK === it._k && !S.nw ? ' sel' : '') + (offNow(it) ? ' off' : '') + (S.hl === it._k ? ' hl' : '') + (ctSel().has(it._k) ? ' picked' : ''), 'data-k': it._k, 'data-name': it.n });
   const nameBtn = h('button', { type: 'button', class: 'tn', tabindex: '-1', title: 'Doble clic para cambiar el nombre', on: { click: () => pick(it), dblclick: e => { e.preventDefault(); ctInlineRename($('b', nameBtn), it.n, v => { it.n = v; markChanged(); syncRows(it); if (S.selK === it._k) renderAside(); }); } } },
     h('b', {}, it.n || '(sin nombre)'), where ? h('small', { class: 'where' }, where) : null, h('small', { class: 'dsc', hidden: !it.d || !!where }, it.d),
-    h('small', { class: 'offtag', hidden: !offNow(it) }, offNow(it) ? offText(it) : ''));
+    h('small', { class: 'offtag', hidden: !offNow(it) }, offNow(it) ? offText(it) : ''), h('small', { class: 'offtag badtag' }, badOf(it)));
   const prices = h('div', { class: 'tprices' });
   const one = (obj, label) => {
-    const inp = priceInput(obj, 'p', { class: 'tp num', 'aria-label': 'Precio ' + (label ? label.toLowerCase() + ' ' : '') + 'de ' + (it.n || 'plato') }, () => { if (S.selK === it._k) syncEditor(it); markChanged(); });
-    inp._o = obj;
-    inp.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter' && S.fresh === it._k) { S.fresh = ''; const qa = r.parentElement && r.parentElement.nextElementSibling && $('.qadd', r.parentElement.nextElementSibling); if (qa) { e.preventDefault(); qa.focus(); } } });
+    const inp = priceInput(obj, 'p', { class: 'tp num', 'aria-label': 'Precio ' + (label ? label.toLowerCase() + ' ' : '') + 'de ' + (it.n || 'plato') }, () => { if (S.selK === it._k) syncEditor(it); markChanged(); }, () => { $('.badtag', r).textContent = badOf(it); });
+    inp.addEventListener('keydown', e => { if (!e.ctrlKey && !e.metaKey) e.stopPropagation(); if (e.key === 'Enter' && S.fresh === it._k) { S.fresh = ''; const qa = r.parentElement && r.parentElement.nextElementSibling && $('.qadd', r.parentElement.nextElementSibling); if (qa) { e.preventDefault(); qa.focus(); } } });
     return h('label', { class: 'tpv' }, h('span', { class: 'tpl' }, label || ''), inp);
   };
   prices.append(one(it, it.pl || ((it.v || []).length ? 'Precio' : '')));
@@ -2704,7 +2865,7 @@ function trow(it, handle, where) {
 }
 function syncEditor(it) {
   if (S.selK !== it._k) return;
-  const p = $('#edPrice'); if (p && p !== document.activeElement) p.value = pStr(it.p);
+  $$('.vars input.num').forEach(paintPrice); const vb = $('.vars'); if (vb) vb._bad();
   const o = $('#edOn'); if (o) o.setAttribute('aria-checked', String(!it.off));
   const bd = $('#aside .edh .badge'); if (bd) { bd.className = 'badge ' + (it.off ? 'off' : 'ok'); bd.textContent = it.off ? 'Agotado' : 'Disponible'; }
 }
@@ -2722,7 +2883,7 @@ function scrPromoEdit(p, m) {
 function scrPromoList(m) {
   const w = h('div', { class: 'pad' + (m === 'm' ? '' : ' wrapc'), 'data-testid': 'promo' });
   w.append(h('div', { class: 'row', style: 'justify-content:space-between' }, h('h1', { class: 'disp h1' }, 'Promociones'),
-    h('button', { type: 'button', class: 'btn primary sm', on: { click: () => go(promoHash(addPromo().id)) } }, '+ Nueva')));
+    h('button', { type: 'button', class: 'btn primary sm', on: { click: () => { const np = addPromo(); if (np) { markChanged(); go(promoHash(np.id)); } } } }, '+ Nueva')));
   if (!D.promos.length) w.append(h('div', { class: 'prnew' }, h('b', {}, 'Todavía no tienes ninguna'), h('span', { class: 'help' }, 'Créala para mostrarla en el menú del cliente mientras esté activa.')));
   else w.append(h('div', { class: 'card', id: 'prList', style: 'overflow:hidden' }, ...sepRows(D.promos.map(p => promoRow(p)))));
   return w;
@@ -2734,14 +2895,16 @@ function scrPromo(R, m) {
 /* frase corta que resume lo que hace la promoción */
 function promoSentence(p) {
   const hasDisc = !!(p.pct || p.amt);
-  const what = p.pct ? p.pct + '% menos' : p.amt ? fmtPrice(p.amt) + ' menos' : '';
+  const what = p.pct && p.amt ? p.pct + '% o ' + fmtPrice(p.amt) + ' menos (lo que más rebaje)' : p.pct ? p.pct + '% menos' : p.amt ? fmtPrice(p.amt) + ' menos' : '';
   let where = 'en todo el menú';
-  if ((p.only || []).length) where = 'en ' + plural(p.only.length, 'plato', 'platos');
-  else if (p.scopeG && p.scopeG !== '*') {
-    const g = D.groups.find(x => x.id === p.scopeG), cs = (p.scopeCs || []).map(id => (catById(id) || {}).name).filter(Boolean);
-    where = 'en ' + (cs.length ? (cs.length <= 2 ? cs.join(' y ') : plural(cs.length, 'grupo', 'grupos')) : (g ? g.name : 'una sección'));
+  const sc = promoScope(p);
+  if (sc.lost) where = 'en nada: lo elegido ya no está en la carta';
+  else if (sc.only.length) where = 'en ' + plural(sc.only.length, 'plato', 'platos');
+  else if (sc.g !== '*') {
+    const g = D.groups.find(x => x.id === sc.g), cs = sc.cs.map(c => c.name).filter(Boolean);
+    where = 'en ' + (cs.length ? (cs.length <= 2 ? cs.join(' y ') : plural(cs.length, 'grupo', 'grupos')) : (g ? g.name : 'los grupos sin sección'));
   }
-  return (hasDisc ? what + ' ' + where : 'Solo muestra el mensaje en la carta') + ' · ' + daysShort(p.days) + ' · ' + hh(p.from) + ' a ' + hh(p.to);
+  return (hasDisc ? what + ' ' + where : 'Solo muestra el mensaje en la carta') + ' · ' + daysShort(p.days) + ' · ' + hoursText(p);
 }
 function promoCard(p, isOpen) {
   const card = h('div', { class: 'prc' + (isOpen ? ' open' : ''), 'data-pr': p.id });
@@ -2779,7 +2942,7 @@ function scrPromoD(R) {
   const open = R.a && D.promos.some(x => x.id === R.a) ? R.a : (S.pOpen && D.promos.some(x => x.id === S.pOpen) ? S.pOpen : '');
   S.pOpen = open;
   col.append(h('div', { class: 'row', style: 'justify-content:space-between;align-items:center;margin-bottom:4px' }, h('h2', { class: 'disp', style: 'font-size:22px' }, 'Promociones'),
-    h('button', { type: 'button', class: 'btn primary sm', on: { click: () => { const np = addPromo(); S.pOpen = np.id; markChanged(); render(); } } }, '+ Nueva')));
+    h('button', { type: 'button', class: 'btn primary sm', on: { click: () => { const np = addPromo(); if (!np) return; S.pOpen = np.id; markChanged(); render(); } } }, '+ Nueva')));
   if (!D.promos.length) col.append(h('div', { class: 'prnew' }, h('b', {}, 'Todavía no tienes ninguna promoción'), h('span', { class: 'help' }, 'Créala para mostrarla en el menú del cliente mientras esté activa.')));
   D.promos.forEach(p => col.append(promoCard(p, p.id === open)));
   w.append(col);
@@ -3017,6 +3180,7 @@ function ctBulkMove(at) {
 function ctBulkOff(at) {
   const its = ctSelItems(); if (!its.length) return;
   ctAskOff(at, plural(its.length, 'plato', 'platos') + ' agotados: ¿hasta cuándo?', until => {
+    if (its.every(i => offNow(i) && (i.until || 0) === until)) { toast('Ya estaban agotados así'); return; }
     pushUndo('agotar ' + plural(its.length, 'plato', 'platos')); applyOff(its, until); markChanged(); guideDone('agotar'); drawTable(); ctSyncSel();
     toastAct('Agotaste ' + plural(its.length, 'plato', 'platos') + (until ? ' hasta ' + fmtUntil(until) : ''), 'Deshacer', undo); }, null);
 }
@@ -3039,21 +3203,23 @@ function ctPriceDialog(at) {
     const mode = selectOf([['up', 'Subir un porcentaje'], ['down', 'Bajar un porcentaje'], ['add', 'Sumar un monto'], ['sub', 'Restar un monto'], ['set', 'Fijar el mismo precio']], 'up', () => draw(), { 'aria-label': 'Tipo de cambio' });
     const val = h('input', { type: 'text', inputmode: 'decimal', placeholder: 'Ej.: 5', 'aria-label': 'Valor', autocomplete: 'off' });
     const rnd = selectOf([['50', 'Redondear a $50'], ['10', 'Redondear a $10'], ['100', 'Redondear a $100'], ['0', 'Sin redondear']], '50', () => draw(), { 'aria-label': 'Redondeo' });
-    const unit = h('span', { class: 'help', style: 'min-width:18px' }, '%'), list = h('div', { class: 'pp-list' }), sum = h('div', { class: 'help', style: 'padding:6px 0' });
+    const unit = h('span', { class: 'help', style: 'min-width:18px' }, '%'), list = h('div', { class: 'pp-list', style: 'height:min(' + Math.min(190, 10 + 50 * new Set(ents.map(e => e.it)).size) + 'px,22vh)' }), sum = h('div', { class: 'help', style: 'padding:6px 0' });
     const ok = h('button', { type: 'button', class: 'btn primary sm' }, 'Aplicar');
     let plan = [];
-    const num = () => { const t = String(val.value).trim(); if (!t) return null; const pct = mode.value === 'up' || mode.value === 'down'; const n = pct ? Number(t.replace(',', '.')) : Number(t.replace(/\D/g, '')); return Number.isFinite(n) && n >= 0 ? n : null; };
+    const isPct = () => mode.value === 'up' || mode.value === 'down';
+    const num = () => { const t = val.value.trim(); return !isPct() ? readPrice(t) ?? null : /^\d*[.,]?\d+$/.test(t) ? Number(t.replace(',', '.')) : null; };
     const calc = (old, x) => { let v = mode.value === 'up' ? old * (1 + x / 100) : mode.value === 'down' ? old * (1 - x / 100) : mode.value === 'add' ? old + x : mode.value === 'sub' ? old - x : x; v = Math.max(0, v); const r = +rnd.value; if (r) v = Math.round(v / r) * r; return Math.round(v); };
     function draw() {
-      const x = num(); unit.textContent = mode.value === 'up' || mode.value === 'down' ? '%' : '$'; list.replaceChildren(); plan = [];
-      if (x == null) { sum.textContent = 'Escribe el valor para ver cómo quedan.'; ok.disabled = true; return; }
+      const x = num(); unit.textContent = isPct() ? '%' : '$'; list.replaceChildren(); plan = [];
+      if (x == null) { sum.textContent = val.value.trim() ? 'Escribe solo números, por ejemplo ' + (isPct() ? '5 o 7,5.' : '$500.') : 'Escribe el valor para ver cómo quedan.'; ok.disabled = true; return; }
       ents.forEach(e => { const nv = calc(pNum(e.o.p), x); if (nv !== pNum(e.o.p)) plan.push({ e, nv }); });
       const names = [...new Set(plan.map(q => q.e.it))];
       names.slice(0, 6).forEach(it => list.append(h('div', { class: 'pp-row' }, h('span', { class: 'grow ellip b' }, it.n || '(sin nombre)'),
         h('span', { class: 'help' }, plan.filter(q => q.e.it === it).map(q => (q.e.l ? q.e.l + ' ' : '') + pStr(q.e.o.p) + ' → ' + fmtPrice(q.nv)).join(' · ')))));
       if (names.length > 6) list.append(h('div', { class: 'help', style: 'padding:4px 0' }, 'y ' + (names.length - 6) + ' más…'));
       sum.textContent = plan.length ? plural(plan.length, 'precio cambia', 'precios cambian') + ' en ' + plural(names.length, 'plato', 'platos') + '.' : 'Con ese valor no cambia ningún precio.';
-      ok.disabled = !plan.length;
+      const over = plan.some(q => q.nv > PRICE_MAX); if (over) sum.textContent = 'Algún precio pasaría de ' + fmtPrice(PRICE_MAX) + '. Escribe un valor menor.';
+      ok.disabled = !plan.length || over;
     }
     val.addEventListener('input', draw);
     ok.addEventListener('click', () => {
@@ -3146,8 +3312,45 @@ document.addEventListener('input', e => { if (e.target.matches && e.target.match
 document.addEventListener('click', e => { if (e.target.closest && e.target.closest('.p-minus,.p-plus')) guideDone('precio'); });
 
 /* ---------- deshacer, avisos con acción y menús flotantes ---------- */
-function pushUndo(label) { S.undo = S.undo || []; S.undo.push({ label, snap: clone(D) }); if (S.undo.length > 40) S.undo.shift(); S.redo = []; }
-function restoreD(snap) { closeChanges(); setD(clone(snap)); S.open = ''; S.hl = ''; S.nw = null; markChanged(); render({ keep: true }); }
+/* Cada cambio tiene su propio paso, para que deshacer no revierta nada que el aviso no nombre. Las acciones lo declaran con pushUndo;
+   el resto (campos, interruptores, promociones…) lo detecta noteStep comparando con la carta de justo antes (S.last). Lo que se escribe o elige en un campo sin salir de él es un solo paso. */
+const FIELD = { p: 'el precio', _bad: 'el precio', n: 'el nombre', name: 'el nombre', d: 'la descripción', desc: 'la descripción', c: 'el grupo', g: 'la sección', v: 'las variantes', img: 'la foto', off: 'la disponibilidad', until: 'la disponibilidad',
+  close: 'la hora de cierre', title: 'el título', text: 'el texto', days: 'los días', from: 'el horario', to: 'el horario', pct: 'el descuento', amt: 'el descuento', scopeG: 'el alcance', scopeCs: 'el alcance', only: 'los platos', skip: 'los platos' };
+let stepDeclared = false, focusN = 0;
+document.addEventListener('focusin', () => { focusN++; });
+function addStep(e) {
+  S.undo = S.undo || []; S.undo.push(e); if (S.undo.length > 40) S.undo.shift(); S.redo = [];
+  if ($('#toast .toast-act')) $('#toast').hidden = true;   // su «Deshacer» ya no sería el de ese aviso
+}
+function pushUndo(label) { addStep({ label, snap: clone(D) }); stepDeclared = true; setTimeout(() => { stepDeclared = false; }, 0); }
+/* al publicar, descartar o recuperar un borrador se empieza de nuevo: los pasos anteriores son de otra carta */
+function undoReset() { S.undo = []; S.redo = []; S.last = JSON.stringify(D); }
+function noteStep() {
+  const now = JSON.stringify(D), was = S.last; if (now === was) return;
+  S.last = now; if (!was || stepDeclared) return;
+  const el = document.activeElement, key = el && el.matches('input,textarea,select') ? focusN : 0, top = (S.undo || []).slice(-1)[0];
+  if (key && top && top.key === key) { if (JSON.stringify(top.snap) === now) S.undo.pop(); return; }
+  const snap = JSON.parse(was), label = stepLabel(snap, D); if (!label) return;
+  addStep({ label, snap, key });
+}
+function stepLabel(a, b) {
+  const W = { groups: 'la sección', cats: 'el grupo', items: 'el plato', promos: 'la promoción' }, out = [];
+  const keys = (x, y) => [...new Set(Object.keys(x).concat(Object.keys(y)))].filter(k => (k[0] !== '_' || k === '_bad') && !W[k] && JSON.stringify(x[k]) !== JSON.stringify(y[k]));
+  if (keys(a, b).length) out.push('cambiar los datos del local');
+  Object.keys(W).forEach(l => {
+    const A = new Map(a[l].map(x => [x.id, x])), B = new Map(b[l].map(x => [x.id, x])), nm = x => { const n = x.n || x.name || x.title || x.text; return W[l] + (n ? ' «' + n + '»' : ''); };
+    a[l].forEach(x => { if (!B.has(x.id)) out.push('eliminar ' + nm(x)); });
+    b[l].forEach(y => {
+      const x = A.get(y.id); if (!x) { out.push((l === 'items' ? 'agregar ' : 'crear ') + nm(y)); return; }
+      const ks = keys(x, y), f = [...new Set(ks.map(k => FIELD[k] || ''))]; if (!ks.length) return;
+      out.push(ks.join() === 'on' ? (y.on === false ? 'apagar ' : 'encender ') + nm(x) : ('cambiar ' + (f.length === 1 && f[0] ? f[0] + ' de ' : '') + nm(x)).replace(' de el ', ' del '));
+    });
+    const ord = (m, o) => m[l].filter(x => o.has(x.id)).map(x => x.id).join();
+    if (ord(a, B) !== ord(b, A)) out.push('cambiar el orden de ' + { groups: 'las secciones', cats: 'los grupos', items: 'los platos', promos: 'las promociones' }[l]);
+  });
+  return (out[0] || '') + (out.length > 1 ? ' y ' + plural(out.length - 1, 'cambio más', 'cambios más') : '');
+}
+function restoreD(snap) { closeChanges(); setD(clone(snap)); S.last = JSON.stringify(D); S.open = ''; S.hl = ''; S.nw = null; markChanged(); render({ keep: true }); }
 function undo() {
   const e = (S.undo || []).pop(); if (!e) { toast('No hay nada que deshacer'); return; }
   (S.redo = S.redo || []).push({ label: e.label, snap: clone(D) }); restoreD(e.snap); toast('Deshecho: ' + e.label);
@@ -3161,10 +3364,10 @@ function toastAct(msg, label, fn) {
   t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => { t.hidden = true; }, 8000);
 }
 document.addEventListener('keydown', e => {
-  if (e.key === 'Escape' && S.sel && S.sel.size && !ctPop && !modalOpen() && !(e.target.matches && e.target.matches('input,textarea,select'))) { ctClearSel(); return; }
+  if (e.key === 'Escape' && S.sel && S.sel.size && !ctPop && !modalOpen() && !(e.target.matches && e.target.matches('input:not([type=checkbox]),textarea,select'))) { e.preventDefault(); ctClearSel(); return; }
   if (!(e.ctrlKey || e.metaKey) || e.altKey) return; const k = e.key.toLowerCase();
   if (k !== 'z' && k !== 'y') return;
-  const t = e.target; if (t && t.matches && t.matches('input,textarea,select,[contenteditable=true]')) return;   // al escribir, vale el deshacer normal del texto
+  const t = e.target; if (t && t.matches && t.matches('input:not([type=checkbox]),textarea,[contenteditable=true]')) return;   // al escribir, vale el deshacer normal del texto
   if (!D || modalOpen()) return;
   e.preventDefault(); (k === 'y' || e.shiftKey) ? redo() : undo();
 });
@@ -3654,7 +3857,7 @@ addEventListener('keydown', async e => {
   if ((id === 'deskSearch' || id === 'catSearch') && t.value) { e.preventDefault(); t.value = ''; t.dispatchEvent(new Event('input', { bubbles: true })); return; }
   if (id === 'deskSearch' || id === 'catSearch') t.blur();
   if ($('.edwrap.open') || S.selK) { e.preventDefault(); const ok = await closeEditor({ focus: false }); if (ok !== false && document.activeElement && document.activeElement.closest && document.activeElement.closest('#deskTable')) document.activeElement.blur(); return; }
-  if (S.c) { e.preventDefault(); selectCat('', { focus: true }); }
+  if (S.c) { e.preventDefault(); ctSelect(S.g, ''); }
 });
 /* ----- ventana "Nueva sección" ----- */
 const NS = { mode: 'always', days: [], from: 18, to: 23, done: false };
@@ -3672,10 +3875,10 @@ function openNewSection(g) {
   $('#nsTitle').textContent = g ? 'Editar sección' : 'Nueva sección'; $('#nsOk').textContent = g ? 'Guardar' : 'Crear sección';
   $('#nsDel').hidden = !g; $('#nsHelp').hidden = !!g;
   $('#nsName').value = g ? g.name : ''; $('#nsDesc').value = g ? (g.desc || '') : ''; $('#nsErr').textContent = '';
-  const chk = () => { $('#nsErr').textContent = NS.from >= NS.to ? 'La hora de inicio debe ser anterior al fin.' : ''; };
+  const chk = () => { $('#nsErr').textContent = sameHours(NS) ? HOURS_ERR : ''; };
   const f = hourSel(NS.from, v => { NS.from = v; chk(); }, 'Desde'), t = hourSel(NS.to, v => { NS.to = v; chk(); }, 'Hasta'); f.id = 'nsFrom'; t.id = 'nsTo';
   $('#nsTimedBox').replaceChildren(h('div', { class: 'col', style: 'gap:12px' },
-    h('div', { class: 'field' }, h('span', { class: 'lbl' }, 'Días'), daysRow(() => NS.days, v => { NS.days = v; $('#nsErr').textContent = ''; }, 'day', 'Mostrar el ', true)),
+    h('div', { class: 'field' }, h('span', { class: 'lbl' }, 'Días'), daysRow(() => NS.days, v => { NS.days = v; $('#nsErr').textContent = ''; }, 'day', 'Mostrar el ')),
     h('div', { class: 'two' }, h('div', { class: 'field' }, h('label', { for: 'nsFrom' }, 'Desde'), f), h('div', { class: 'field' }, h('label', { for: 'nsTo' }, 'Hasta'), t))));
   nsPaint(); $('#nsDlg').showModal(); $('#nsDlg').scrollTop = 0; NSG.arm(); $('#nsName').focus();
 }
@@ -3687,7 +3890,7 @@ async function nsCreate() {
   if (nn === 'sin seccion' || D.groups.some(g => g !== NS.edit && norm(g.name).trim() === nn)) { err('Ya existe una sección con ese nombre.'); $('#nsName').focus(); return; }
   if (NS.mode === 'timed') {
     if (!NS.days.length) { err('Elige al menos un día.'); return; }
-    if (NS.from >= NS.to) { err('La hora de inicio debe ser anterior al fin.'); return; }
+    if (sameHours(NS)) { err(HOURS_ERR); return; }
   }
   if (NS.edit) {
     const e = NS.edit; NS.done = true; $('#nsDlg').close();
@@ -3742,23 +3945,26 @@ function guardDialog(d, state, okSel, warnSel) {
   return g;
 }
 let CSG = null, NSG = null;
-const csState = () => JSON.stringify([$('#csName').value.trim(), $('#csNote').value.trim(), CS.g, (CS.ext || '').trim(), (CS.exd || '').trim(), CS.ex.filter(x => (x.n || '').trim()).map(x => [x.n.trim(), (x.p || '').trim()])]);
+const exPrice = x => typeof x.p === 'number' ? fmtPrice(x.p) : (x.p || '').trim();   // en las opciones el precio se guarda como texto
+const csState = () => JSON.stringify([$('#csName').value.trim(), $('#csNote').value.trim(), CS.g, (CS.ext || '').trim(), (CS.exd || '').trim(), CS.ex.filter(x => (x.n || '').trim()).map(x => [x.n.trim(), x._bad || exPrice(x)])]);
 function csDrawEx() {
   const box = $('#csExBox'); if (!box) return;
   const exd = h('textarea', { id: 'csExDesc', rows: 2, maxlength: 200, placeholder: 'Ej.: Hasta 3 por Shawarma', style: 'min-height:64px', 'aria-label': 'Texto de ayuda' }); exd.value = CS.exd || '';
   exd.addEventListener('input', () => { CS.exd = exd.value; });
   const ext = h('input', { id: 'csExTitle', value: CS.ext || '', maxlength: 40, autocomplete: 'off', placeholder: 'Ej.: Elige tus ingredientes', 'aria-label': 'Título del cuadro rojo' });
   ext.addEventListener('input', () => { CS.ext = ext.value; });
+  const hlp = h('div', { class: 'help', role: 'status' });   // aquí también sale el mensaje de precio no válido
+  const tip = () => { const bad = firstBad(CS.ex); hlp.textContent = bad || (CS.ex.length >= 30 ? 'Llegaste al máximo de 30 opciones.' : 'Cada fila es una opción; el precio es opcional. Arrastra ⋮⋮ para ordenarlas.'); hlp.style.color = bad ? '#ff7a7e' : ''; };
   const reorder = (f, t) => { const [x] = CS.ex.splice(f, 1); CS.ex.splice(t, 0, x); csDrawEx(); CSG.sync(); };
   box.replaceChildren(h('label', {}, 'Cuadro rojo en los platos'), h('div', { class: 'help', style: 'margin-bottom:6px' }, 'Aparece en todos los platos de este grupo. Si dejas todo vacío, no se muestra.'), h('label', { for: 'csExTitle', style: 'margin-top:6px' }, 'Título'), ext, h('label', { for: 'csExDesc', style: 'margin-top:10px' }, 'Texto de ayuda'), exd, h('label', { style: 'margin-top:10px' }, 'Opciones'),
     h('div', { class: 'exlist' }, ...CS.ex.map((x, i) => {
       const n = h('input', { value: x.n, maxlength: 80, autocomplete: 'off', placeholder: 'Ej.: Salsa árabe', 'aria-label': 'Nombre de la opción' });
       n.addEventListener('input', () => { x.n = n.value; });
-      const p = priceInput(x, 'p', { placeholder: '$0', class: 'num', 'aria-label': 'Precio de la opción' });
+      const p = priceInput(x, 'p', { placeholder: '$0', class: 'num', 'aria-label': 'Precio de la opción' }, null, tip, true);
       return h('div', { class: 'exrow' }, h('button', { type: 'button', class: 'handle', tabindex: '-1', 'aria-label': 'Arrastrar para ordenar', title: 'Arrastrar para ordenar' }, '⋮⋮'), n, p, h('button', { type: 'button', class: 'btn ghost sm', 'aria-label': 'Quitar opción', on: { click: () => { CS.ex.splice(i, 1); csDrawEx(); CSG.sync(); } } }, '✕'));
     })),
     h('button', { type: 'button', class: 'btn ghost sm', id: 'addEx', disabled: CS.ex.length >= 30, on: { click: () => { CS.ex.push({ n: '', p: '' }); csDrawEx(); CSG.sync(); const ins = box.querySelectorAll('.exrow input'); if (ins.length) ins[ins.length - 2].focus(); } } }, '+ Agregar opción'),
-    h('div', { class: 'help' }, CS.ex.length >= 30 ? 'Llegaste al máximo de 30 opciones.' : 'Cada fila es una opción; el precio es opcional. Arrastra ⋮⋮ para ordenarlas.'));
+    hlp); tip();
   const lst = box.querySelector('.exlist'); if (lst) sortable(lst, reorder);
 }
 function csRefresh() { deskRefresh(); }
@@ -3770,11 +3976,12 @@ function csRefresh() { deskRefresh(); }
   d.addEventListener('close', () => { if (CS.isNew && !CS.saved && CS.c) { D.cats = D.cats.filter(x => x !== CS.c); CS.c = null; csRefresh(); } });
   $('#csForm').addEventListener('submit', async e => {
     e.preventDefault(); const c = CS.c; if (!c) return;
+    if (firstBad(CS.ex)) { focusBad($('#csExBox')); return; }
     const name = $('#csName').value.trim(); if (!name) { $('#csErr').textContent = 'Escribe un nombre.'; $('#csName').focus(); return; }
     const moved = (c.g || '') !== CS.g;
     if (moved && !(await closeEditor())) return;
     c.name = name; c.sub = $('#csNote').value.trim(); c.g = CS.g;
-    c.ext = (CS.ext || '').trim(); c.exd = (CS.exd || '').trim(); c.ex = CS.ex.filter(x => (x.n || '').trim()).map(x => ({ n: x.n.trim(), p: (x.p || '').trim() }));
+    c.ext = (CS.ext || '').trim(); c.exd = (CS.exd || '').trim(); c.ex = CS.ex.filter(x => (x.n || '').trim()).map(x => ({ n: x.n.trim(), p: exPrice(x) }));
     if (moved && S.c === c.id) S.c = '';
     CS.saved = true; d.close(); markChanged(); syncUrl(); csRefresh(); toast(CS.isNew ? 'Grupo creado' : 'Grupo guardado');
   });
@@ -3902,24 +4109,117 @@ addEventListener('hashchange', () => { if (D) render(); });
 addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key === 's' && D) { e.preventDefault(); save(); } });
 
 /* ---------- arranque ---------- */
-function offerDraft() {
-  const box = $('#recover'); box.hidden = true;
-  let dr = null; try { dr = JSON.parse(localStorage.getItem(draftKey()) || 'null'); } catch (e) {}
-  if (!dr || !dr.D || !Array.isArray(dr.D.cats)) return;
-  const prev = D; setD(dr.D); const n = countChanges(); setD(prev);
-  if (!n) { clearDraft(); return; }
-  box.replaceChildren(h('span', {}, 'Hay ' + plural(n, 'cambio', 'cambios') + ' sin guardar de la última vez.'),
-    h('button', { type: 'button', id: 'recoverBtn', class: 'btn dark sm', on: { click: () => { setD(dr.D); (dr.D.items || []).forEach(i => { if (!i._k) i._k = nk(); }); box.hidden = true; render(); flush(); toast('Cambios recuperados'); } } }, 'Recuperar cambios sin guardar'),
-    h('button', { type: 'button', class: 'lnkb', on: { click: () => { clearDraft(); box.hidden = true; } } }, 'Descartar borrador'));
-  box.hidden = false;
+/* Borradores de visitas anteriores o de otras pestañas (S.held): cada uno queda en su clave hasta recuperarlo o descartarlo.
+   Recuerdan la carta publicada sobre la que se hicieron (base). Si después se publicó otra cosa, se aplican solo sus cambios
+   y, donde ambos tocaron lo mismo, manda lo publicado: lo que no se puede aplicar se avisa antes de recuperar. */
+function draftMenu(dr) {
+  let m = clone(dr.D), notes = [];
+  if (!dr.base) notes = ['Es de una versión anterior del panel: al recuperarlo también se deshace lo que hayas publicado después.'];
+  else if (dr.base !== S.baseJSON) { m = clone(S.base); notes = mergeDraft(JSON.parse(dr.base), dr.D, m); }
+  tag(m);
+  ['groups', 'cats', 'items', 'promos'].forEach(l => { const b = new Map(S.base[l].map(x => [x.id, x._k])); m[l].forEach(x => { x._k = b.get(x.id) || nk(); }); });
+  return { m, notes };
 }
+/* pone sobre la carta publicada B lo que el borrador N cambió respecto de su base O; devuelve lo que no se pudo aplicar */
+function mergeDraft(O, N, B) {
+  const notes = [], lists = ['groups', 'cats', 'items', 'promos'], up = { cats: ['g', 'groups', 'la sección a la que lo moviste'], items: ['c', 'cats', 'el grupo al que lo moviste'] };
+  const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  const flat = v => v == null || v === '' || v === false || (Array.isArray(v) && !v.length) ? '0' : JSON.stringify(v).toLowerCase().replace(/\s+/g, ' '), like = (a, b) => flat(a) === flat(b);   // sin contar mayúsculas ni campos vacíos: el servidor los normaliza
+  const stay = new Set();   // no se pudieron mover: conservan también su lugar
+  const diff = (a, b) => [...new Set(Object.keys(a).concat(Object.keys(b)))].filter(k => k[0] !== '_' && !lists.includes(k) && !same(a[k], b[k]));
+  const by = (m, l, id) => m[l].find(x => x.id === id), note = (x, t) => notes.push('«' + (x.n || x.name || promoName(x)) + '»: ' + t + '.');
+  const noHome = (l, x) => up[l] && x[up[l][0]] && !by(B, up[l][1], x[up[l][0]]);
+  const edit = (l, was, x, cur) => diff(was, x).forEach(k => {
+    if (same(cur[k], x[k])) return;
+    if (!same(cur[k], was[k])) { if (l && up[l] && k === up[l][0]) stay.add(x.id); if (!like(cur[k], x[k])) note(x, 'después se publicó otro cambio en ' + (FIELD[k] || 'los mismos datos') + (k === 'p' && pStr(x.p) ? ' (en el borrador: ' + pStr(x.p) + ')' : '')); }
+    else if (l && up[l] && k === up[l][0] && noHome(l, x)) { stay.add(x.id); note(x, up[l][2] + ' ya no está en la carta'); }
+    else if (x[k] === undefined) delete cur[k]; else cur[k] = clone(x[k]);
+  });
+  edit('', O, N, B);
+  lists.forEach(l => {
+    N[l].forEach((x, i) => {
+      const was = by(O, l, x.id), cur = by(B, l, x.id);
+      if (!was) {
+        if (cur) { if (diff(cur, x).some(k => !like(cur[k], x[k]))) note(x, 'ya está en la carta publicada, con otros datos'); return; }
+        if (noHome(l, x)) { if (l === 'items') return note(x, 'su grupo ya no está en la carta'); note(x, 'su sección ya no está en la carta; el grupo queda sin sección'); x = Object.assign({}, x, { g: '' }); }
+        let j = i - 1; while (j >= 0 && !by(B, l, N[l][j].id)) j--;
+        B[l].splice(j < 0 ? 0 : B[l].indexOf(by(B, l, N[l][j].id)) + 1, 0, clone(x));   // entra después del que tenía delante
+      } else if (diff(was, x).length) {
+        if (!cur) note(x, 'se eliminó de la carta publicada');
+        else if (l === 'promos' && diff(was, cur).length) { if (diff(cur, x).length) note(x, 'después se publicó otro cambio en la promoción'); }   // sus datos dependen unos de otros: no se mezclan
+        else edit(l, was, x, cur);
+      }
+    });
+    // orden: si solo lo cambió el borrador, se aplica
+    const ids = (m, ok) => m[l].map(x => x.id).filter(id => !stay.has(id) && ok.every(o => by(o, l, id))), o = ids(O, [N, B]), n = ids(N, [O, B]), b = ids(B, [O, N]);
+    if (!same(o, n) && !same(b, n)) {
+      if (same(o, b)) { const seq = N[l].filter(x => !stay.has(x.id)).map(x => by(B, l, x.id)).filter(Boolean), set = new Set(seq); B[l] = B[l].map(x => set.has(x) ? seq.shift() : x); }
+      else notes.push('El orden de ' + { groups: 'las secciones', cats: 'los grupos', items: 'los platos', promos: 'las promociones' }[l] + ' también cambió en lo publicado.');
+    }
+  });
+  // lo que el borrador eliminó, de adentro hacia afuera: no se quita nada que se haya cambiado o llenado después
+  ['promos', 'items', 'cats', 'groups'].forEach(l => O[l].forEach(was => {
+    const cur = by(B, l, was.id), kid = Object.keys(up).find(c => up[c][1] === l); if (!cur || by(N, l, was.id)) return;
+    if (diff(was, cur).length) note(cur, 'no se elimina, porque después se publicó un cambio ahí');
+    else if (kid && B[kid].some(x => x[up[kid][0]] === was.id)) note(cur, 'no se elimina, porque en lo publicado tiene ' + (l === 'cats' ? 'platos' : 'grupos') + ' que el borrador no conocía');
+    else B[l].splice(B[l].indexOf(cur), 1);
+  }));
+  return notes;
+}
+function draftInfo(dr) {
+  const prev = D;
+  try { const r = draftMenu(dr); setD(r.m); return { m: r.m, notes: r.notes, n: countChanges() }; }
+  catch (e) { console.error(e); return { m: null, notes: ['Este borrador no se pudo leer.'], n: 0 }; } finally { setD(prev); }
+}
+/* siempre se lee de nuevo de localStorage: otra pestaña pudo cambiarlo */
+function setHeld(keys, clean) {
+  const read = k => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } }, box = $('#recover'), seen = () => S.held.map(x => x.k);
+  S.held = keys.map(k => ({ k, dr: read(k) })).filter(x => x.dr && x.dr.D && Array.isArray(x.dr.D.cats)).map(x => Object.assign(x, draftInfo(x.dr))).filter(x => {
+    if (x.n || (x.dr.base && x.notes.length)) return true;
+    if (clean) localStorage.removeItem(x.k);   // ya coincide con lo publicado: no hay nada que ofrecer
+    return false;
+  }).sort((a, b) => (b.dr.at || 0) - (a.dr.at || 0));
+  box.replaceChildren(...S.held.map((x, i) => h('div', { class: 'rc' },
+    h('span', {}, (x.n ? 'Hay ' + plural(x.n, 'cambio', 'cambios') + ' sin guardar ' : 'Hay un borrador que ya no se puede aplicar, ') + (S.held.length > 1 && x.dr.at ? 'del ' + fmtDate(x.dr.at) : 'de la última vez') + '.'),
+    h('button', { type: 'button', id: i ? null : 'recoverBtn', class: 'btn dark sm', on: { click: () => recoverDraft(x) } }, x.n ? 'Recuperar cambios sin guardar' : 'Ver por qué'),
+    h('button', { type: 'button', class: 'lnkb', on: { click: () => { localStorage.removeItem(x.k); setHeld(seen()); } } }, 'Descartar borrador'))));
+  box.hidden = !S.held.length;
+}
+async function recoverDraft(x) {
+  const t = x.notes;
+  if (t.length) {
+    const ok = await ask({ title: !x.n ? 'Este borrador ya no se puede aplicar' : x.dr.base ? 'Una parte del borrador no se puede aplicar' : 'Borrador antiguo',
+      text: t.slice(0, 6).join('\n') + (t.length > 6 ? '\nY ' + (t.length - 6) + ' más.' : '') + (x.dr.base ? '\n\nEn eso se mantiene lo publicado.' : ''),
+      ok: !x.n ? 'Descartar borrador' : x.dr.base ? 'Recuperar lo demás' : 'Recuperar igual', danger: true });
+    if (!ok) return;
+  }
+  const keep = S.held.map(y => y.k).filter(k => k !== x.k), cur = x.n && S.changes;
+  if (cur) { saveDraft(); keep.push(draftKey()); draftId = newDraftId(); }   // lo que se estaba editando pasa a ser un borrador, no se pierde
+  if (x.n) { setD(x.m); undoReset(); render(); flush(); }
+  if (!x.n || localStorage.getItem(draftKey())) localStorage.removeItem(x.k);
+  setHeld(keep);
+  toast(x.n ? 'Cambios recuperados' + (cur ? '. Lo que estabas editando quedó como borrador' : '') : 'Borrador descartado');
+}
+function offerDraft() {
+  draftId = newDraftId();
+  let keys = [];
+  try {
+    // formato anterior: una sola clave por local y otra con la lista de borradores
+    [JSON.parse(localStorage.getItem(draftPre) || 'null')].concat(JSON.parse(localStorage.getItem(draftPre + ':old') || '[]')).filter(Boolean)
+      .forEach(dr => localStorage.setItem(draftPre + ':' + newDraftId(), JSON.stringify(dr)));
+    localStorage.removeItem(draftPre); localStorage.removeItem(draftPre + ':old');
+    keys = Object.keys(localStorage).filter(k => k.startsWith(draftPre + ':'));
+  } catch (e) {}
+  setHeld(keys, true);
+}
+addEventListener('storage', e => { if (D && S.held && S.held.some(x => x.k === e.key)) setHeld(S.held.map(x => x.k)); });
 /* el menú es público: se pide desde el primer momento, junto con la comprobación de sesión (en paralelo) */
 const menuPre = { t: Date.now(), m: null, p: null }; menuPre.p = fetchMenu().then(m => (menuPre.m = m), () => null);
 /* deja el panel dibujado con los datos del menú */
 function enterApp(m) {
   setBase(clone(m)); S.changes = 0;   // copia: setBase marca el objeto, y el menú precargado puede usarse otra vez si la contraseña fallaba
   document.title = (D.name || 'Menú') + ' · Administrar';
-  offerDraft();   // antes de flush(): flush borra el borrador si no hay cambios
+  offerDraft();   // antes de flush(): pasa el borrador a S.held; flush deja libre su lugar para el nuevo
   render(); flush(); hideLogin();
   try { if (!localStorage.getItem('krGuide')) setTimeout(showGuide, 700); } catch (e) {}
 }

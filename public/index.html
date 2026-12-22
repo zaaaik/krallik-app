@@ -94,9 +94,9 @@ body{overflow-wrap:anywhere}
 .veg{font-size:10px;font-weight:600;background:#dff3d6;border-radius:5px;padding:1px 5px;margin-left:6px;vertical-align:middle}
 .empty{text-align:center;color:var(--soft);padding:48px 0}
 
-.promo{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:30;max-width:520px;margin:0 auto;background:#1b1b1e;border:1px solid var(--accent);border-radius:14px;padding:10px 12px;display:flex;align-items:center;justify-content:space-between;gap:10px;text-align:left;color:var(--ink);cursor:pointer;box-shadow:0 12px 30px -12px rgba(0,0,0,.8);transition:transform .3s cubic-bezier(.2,.8,.2,1),opacity .3s}
+.promo{position:fixed;left:12px;right:12px;width:calc(100% - 24px);bottom:calc(12px + env(safe-area-inset-bottom));z-index:30;max-width:520px;margin:0 auto;background:#1b1b1e;border:1px solid var(--accent);border-radius:14px;padding:10px 12px;display:flex;align-items:center;justify-content:space-between;gap:10px;text-align:left;color:var(--ink);cursor:pointer;box-shadow:0 12px 30px -12px rgba(0,0,0,.8);transition:transform .3s cubic-bezier(.2,.8,.2,1),opacity .3s,visibility .3s}
 .promo[hidden]{display:none}
-.promo.off{transform:translateY(160%);opacity:0;pointer-events:none}
+.promo.off{transform:translateY(160%);opacity:0;visibility:hidden}
 .promo .pm-t{display:flex;flex-direction:column;gap:1px;min-width:0}
 .promo .pm-t span{font-size:12px;color:var(--mute)}
 .promo .pm-t b{font-size:15px;font-weight:650}
@@ -167,7 +167,7 @@ body{padding-bottom:calc(28px + env(safe-area-inset-bottom))}
 .pw-c{display:flex;align-items:stretch;width:100%;min-height:76px;text-align:left;background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden;color:var(--ink);padding:0;transition:transform .12s,border-color .2s}
 .pw-c:hover{border-color:#3a3a3f}.pw-c:active{transform:scale(.99)}
 .pw-c.hot{border-color:var(--accent);background:#1b1b1e}
-.pw-off{flex:none;width:84px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;background:rgba(227,38,43,.2);color:#ff7a7e;padding:8px}
+.pw-off{flex:none;min-width:84px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;background:rgba(227,38,43,.2);color:#ff7a7e;padding:8px}
 .pw-off b{font-size:22px;font-weight:800;line-height:1;white-space:nowrap}
 .pw-off small{font-size:10px;font-weight:800;letter-spacing:.08em}
 .pw-c.hot .pw-off{background:var(--accent);color:#fff}
@@ -212,7 +212,10 @@ input,textarea{user-select:text;-webkit-user-select:text}
 .dtags .v{background:#26262a;color:#c9c9cf}
 .bar{background:var(--bg);border-top-color:var(--line)}
 .cta{background:var(--accent)}
-.stage{background:var(--panel)}
+/* la foto se ve entera y centrada: el recuadro toma su forma, nunca la recorta */
+.stage{height:auto;background:none;border-radius:0;overflow:visible}
+#dimg{position:static;display:block;margin:0 auto;width:min(100%,calc(min(560px,66vh) * var(--ar,1)));height:auto;border-radius:20px}
+@media (max-width:600px){#dimg{width:min(100%,calc(min(220px,27vh) * var(--ar,1)))}}
 .dlist{background:var(--panel)}
 .dextra{background:#1b1b1e;border:1px solid var(--accent)}
 /* detalle de la promoción */
@@ -303,7 +306,7 @@ html{overflow-y:scroll;scrollbar-gutter:stable}   /* la barra de desplazamiento 
 <main class="wrap" id="menu"></main>
 <p class="empty wrap" id="empty" hidden>Nada por aquí. Prueba otra búsqueda.</p>
 
-<div class="promo" id="promo" hidden></div>
+<button type="button" class="promo" id="promo" hidden></button>
 <div id="psheet" hidden role="dialog" aria-modal="true" aria-labelledby="pst">
   <div class="pbk"></div>
   <div class="pbox"><div class="pbh"><b id="pst"></b><button id="pclose" type="button" aria-label="Cerrar">&#10005;</button></div><div id="pbody"></div></div>
@@ -347,13 +350,20 @@ function applyItems(){ ITEMS = RAW.filter(i => !isOff(i) && i.n); const used = n
 const fmt = p => typeof p==='number' ? '$'+p.toLocaleString('es-CL') : (!p ? '' : (String(p)[0]==='$' ? p : '$'+p));
 const priceNum = p => { const m = /([\d.]+)/.exec(String(p||'')); if(!m) return null; const n = Number(m[1].replace(/\./g,'')); return Number.isFinite(n) ? n : null; };
 /* descuentos: cuánto baja cada plato según las promociones activas ahora mismo (la que más rebaje, si hay varias que apliquen) */
-function isPromoLive(p){ const t = nowCL(); return p.on !== false && !!p.text && (p.days||[]).includes(t.day) && t.h>=p.from && t.h<p.to; }
+/* ¿está en horario? El día marcado es el de inicio: si termina antes de la hora en que empieza (21:00 a 02:00), sigue hasta la madrugada siguiente. Con horas iguales no se activa. Misma regla en admin.html */
+function liveAt(x, t) {
+  const days = x.days || [], a = x.from, b = x.to;
+  if (a < b) return days.includes(t.day) && t.h >= a && t.h < b;
+  return a > b && ((days.includes(t.day) && t.h >= a) || (days.includes((t.day + 6) % 7) && t.h < b));
+}
+function isPromoLive(p){ return p.on !== false && !!p.text && liveAt(p, nowCL()); }
 function promoApplies(p, it){
   if(!(p.pct || p.amt) || !isPromoLive(p)) return false;
   if(it.id && (p.skip||[]).includes(it.id)) return false;
   if((p.only||[]).length) return !!it.id && p.only.includes(it.id);        /* solo platos elegidos */
   const cat = CATS.find(c=>c.id===it.c), gid = cat ? (cat.g||'') : '';
-  if(p.scopeG && p.scopeG!=='*' && p.scopeG!==gid) return false;
+  const sg = p.scopeG ?? '*';                                             /* '' = grupos sin sección; solo '*' o ausente es todo el menú */
+  if(sg!=='*' && sg!==gid) return false;
   if(p.scopeCs && p.scopeCs.length && !p.scopeCs.includes(it.c)) return false;
   return true;
 }
@@ -364,7 +374,7 @@ function priceAfter(it, price){
   (PROMO||[]).forEach(p=>{
     if(!promoApplies(p,it)) return;
     if(p.pct) best = Math.min(best, Math.round(base*(100-p.pct)/100));
-    if(p.amt) best = Math.min(best, Math.max(0, base-p.amt));
+    if(p.amt && p.amt < base) best = Math.min(best, base-p.amt);          /* un plato que cuesta lo mismo o menos que el monto conserva su precio: nunca queda en $0 */
   });
   return best;
 }
@@ -410,7 +420,7 @@ function nowCL() {
 
 /* Secciones: agrupan categorías. Una sección con días sube al inicio esos días y baja al final el resto. */
 function orderedGroups(){
-  const { day, h } = nowCL();
+  const t = nowCL();
   const catsOf = id => CATS.filter(c=>c.g===id);
   const real = GROUPS.map(g=>({...g,cats:catsOf(g.id)}));
   const loose = CATS.filter(c=>!c.g || !GROUPS.some(g=>g.id===c.g)).map(c=>({id:'x-'+c.id,name:c.name,days:[],from:0,to:24,cats:[c]}));
@@ -418,7 +428,7 @@ function orderedGroups(){
   [...real,...loose].forEach(g=>{
     if(!g.cats.length) return;
     if(g.days && g.days.length){
-      g.scheduled = true; g.today = g.days.includes(day); g.live = g.today && h>=g.from && h<g.to;
+      g.scheduled = true; g.today = g.days.includes(t.day); g.live = liveAt(g, t);
       mid.push(g);   /* el orden es siempre el del panel: una sección con días ya no sube ni baja según el día; solo muestra «Activo ahora» / «Solo lun y mar» */
     } else mid.push(g);
   });
@@ -459,6 +469,7 @@ function render(){
         const row = el('button',{className:'row'},
           el('div',{className:'l'}, el('span',{className:'nm'}, name), pbox, chev()),
           it.d ? el('div',{className:'d',textContent:it.d.replace(/\s*\n+\s*/g,' · ')}) : '');
+        row.dataset.i = it.id||'';
         row.addEventListener('click',()=>openDetail(i));
         box.append(row);
       });
@@ -589,19 +600,25 @@ tabsEl.addEventListener('click',e=>{
   }
 });
 
-/* promociones: las activas ahora (A), las que empiezan hoy o mañana (F) y el detalle al tocar (E) */
+/* promociones: las activas ahora y el detalle al tocar */
 const DAYS_LONG = ['Domingo','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'];
 const hhmm = n => String(n).padStart(2,'0')+':00';
 function joinDays(days){ const n = (days||[]).map(d=>DAYS_LONG[d]); if(n.length===0 || n.length===7) return 'Todos los días'; return n.length>1 ? n.slice(0,-1).join(', ')+' y '+n[n.length-1] : n[0]; }
 function promoWhere(p){
-  if((p.only||[]).length){ const names = p.only.map(id=>(RAW.find(i=>i.id===id)||{}).n).filter(Boolean); return names.length && names.length<=3 ? names.join(', ') : p.only.length+' platos'; }
-  if(!p.scopeG || p.scopeG==='*') return 'Todo el menú';
+  if((p.only||[]).length){ const names = p.only.map(id=>(RAW.find(i=>i.id===id)||{}).n).filter(Boolean); return !names.length ? '' : names.length<=3 ? names.join(', ') : p.only.length+' platos'; }
+  if((p.scopeG ?? '*')==='*') return 'Todo el menú';
   const g = GROUPS.find(x=>x.id===p.scopeG), cs = (p.scopeCs||[]).map(id=>(ALLCATS.find(c=>c.id===id)||{}).name).filter(Boolean);
-  return cs.length ? cs.join(', ') : (g ? g.name : 'Todo el menú');
+  if(cs.length) return cs.join(', ');
+  if((p.scopeCs||[]).length || (p.scopeG && !g)) return '';               /* lo elegido ya no está en la carta */
+  return g ? g.name : ALLCATS.filter(c=>!c.g).map(c=>c.name).join(', ');
 }
 const promoTitle = p => p.title || p.text;
-function promoOffText(p){ return p.pct ? p.pct+'% de descuento' : p.amt ? fmt(p.amt)+' menos en cada plato' : ''; }
-/* promociones de la semana: fila de días (los que tienen promo, hoy y el elegido) y debajo las promos de ese día como cupones */
+function promoOffText(p){
+  if(p.pct && p.amt) return p.pct+'% o '+fmt(p.amt)+' menos, lo que más rebaje';   /* el panel ya no deja poner los dos: solo promos antiguas */
+  if(p.pct || !p.amt) return p.pct ? p.pct+'% de descuento' : '';
+  const some = ITEMS.some(it=>promoApplies(p,it) && [it.p].concat((it.v||[]).map(x=>x.p)).some(x=>{ const n = priceNum(x); return n!=null && n<=p.amt; }));
+  return fmt(p.amt)+' menos en '+(some ? 'platos de más de '+fmt(p.amt) : 'cada plato');
+}
 const WEEK = [1,2,3,4,5,6,0];
 function shortDays(days){ const n = WEEK.filter(d=>(days||[]).includes(d)).map(d=>DAY_NAMES[d]); if(n.length===7) return 'Todos los días'; const s = n.length>1 ? n.slice(0,-1).join(', ')+' y '+n[n.length-1] : n[0]||''; return s.charAt(0).toUpperCase()+s.slice(1); }
 function shortWhere(p){ const w = promoWhere(p); return w.length>34 && (p.only||[]).length ? p.only.length+' platos' : w; }
@@ -625,48 +642,88 @@ function applyPromo(list){
     const big = p.pct ? [p.pct+'%','DESC.'] : p.amt ? [fmt(p.amt),'MENOS'] : ['PROMO',''];
     const c = el('button',{className:'pw-c live hot',type:'button'},
       el('span',{className:'pw-off'}, ...[el('b',{textContent:big[0]}), big[1] ? el('small',{textContent:big[1]}) : null].filter(Boolean)),
-      el('span',{className:'pw-t'}, el('b',{textContent:promoTitle(p)}), el('span',{textContent:shortWhere(p)+' · '+shortDays(p.days)}), el('em',{textContent:'Activa ahora · hasta '+hhmm(p.to)})));
-    c.addEventListener('click',()=>openPromo(p,'live'));
+      el('span',{className:'pw-t'}, el('b',{textContent:promoTitle(p)}), el('span',{textContent:[shortWhere(p), shortDays(p.days)].filter(Boolean).join(' · ')}), el('em',{textContent:'Activa ahora · hasta '+hhmm(p.to)})));
+    c.dataset.p = p.id||'';
+    c.addEventListener('click',()=>openPromo(p));
     wl.append(c);
   });
   box.append(wl);
   /* abajo: barra que aparece al bajar */
-  const p0 = live[0]; PBAR = {p:p0,k:'live'};
+  const p0 = live[0]; PBAR = {p:p0};
   promoEl.replaceChildren(el('span',{className:'pm-t'}, el('span',{textContent:'Activa ahora'}), el('b',{textContent:promoTitle(p0)+(live.length>1 ? ' y '+(live.length-1)+' más' : '')})), el('span',{className:'ppill red',textContent:'Ver'}));
   promoEl.hidden = false; measurePromo();
 }
-promoEl.addEventListener('click',()=>{ if(PBAR) openPromo(PBAR.p,PBAR.k); });
+promoEl.addEventListener('click',()=>{ if(PBAR) openPromo(PBAR.p, true); });
 /* la barra de abajo solo aparece cuando las promos de arriba ya no se ven */
 new IntersectionObserver(es=>{ promoEl.classList.toggle('off', es[0].isIntersecting); },{threshold:0}).observe($('#promos'));
 const psheet = $('#psheet');
-function openPromo(p,k){
+let openP = null, pFrom = '', pBar = false;   /* promo abierta y desde dónde: su tarjeta o la barra de abajo */
+function openPromo(p, bar){
+  openP = {p, off:promoOffText(p)}; pFrom = p.id||''; pBar = !!bar; paintPromo();
+  psheet.hidden = false; requestAnimationFrame(()=>{ if(openP) psheet.classList.add('in'); });
+  document.documentElement.style.overflow = 'hidden';
+  history.scrollRestoration = 'manual'; history.pushState({p:1},'');
+  $('#pclose').focus();
+}
+function paintPromo(){
+  const {p,off} = openP, t = nowCL(), today = (p.days||[]).includes(t.day);
   $('#pst').textContent = promoTitle(p);
   const body = $('#pbody'); body.replaceChildren();
   if(p.text && p.text !== promoTitle(p)) body.append(el('p',{className:'pbt',textContent:p.text}));
   const row = (a,b) => b ? body.append(el('div',{className:'pbr'}, el('span',{textContent:a}), el('b',{textContent:b}))) : 0;
-  row('Descuento', promoOffText(p));
+  row('Descuento', off);
   row('Días', joinDays(p.days));
-  row('Horario', hhmm(p.from)+' a '+hhmm(p.to));
+  row('Horario', hhmm(p.from)+' a '+hhmm(p.to)+(p.from>p.to && p.to ? ' del día siguiente' : ''));
   row('Aplica a', promoWhere(p));
-  if(k==='live') row('Ahora','Activa'); else if(k==='soon') row('Ahora','Empieza hoy a las '+hhmm(p.from)); else row('Próxima vez', nextStartText(p));
-  psheet.hidden = false; requestAnimationFrame(()=>psheet.classList.add('in'));
-  $('#pclose').focus();
+  if(isPromoLive(p)) row('Ahora','Activa'); else if(today && t.h<p.from) row('Ahora','Empieza hoy a las '+hhmm(p.from)); else { row('Ahora','Terminó'); row('Próxima vez', nextStartText(p)); }
 }
-function closePromo(){ psheet.classList.remove('in'); setTimeout(()=>{ if(!psheet.classList.contains('in')) psheet.hidden = true; },260); }
-$('#pclose').addEventListener('click',closePromo);
-psheet.querySelector('.pbk').addEventListener('click',closePromo);
-addEventListener('keydown',e=>{ if(e.key==='Escape' && !psheet.hidden){ e.stopPropagation(); closePromo(); } },true);
+function closePromo(){
+  if(!openP) return; openP = null;
+  document.documentElement.style.overflow = '';
+  const card = (pBar && !promoEl.hidden && !promoEl.classList.contains('off') && promoEl) || [...document.querySelectorAll('#promos .pw-c')].find(c=>c.dataset.p===pFrom) || $('#tabs a.on') || $('#tabs a');   /* si la promo terminó, su tarjeta ya no está */
+  if(card) card.focus({preventScroll:true});
+  psheet.classList.remove('in'); setTimeout(()=>{ if(!psheet.classList.contains('in')) psheet.hidden = true; },260);
+}
+/* cerrar vuelve atrás en el historial, igual que el botón del teléfono: una sola entrada por promo abierta */
+function backPromo(){ if(!openP) return; closePromo(); if(history.state && history.state.p) history.back(); }
+$('#pclose').addEventListener('click',backPromo);
+psheet.querySelector('.pbk').addEventListener('click',backPromo);
+addEventListener('keydown',e=>{
+  if(!openP) return;
+  if(e.key==='Escape'){ e.stopPropagation(); backPromo(); }
+  else if(e.key==='Tab'){ e.preventDefault(); $('#pclose').focus(); }   /* la X es el único control */
+},true);
 
 /* la carta puede quedar abierta horas: cada 30 s se revisa si cambió la promoción activa o el orden de secciones por horario (hora de Chile) */
 const sigNow = () => orderedGroups().map(g => g.id + (g.live ? '*' : '') + (g.today ? '+' : '')).join('|')
   + '#' + (PROMO||[]).filter(isPromoLive).map(p => p.id + ':' + p.pct + ':' + p.scopeG + ':' + (p.scopeCs||[]).join('+')).join(',');
+let stale = false;   /* la lista quedó atrasada mientras había un plato abierto: se redibuja al cerrarlo */
+const detailOpen = () => !detail.hidden && !detail.classList.contains('out');
+/* cambia algo de la página sin que se mueva lo que el cliente está mirando: se fija la primera fila visible bajo la barra (arriba de todo, solo se conserva la altura) */
+function keepPlace(fn){
+  const y = scrollY, line = nav.getBoundingClientRect().bottom, act = document.activeElement, foc = act && act.closest('#menu .row') ? act.dataset.i : '';
+  const row = nav.getBoundingClientRect().top > 1 ? null : [...$('#menu').querySelectorAll('.row')].find(r=>r.offsetParent && r.getBoundingClientRect().bottom > line);
+  const id = row && row.dataset.i, top = row && row.getBoundingClientRect().top, mh = document.body.style.minHeight;
+  const find = x => x ? $('#menu .row[data-i="'+CSS.escape(x)+'"]') : null;
+  document.body.style.minHeight = document.documentElement.scrollHeight+'px';   /* al vaciar la lista la página se acorta un instante: así no salta */
+  fn();
+  const now = find(id), to = now && now.offsetParent ? scrollY + now.getBoundingClientRect().top - top : y;
+  if(Math.abs(to - scrollY) > 1) scrollTo({top:to, behavior:'instant'});
+  document.body.style.minHeight = mh;
+  const f = find(foc); if(f) f.focus({preventScroll:true});
+  spy();
+}
 function refreshSchedule(){
-  const os = offSig(); if(RAW.length && os !== OFFSIG){ OFFSIG = os; applyItems(); if(detail.hidden && !$('#q').value.trim()) render(); }
-  if(!GROUPS.length && !CATS.length) return;
-  applyPromo(PROMO);
-  const sig = sigNow(); if(sig === SIG) return; SIG = sig;
-  if(detail.hidden && !$('#q').value.trim()) render();
-  else if(openIt) fillPrice($('#dp'), openIt);   // con el detalle abierto no se recarga la lista, pero el precio sí se actualiza solo
+  if(openP) paintPromo();
+  const os = offSig(), back = RAW.length && os !== OFFSIG;
+  if(back){ OFFSIG = os; applyItems(); }
+  if(!back && !GROUPS.length && !CATS.length) return;
+  keepPlace(()=>{
+    applyPromo(PROMO);
+    const sig = sigNow(); if(sig === SIG && !back) return; SIG = sig;
+    if(!detailOpen()){ render(); return; }
+    stale = true; if(openIt) fillPrice($('#dp'), openIt);   // con el detalle abierto no se recarga la lista, pero el precio sí se actualiza solo
+  });
 }
 setInterval(refreshSchedule, 30000);
 let MENUSIG = '';
@@ -761,6 +818,7 @@ function openDetail(i, fromPop){
   const has3d = !!curM, hasImg = !!it.img;
   /* el plato se ve solo con su foto; la realidad aumentada (si tiene modelo) se activa con el botón de abajo */
   dimg.onerror = ()=>{ if(openIt === it){ dimg.hidden = true; dph.hidden = false; $('#stage').hidden = true; } }; /* foto rota: se oculta el recuadro */
+  dimg.style.removeProperty('--ar'); dimg.onload = ()=>{ if(dimg.naturalHeight) dimg.style.setProperty('--ar', dimg.naturalWidth/dimg.naturalHeight); };
   if(hasImg){ dimg.loading = 'eager'; dimg.alt = it.n; dimg.src = it.img; dimg.hidden = false; dph.hidden = true; }
   else { dimg.removeAttribute('src'); dimg.hidden = true; dph.hidden = false; }
   $('#stage').hidden = !hasImg; $('#arbar').hidden = !(has3d && AR_ALLOWED);
@@ -768,17 +826,18 @@ function openDetail(i, fromPop){
   clearTimeout(dTimer); detail.classList.remove('out'); detail.classList.remove('in'); detail.hidden = false; detail.scrollTop = 0;
   void detail.offsetWidth; detail.classList.add('in');
   document.body.style.overflow = 'hidden';
-  if(!fromPop) history.pushState({d:1},'');
+  if(!fromPop){ history.scrollRestoration = 'manual'; history.pushState({d:1},''); }   /* al volver, la altura la decide keepPlace, no el navegador */
 }
 let dTimer = 0;
 function closeDetail(){
   document.body.style.overflow = '';
   if(detail.hidden || detail.classList.contains('out')) return;
   detail.classList.remove('in'); detail.classList.add('out');
+  if(stale){ stale = false; keepPlace(render); }
   clearTimeout(dTimer); dTimer = setTimeout(()=>{ detail.hidden = true; detail.classList.remove('out'); }, 200);
 }
 $('#back').addEventListener('click',()=>{ if(history.state && history.state.d) history.back(); else closeDetail(); });
-addEventListener('popstate',()=>{ if(!detail.hidden) closeDetail(); });
+addEventListener('popstate',()=>{ closePromo(); if(!detail.hidden) closeDetail(); history.scrollRestoration = 'auto'; });
 addEventListener('keydown',e=>{ if(e.key==='Escape' && !detail.hidden) $('#back').click(); });
 
 /* ---------- cámara (realidad aumentada) ----------

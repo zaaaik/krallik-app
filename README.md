@@ -22,18 +22,19 @@ Lo que se publica en el panel aparece solo en la carta que ven los clientes. Sin
 ### Carta para los clientes
 - Diseño oscuro en negro y rojo, pensado primero para el celular y bueno también en computador.
 - Secciones y grupos con navegación fija, y buscador.
-- **Promociones arriba:** la que está activa ahora, las que empiezan más tarde y las de mañana. Al tocar una se ve el detalle (descuento, días, horario y a qué aplica).
+- **Promociones arriba:** solo las que están activas en ese momento. Al tocar una se ve el detalle (descuento, días, horario y a qué aplica).
 - **Se actualiza sola** cada 20 segundos con lo publicado en el panel, sin recargar la página.
 - Los platos agotados se ocultan y **vuelven solos** cuando termina el plazo.
 - Detalle del plato con foto y precios por variante.
 
 ### Panel para el dueño
-- **Inicio:** visitas, escaneos del QR y platos más vistos.
+- **Inicio** (en computador, **Resumen**): visitas, escaneos del QR y platos más vistos.
 - **Mi carta:** secciones y grupos en árbol, arrastrar para ordenar o mover, selección múltiple con barra de acciones, deshacer y rehacer.
+- **Borrador:** lo que quedó sin publicar en ese navegador se puede recuperar al volver.
 - **Agotar con duración:** hasta el cierre, 4 horas, 1 semana, una fecha y hora, o hasta que el dueño lo reponga.
 - **Cambio de precios en bloque:** subir o bajar por %, sumar o restar un monto, o fijar un precio, con vista previa y redondeo.
 - **Editor de plato:** foto, varios precios con nombre (Con papas / Sin papas, Simple / Doble…), veggie, descripción y notas.
-- **Promociones:** descuento en % o en monto, días, horario, y a qué grupos o platos aplica.
+- **Promociones:** hasta 30, con descuento en % o en monto, días, horario (puede pasar de medianoche), y a qué grupos o platos aplica.
 - **Código QR:** pantalla propia para copiar el enlace, descargar la imagen y ver los escaneos de los últimos 30 días.
 - **Guía rápida:** lista de tareas y recorrido que oscurece todo lo demás y marca qué tocar. Se puede saltar.
 - **Respaldo:** las últimas 30 versiones del menú, restaurables desde Ajustes.
@@ -107,7 +108,7 @@ El menú de cada local es un JSON guardado en SQLite:
 | `promos` | **Promociones**: reglas de descuento con días, horario y alcance |
 | `close` | **Hora de cierre** (0–23), usada en "agotado hasta el cierre". Por defecto 02:00 |
 
-El orden de la carta del cliente es siempre el mismo que se ve en el panel. Los cambios se publican con **Guardar**.
+El orden de la carta del cliente es siempre el mismo que se ve en el panel. Los cambios se publican con **Publicar** (en celular y tablet, **Guardar**).
 
 ---
 

@@ -89,6 +89,16 @@ const dimsOf = v => Array.isArray(v) && v.length === 3 && v.every(n => typeof n 
 const hooks = { afterSave: null }; // el servidor lo usa para limpiar fotos huérfanas
 const hourOf = (v, def) => { const n = Number(v); return Number.isFinite(n) ? Math.min(24, Math.max(0, Math.round(n))) : def; };
 const daysOf = v => [...new Set((Array.isArray(v) ? v : []).map(Number).filter(n => Number.isInteger(n) && n >= 0 && n <= 6))];
+const idOf = v => String(v ?? '').replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 40);
+const idsOf = v => [...new Set((Array.isArray(v) ? v : []).filter(x => typeof x === 'string').map(idOf).filter(Boolean))].slice(0, 400);
+// lo que clean() borraría sin avisar: se revisa antes de publicar desde el panel (respaldos y menús antiguos siguen pasando solo por clean)
+const PROMO_MAX = 30;
+function promosError(d) {
+  const list = (Array.isArray(d && d.promos) ? d.promos : []).filter(p => p && typeof p === 'object');
+  if (list.length > PROMO_MAX) return 'Hay más de ' + PROMO_MAX + ' promociones. Elimina las que sobran.';
+  const p = list.find(x => !str(x.text, 200));
+  return p ? 'A la promoción «' + (str(p.title, 80) || 'sin título') + '» le falta el texto.' : '';
+}
 function clean(d) {
   // secciones: agrupan categorías. Con días, la sección se destaca solo esos días.
   const groups = [], gids = new Set();
@@ -130,29 +140,30 @@ function clean(d) {
   const rawPromos = Array.isArray(d.promos) ? d.promos
     : (d.promo && typeof d.promo === 'object' ? [{ ...d.promo, text: d.promo.liveText || d.promo.text, on: true }] : []);
   const promos = [], pids = new Set();
-  for (const p of rawPromos.slice(0, 30)) {
+  for (const p of rawPromos.slice(0, PROMO_MAX)) {
     if (!p || typeof p !== 'object') continue;
     const text = str(p.text, 200); if (!text) continue;
     let id = typeof p.id === 'string' ? p.id.replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 40) : '';
     if (!id || pids.has(id)) id = crypto.randomBytes(6).toString('hex');
     pids.add(id);
     // descuento: '*' = todo el menú, '' = sin sección, o el id de una sección; las subcategorías (si hay) deben ser de esa sección
-    let scopeG = typeof p.scopeG === 'string' ? p.scopeG : '*';
-    if (scopeG !== '*' && scopeG !== '' && !gids.has(scopeG)) scopeG = '*';
+    let scopeG = typeof p.scopeG !== 'string' || p.scopeG === '*' ? '*' : idOf(p.scopeG);
     const rawCs = Array.isArray(p.scopeCs) ? p.scopeCs : (typeof p.scopeC === 'string' && p.scopeC ? [p.scopeC] : []);   // datos antiguos: una sola subcategoría
-    const csSeen = new Set();
-    const scopeCs = scopeG === '*' ? [] : rawCs.filter(c => {
-      if (typeof c !== 'string' || csSeen.has(c)) return false;
-      const cat = cats.find(x => x.id === c);
-      if (!cat || (cat.g || '') !== scopeG) return false;
-      csSeen.add(c); return true;
-    });
+    // si los grupos elegidos que quedan están todos en una misma sección, la promoción los sigue a esa sección
+    const chosenCs = idsOf(rawCs), secOf = new Map(cats.map(c => [c.id, c.g]));
+    const secs = new Set(chosenCs.filter(c => secOf.has(c)).map(c => secOf.get(c)));
+    if (secs.size === 1) scopeG = [...secs][0];
+    const okCs = chosenCs.filter(c => secOf.get(c) === scopeG);
     const pct = Math.round(Number(p.pct)) || 0;
     const amt = Math.round(Number(p.amt)) || 0;   // descuento fijo en pesos por plato (p. ej. -$1.000)
-    const idList = v => [...new Set((Array.isArray(v) ? v : []).filter(x => typeof x === 'string' && iids.has(x)))].slice(0, 400);
-    const only = idList(p.only), skip = idList(p.skip);   // solo estos platos / todos menos estos
+    const chosen = idsOf(p.only), okOnly = chosen.filter(x => iids.has(x)), skip = idsOf(p.skip).filter(x => iids.has(x));   // solo estos platos / todos menos estos
+    // si ya no queda nada de lo elegido, se apaga y conserva lo elegido: una lista vacía significaría "todo" y ampliaría el descuento.
+    // Sin descuento (solo mensaje) sigue encendida: el alcance no le afecta
+    const lost = (pct > 0 || amt > 0) && (chosen.length ? !okOnly.length : chosenCs.length ? !okCs.length
+      : scopeG !== '*' && !(scopeG ? gids.has(scopeG) : cats.some(c => !c.g)));
+    const scopeCs = okCs.length ? okCs : chosenCs, only = okOnly.length ? okOnly : chosen;
     promos.push({
-      id, title: str(p.title, 80), text, on: p.on !== false, days: daysOf(p.days), from: hourOf(p.from, 18), to: hourOf(p.to, 23),
+      id, title: str(p.title, 80), text, on: p.on !== false && !lost, days: daysOf(p.days), from: hourOf(p.from, 18), to: hourOf(p.to, 23),
       pct: Math.min(90, Math.max(0, pct)), ...(amt > 0 ? { amt: Math.min(1000000, amt) } : {}), scopeG, scopeCs,
       ...(only.length ? { only } : {}), ...(skip.length ? { skip } : {}),
     });
@@ -285,6 +296,6 @@ module.exports = {
   splitNotes,
   verifyPasswordAsync,
   titleCase, priceOf, hit, statsFor,
-  db, DATA_DIR, IMG_RE, GLB_RE, hooks, hashPassword, verifyPassword, randomPassword, sessionSecret, clean, validSlug,
+  db, DATA_DIR, IMG_RE, GLB_RE, hooks, hashPassword, verifyPassword, randomPassword, sessionSecret, clean, promosError, validSlug,
   getRestaurant, listRestaurants, createRestaurant, saveMenu, setPassword, ensureGroups, listVersions, restoreVersion,
 };

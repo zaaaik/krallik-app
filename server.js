@@ -246,7 +246,9 @@ async function handle(req, res) {
     if (action === 'me' && method === 'GET') return json(res, 200, { ok: 1, name: r.name });
     if (action === 'stats' && method === 'GET') return json(res, 200, store.statsFor(slug, Number(url.searchParams.get('days'))));
     if (action === 'menu' && method === 'PUT') {
-      const saved = store.saveMenu(slug, await readBody(req, 4 * 1024 * 1024));
+      const menu = await readBody(req, 4 * 1024 * 1024), bad = store.promosError(menu);
+      if (bad) return json(res, 400, { error: bad });
+      const saved = store.saveMenu(slug, menu);
       return json(res, 200, { ok: 1, items: saved.items.length });
     }
     if (action === 'upload' && method === 'POST') {
