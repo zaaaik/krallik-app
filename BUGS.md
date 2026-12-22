@@ -26,6 +26,9 @@
 | BUG-032 | 2026-12-22 | Medio | Chico | En "Cambiar precios" de varios platos, el botón Aplicar queda fuera de la pantalla | public/admin.html:3350-3358, public/admin.html:3173-3184, public/admin.html:840 | Dar alto fijo a la vista previa para que la ventana no crezca después de ubicarse | Arreglado |
 | BUG-035 | 2026-12-22 | Medio | Chico | El alta rápida toma el número final del nombre como precio ("Chivas Regal 12" queda a $12) | public/admin.html:2763 | Tomar como precio solo un número con $ o con punto de miles; si no, dejarlo en el nombre | Arreglado |
 | BUG-037 | 2026-12-22 | Medio | Chico | En la ficha, reponer y volver a apagar "Disponible" conserva el plazo anterior y el plato vuelve solo | public/admin.html:2619, public/admin.html:2718-2733 | Borrar el plazo al mover el interruptor de la ficha y actualizar el texto de agotado en la lista | Arreglado |
+| BUG-045 | 2026-12-22 | Medio | Chico | "Fijar el mismo precio" redondea a $50 y cambia el precio escrito | public/admin.html:3224-3226 | Redondear solo al subir o bajar un porcentaje y ocultar el selector en los demás tipos | Arreglado |
+| BUG-050 | 2026-12-22 | Medio | Chico | La ficha del plato no permite subir, ajustar ni quitar el modelo 3D | public/admin.html:1190, public/admin.html:2613-2639 | No es un bug: el usuario no quiere la opción de 3D disponible | Descartado |
+| BUG-052 | 2026-12-22 | Medio | Chico | Apagar "Disponible" en la ficha agota el plato sin preguntar hasta cuándo | public/admin.html:2628, public/admin.html:2656 | Preguntar el plazo en el interruptor de la ficha con ctAskOff y guardarlo también en el plato nuevo | Arreglado |
 | BUG-007 | 2026-12-21 | Medio | Medio | Un horario que cruza la medianoche se publica y nunca se activa | public/index.html:350, public/admin.html:1750, public/admin.html:1797 | Admitir el cruce: el día marcado es el de inicio y sigue hasta la madrugada siguiente | Arreglado |
 | BUG-012 | 2026-12-21 | Medio | Medio | Ctrl+Z no deshace promos y puede revertirlas por accidente | public/admin.html:3149-3154, public/admin.html:1418-1419, public/admin.html:1795-1849 | Crear un paso de deshacer por cada cambio, detectado al comparar con la carta anterior, y vaciar los pasos al publicar o descartar | Arreglado |
 | BUG-023 | 2026-12-21 | Medio | Medio | El borrador sin guardar se pierde si se recarga otra vez sin tocar "Recuperar" | public/admin.html:3969-3973, public/admin.html:1470-1474 | Guardar aparte los borradores anteriores y, al recuperarlos, aplicar solo sus cambios sobre lo publicado | Arreglado |
@@ -55,6 +58,12 @@
 | BUG-041 | 2026-12-22 | Bajo | Chico | Con un solo cambio, el aviso de descartar dice "Se perderán 1 cambio" | public/admin.html:1673 | Elegir "Se perderá" o "Se perderán" según S.changes | Arreglado |
 | BUG-042 | 2026-12-22 | Bajo | Chico | Al quitar un grupo con 1 plato, el selector habla en plural ("con ellos", "y sus platos") | public/admin.html:3491 | Elegir el título y la opción en singular cuando el grupo tiene 1 plato | Arreglado |
 | BUG-043 | 2026-12-22 | Bajo | Chico | El buscador de Inicio tacha un plato cuyo plazo de agotado ya venció, con el interruptor encendido | public/admin.html:2308, public/admin.html:2102 | Usar offNow en la clase de la fila y en el filtro de la vista previa | Arreglado |
+| BUG-046 | 2026-12-22 | Bajo | Chico | En "Cambiar precios", las flechas sobre un selector mueven el foco a los botones en vez de cambiar la opción | public/admin.html:3387-3393 | En ctPopKey, dejar pasar las flechas en selectores y campos que no sean de búsqueda | Arreglado |
+| BUG-047 | 2026-12-22 | Bajo | Chico | Sin conexión o con el servidor caído, el panel avisa "Failed to fetch" | public/admin.html:1047-1057, public/admin.html:1098, public/admin.html:1677 | Convertir el rechazo de fetch en un aviso en español y decir que los cambios siguen en este equipo | Arreglado |
+| BUG-048 | 2026-12-22 | Bajo | Chico | En el cuadro rojo del grupo, una opción con precio y sin nombre se descarta sin aviso | public/admin.html:3981, public/admin.html:4016 | Contar como cambio las filas con precio y, al guardar, pedir el nombre | Arreglado |
+| BUG-049 | 2026-12-22 | Bajo | Chico | Con 1 plato, "Duplicar con sus platos", su aviso y la confirmación de Quitar en "Ajustes del grupo" usan plural | public/admin.html:3518, public/admin.html:3471, public/admin.html:4024 | Elegir las tres frases en singular cuando el grupo tiene 1 plato | Arreglado |
+| BUG-051 | 2026-12-22 | Bajo | Chico | En celular, al guardar un plato nuevo sin nombre el aviso queda fuera de la pantalla | public/admin.html:2650, public/admin.html:2669 | En commitNew, mostrar el mismo texto también con toast() | Arreglado |
+| BUG-044 | 2026-12-22 | Bajo | Medio | El panel abierto sigue mostrando agotado un plato cuyo plazo ya venció | public/admin.html:3115, public/admin.html:1423 | Temporizador que detecte plazos vencidos y repinte solo lo que muestra disponibilidad, sin cambiar los datos | Arreglado |
 
 ## Detalle
 
@@ -1041,7 +1050,7 @@
   - Desde arriba, con clics reales: el aviso se ve sobre la barra inferior y el cursor queda en Nombre.
   - Desde abajo del todo, con clic por JavaScript: la ficha sube al campo (top 117 px).
   - El servidor no recibió ningún plato sin nombre. Al reescribir el nombre, sale sin cambios pendientes.
-- **Pendiente, sin arreglar y sin registro propio:** al agregar un plato en celular con el nombre vacío, "El nombre es obligatorio." también queda fuera de la pantalla (y=975 con alto 812). Es el flujo `commitNew` (public/admin.html:2650), que no se tocó; la mejor solución es agregar `toast()` con el mismo texto. No está cubierto por BUG-042 ni BUG-043. El mensaje "Elige un grupo." (2651) usa el mismo recurso, sin probar.
+- **Pendiente, sin arreglar y sin registro propio:** al agregar un plato en celular con el nombre vacío, "El nombre es obligatorio." también queda fuera de la pantalla (y=975 con alto 812). Es el flujo `commitNew` (public/admin.html:2650), que no se tocó; la mejor solución es agregar `toast()` con el mismo texto. No está cubierto por BUG-042 ni BUG-043. El mensaje "Elige un grupo." (2651) usa el mismo recurso, sin probar. Registrado después como BUG-051.
 
 ### BUG-037 · En la ficha del plato, reponer y volver a apagar "Disponible" conserva el plazo de agotado anterior
 - **Pasos:**
@@ -1192,7 +1201,7 @@
   - Redactar sin verbo concordado ("Cambios sin guardar que se perderán: 1"): suena peor y cambia un texto que en plural está bien.
 - **Riesgo y cómo probarlo:** riesgo muy bajo, solo cambia el texto. Probar "Descartar" con 1 cambio y con 2.
 - **Otros casos de concordancia:** el de "1 plato agotados" (línea 3178) está en BUG-040. Vistos en el código y sin probar: el aviso al quitar un grupo con un solo plato diría "y sus 1 platos" (línea 3467), y al moverlo, "moviste 1 platos" (línea 3470).
-- **Misma causa que:** Ninguno
+- **Misma causa que:** BUG-042 y BUG-049 (texto fijo en plural)
 - **Gravedad:** Bajo, igual que la propuesta. Es solo de redacción.
 - **Confianza:** Alta
 - **Estado:** Arreglado el 2026-12-22, probado en la app. Cambio aún sin commit ni publicado en el servidor. Las líneas citadas en los puntos anteriores y en la tabla son las de antes del arreglo.
@@ -1215,7 +1224,7 @@
   - Crear una función de concordancia para estas frases: sobra para un solo lugar.
 - **Riesgo y cómo probarlo:** riesgo muy bajo, solo cambia el texto. Probar Quitar… con un grupo de 1 plato y con uno de 2. Un grupo vacío se quita sin abrir el selector.
 - **Otros casos, vistos en el código y sin probar:** "Duplicar con sus platos" (línea 3518) y el aviso "Duplicaste el grupo «…» con sus platos" (línea 3471) también van fijos en plural.
-- **Misma causa que:** BUG-041 (texto fijo en plural). Es un resto que quedó anotado en su ficha, no una regresión
+- **Misma causa que:** BUG-041 y BUG-049 (texto fijo en plural). Es un resto que quedó anotado en la ficha de BUG-041, no una regresión
 - **Gravedad:** Bajo, igual que la propuesta. Es solo de redacción.
 - **Confianza:** Alta
 - **Estado:** Arreglado el 2026-12-22, probado en la app. Cambio aún sin commit ni publicado en el servidor. Las líneas citadas en los puntos anteriores y en la tabla son las de antes del arreglo.
@@ -1243,3 +1252,220 @@
 - **Estado:** Arreglado el 2026-12-22, probado en la app. Cambio aún sin commit ni publicado en el servidor. Las líneas citadas en los puntos anteriores y en la tabla son las de antes del arreglo.
 - **Arreglo aplicado:** en public/admin.html, `pvGroups` (~2102) y el buscador de Inicio (~2308) usan `offNow`.
 - **Prueba:** copia en 127.0.0.1:3100, manejando la interfaz con JavaScript. Se reprodujo antes de cambiar. Con el plazo vencido (simulado poniendo `until` un minuto atrás) la fila sale sin tachar y el plato entra en la vista previa; los agotados vigentes y sin plazo siguen tachados y fuera de ella.
+
+### BUG-044 · El panel abierto sigue mostrando agotado un plato cuyo plazo ya venció
+- **Pasos:**
+  1. Entrar al admin en computador, ir a Carta > Promos y marcar 2 platos.
+  2. Agotar > "Elegir fecha y hora…" con 2 minutos de adelanto, y Publicar.
+  3. Esperar a que pase la hora sin tocar nada.
+- **Pasa / debería pasar:**
+  - Pasa: a las 10:29:30 (plazo 10:29) las filas siguen tachadas, con el interruptor apagado y el texto "Agotado hasta hoy 10:29". La carta pública ya los muestra disponibles.
+  - Debería: verse disponibles sin recargar.
+  - Confirmado en la app por quien reporta.
+- **Causa raíz:** public/admin.html:3115. `offNow` es correcta, pero solo se evalúa al dibujar y nada redibuja al vencer el plazo. El único `setInterval` del panel (4284) actualiza el texto de "último cambio". La limpieza de plazos vencidos (1423) ocurre solo al cargar la carta. La carta pública sí se refresca sola (public/index.html:728 y 748).
+- **Otros lugares con el mismo error:** visto en el código, sin probar. Todo lo que usa `offNow` queda igual hasta el siguiente redibujado:
+  - Lista de computador y tablet, ficha del plato y botón "Reponer" de la barra de elegidos.
+  - Tarjetas de Carta en celular y su pantalla de edición.
+  - Inicio: contador y lista "Agotados ahora", y resultados del buscador.
+  - Vista previa de la carta.
+- **Mejor solución:** en public/admin.html, un temporizador (cada 15 s, y también al volver a la pestaña con `visibilitychange`) que busque platos con `off` y `until` vencido que aún no haya repintado. Si hay alguno, repintar solo lo visible, sin modificar `it.off` ni `it.until`:
+  - Lista y ficha: `syncRows(it)` y `syncEditor(it)`; además `ctSyncSel()` y `renderPreview()`. `paintPrice` (1392) no pisa el campo que tiene el foco.
+  - `syncEditor` solo actúa si el plato es `S.selK`, que en celular no se fija al abrir `#editar`: ahí actualizar `#edOn` según el plato de la dirección.
+  - Carta en celular: `drawDishes()`, dejándolo para la vuelta siguiente si hay un precio en edición (`.p-edit`) o un arrastre (`.dragging`).
+  - Inicio: `drawAgot` y `drawRes` son locales de `scrHome`; hay que dejarlas accesibles (por ejemplo, en `S`) para llamarlas desde el temporizador. Así no se pierde lo escrito en el buscador.
+- **Descartadas:**
+  - Llamar a `render({ keep: true })` al vencer: son pocas líneas, pero reconstruye la pantalla, borra lo escrito en el buscador de Inicio, vuelve a pedir las estadísticas y puede interrumpir una edición.
+  - Poner `off = 0` y borrar `until` con el temporizador, como en 1423: cambia los datos frente a lo publicado (`iSig`, 1464) y puede marcar cambios sin guardar que nadie hizo. Tampoco redibuja por sí solo.
+- **Riesgo y cómo probarlo:** riesgo bajo a medio, porque repinta mientras alguien puede estar usando el panel. Probar con un plazo de 2 minutos:
+  - Lista, ficha, Inicio, vista previa y celular pasan a disponible sin recargar.
+  - No aparece "cambios sin guardar".
+  - Con un precio a medio escribir o texto en el buscador de Inicio, no se pierde nada.
+  - Los agotados vigentes y sin plazo siguen igual.
+- **Misma causa que:** Ninguno. No es repetición ni regresión de BUG-043 (ahí el buscador usaba `it.off` al construir la fila) ni de BUG-037 (interruptor de la ficha).
+- **Gravedad:** Bajo, igual que la propuesta. La carta que ve el cliente es correcta y al recargar el panel se corrige.
+- **Confianza:** Alta
+- **Estado:** Arreglado el 2026-12-22, probado en la app. Cambio aún sin commit. Las líneas citadas en los puntos anteriores y en la tabla son las de antes del arreglo.
+- **Arreglo aplicado:** en public/admin.html, `paintExpired()` corre cada 15 s y en `visibilitychange` (final del script) y repinta lo que muestra disponibilidad, sin tocar `it.off` ni `it.until`. `scrHome` deja su redibujado en `S.homeRedraw`.
+- **Prueba:** copia en 127.0.0.1:3100, con JavaScript sobre la interfaz, sin errores de consola.
+  - Lista y ficha con el temporizador real.
+  - Buscador de Inicio sin perder lo escrito.
+  - Ficha y tarjetas en celular.
+  - Un agotado vigente no cambia y no se marcan cambios.
+- **No probado:** que el repintado se aplace con un precio a medio escribir o durante un arrastre.
+
+### BUG-045 · "Fijar el mismo precio" redondea a $50 por defecto y cambia el precio escrito
+- **Pasos:**
+  1. En el admin (computador), ir a Carta y marcar 3 platos.
+  2. Precios > "Fijar el mismo precio" > escribir 4990.
+- **Pasa / debería pasar:**
+  - Pasa: la vista previa muestra $4.500 → $5.000 y al aplicar quedan en $5.000.
+  - Debería: quedar en $4.990. El redondeo tiene sentido en porcentajes.
+  - Confirmado en la app por quien reporta.
+- **Causa raíz:** public/admin.html:3215, el selector de redondeo parte en '50' para todos los tipos de cambio, y `calc` (3221) lo aplica también a 'set'.
+  - Mismo error en "Sumar un monto" y "Restar un monto" ($4.500 + 490 da $5.000 en vez de $4.990). Visto en el código, sin probar.
+  - No se encontraron otros lugares: `ctPriceDialog` es el único cambio de precios en bloque.
+- **Mejor solución:** en public/admin.html, redondear solo en los porcentajes: en `calc`, `const r = isPct() ? +rnd.value : 0;`, y en `draw`, `rnd.hidden = !isPct();`. Así el precio fijado o el monto escrito se respetan y no se muestra una opción sin efecto.
+- **Descartadas:**
+  - Cambiar a "Sin redondear" al elegir un tipo que no es porcentaje: pisa la elección del usuario, hay que restaurarla al volver y permite redondear el precio escrito.
+  - Partir en "Sin redondear" para todos: deja precios poco limpios en los porcentajes.
+  - Quitar el redondeo solo en 'set': sumar y restar montos seguirían alterando lo escrito.
+- **Riesgo y cómo probarlo:** riesgo bajo; solo afecta a esta ventana. Sumar o restar ya no permitirá redondear. Probar 4990 al fijar, 490 al sumar y restar, un porcentaje con cada redondeo, cambiar de tipo y volver, y platos con variantes.
+- **Misma causa que:** Ninguno. BUG-032 es la misma ventana, pero otro error
+- **Gravedad:** Medio, igual que la propuesta. Puede publicar un precio distinto al escrito; la vista previa lo muestra antes de aplicar.
+- **Confianza:** Alta
+- **Arreglado (2026-12-22):** en `ctPriceDialog` (public/admin.html:3224-3226) el redondeo solo aplica a porcentajes y el selector se oculta en los demás tipos. Probado en una copia en 127.0.0.1:3100, con JavaScript sobre la interfaz: fijar 4990 queda en $4.990; sumar y restar 490 dan el monto exacto; el porcentaje con cada redondeo; cambiar de tipo y volver.
+
+### BUG-046 · En "Cambiar precios", las flechas sobre un selector mueven el foco a los botones en vez de cambiar la opción
+- **Pasos:**
+  1. En el admin (computador), ir a Carta y marcar platos.
+  2. Precios > escribir 5 > Shift+Tab (foco en "Tipo de cambio") > flecha abajo.
+- **Pasa / debería pasar:**
+  - Pasa: la opción no cambia y el foco salta a "Cancelar"; con otra flecha, a "Aplicar", y un Enter aplicaría el cambio.
+  - Debería: las flechas cambian la opción del selector.
+  - Confirmado en la app por quien reporta.
+- **Causa raíz:** public/admin.html:3387-3393, `ctPopKey` escucha en `document` en fase de captura y, con ArrowUp o ArrowDown, anula la acción normal y mueve el foco entre los botones, sin mirar qué elemento tiene el foco.
+  - Visto en el código, sin probar: pasa igual en "Redondeo", en el campo "Valor" y en el `datetime-local` de "Elegir fecha y hora" (3133), donde las flechas deberían cambiar el día o la hora.
+- **Mejor solución:** dentro del `if` de las flechas en `ctPopKey`, antes de buscar los botones: `if (e.target.matches && e.target.matches('select,input:not([type=search])')) return;`. Cubre los tres casos y conserva las flechas en los menús y en el buscador de destinos (3432).
+- **Descartadas:**
+  - Exceptuar solo `select`: deja el fallo en la fecha y hora.
+  - Manejar las flechas solo si el foco ya está en un botón: rompe bajar del buscador a la lista con la flecha.
+  - Activarlas solo en las ventanas de menú y selector de destino: más cambios para el mismo resultado.
+- **Riesgo y cómo probarlo:** riesgo bajo; en "Valor" las flechas dejan de saltar a los botones (se llega con Tab). Probar flechas en ambos selectores, en "Valor" y en fecha y hora; en los menús y en "Mover a" (desde el buscador y entre opciones); Escape sigue cerrando.
+- **Misma causa que:** Ninguno
+- **Gravedad:** Bajo, igual que la propuesta. Solo afecta al teclado y aplicar exige un Enter más, con "Deshacer" disponible.
+- **Confianza:** Alta
+- **Estado:** Arreglado el 2026-12-22, probado en la app. Cambio aún sin commit. Las líneas citadas en los puntos anteriores y en la tabla son las de antes del arreglo.
+- **Arreglo aplicado:** en public/admin.html, `ctPopKey` deja pasar las flechas en selectores y en campos que no son de búsqueda.
+- **Prueba:** copia en 127.0.0.1:3100, con JavaScript sobre la interfaz, sin errores de consola. Las flechas ya no se anulan y el buscador de destinos sigue igual.
+- **No probado:** con una tecla real.
+
+### BUG-047 · Sin conexión o con el servidor caído, el panel avisa "Failed to fetch"
+- **Pasos:**
+  1. En el admin, ir a Carta y cambiar un precio.
+  2. Con el servidor inaccesible (simulado haciendo que `fetch` rechace con TypeError, como Chrome), pulsar Publicar.
+- **Pasa / debería pasar:**
+  - Pasa: aviso "No se pudo guardar: Failed to fetch", que desaparece a los pocos segundos. El cambio queda como borrador.
+  - Debería: "No se pudo guardar: sin conexión con el servidor. Tus cambios siguen en este equipo."
+  - Confirmado en la app por quien reporta.
+- **Causa raíz:** public/admin.html:1047-1057, `api()` y `fetchMenu()` no capturan el rechazo de `fetch`; `save()` (1677) muestra `e.message` tal cual.
+  - Visto en el código, sin probar: igual en las fotos (`uploadBlob`, 1098; avisos en 1122 y 1148), el respaldo (1292), la restauración (1312) y los demás avisos que muestran `e.message` de `api()`, incluido el del acceso (1720, 1734). `uploadModel` (1180) ya lo trata bien.
+- **Mejor solución:** una función común que llame a `fetch` y convierta el rechazo en un error "Sin conexión con el servidor." con `status: 0`, como `uploadModel`, usada en `api`, `fetchMenu`, `uploadBlob`, respaldo y restauración. En `save()`, con `status` 0, mostrar el texto esperado y dar más tiempo al aviso.
+- **Descartadas:**
+  - Cambiar solo el `catch` de `save()`: las fotos, el acceso y las demás acciones seguirían en inglés.
+  - Comprobar `navigator.onLine`: no detecta un servidor caído con la red activa.
+- **Riesgo y cómo probarlo:** riesgo bajo; los que miran `status` 401 no cambian. Si la publicación llega a guardarse y falla la relectura (1665), el aviso no debe decir "No se pudo guardar": distinguir ese caso. Probar Publicar, subir foto, respaldo y acceso con `fetch` rechazando, y luego con conexión. Un servidor intermedio que responda 502 o 503 seguirá mostrando "Error 502" o "Error 503".
+- **Misma causa que:** Ninguno
+- **Gravedad:** Bajo, igual que la propuesta. No se pierden datos; el problema es el texto del aviso.
+- **Confianza:** Alta
+- **Estado:** Arreglado el 2026-12-22, probado en la app. Cambio aún sin commit. Las líneas citadas en los puntos anteriores y en la tabla son las de antes del arreglo.
+- **Arreglo aplicado:** en public/admin.html, la función `net()` se usa en `api`, `fetchMenu`, `uploadBlob`, respaldo y restauración. `save()` tiene un mensaje propio sin conexión y, si falla la relectura, avisa "Se publicó, pero no se pudo volver a leer la carta". `uploadModel` (3D) no se tocó.
+- **Prueba:** copia en 127.0.0.1:3100, con `fetch` simulado, sin errores de consola.
+- **No probado:** respaldo, restauración y acceso.
+
+### BUG-048 · En el cuadro rojo del grupo, una opción con precio y sin nombre se descarta sin aviso
+- **Pasos:**
+  1. En el admin, ir a Carta, menú del grupo > Ajustes del grupo > + Agregar opción.
+  2. Dejar el nombre vacío y escribir precio 500.
+  3. (a) Sin otros cambios, pulsar Escape. (b) Escribir además una descripción y pulsar Guardar.
+- **Pasa / debería pasar:**
+  - Pasa: (a) "Guardar" queda desactivado y Escape cierra sin avisar. (b) Sale "Grupo guardado" y la opción desaparece (`c.ex = []`).
+  - Debería: avisar y pedir el nombre.
+  - Confirmado en la app por quien reporta.
+- **Causa raíz:** public/admin.html:3981 (`csState`) y 4016 (submit de `csForm`) descartan toda fila sin nombre, aunque tenga precio. Por eso no cuenta como cambio ni se conserva. `exOf` (store.js:60) también filtra por nombre.
+- **Mejor solución:** en `csState`, incluir las filas con nombre o precio. En el submit, si una fila tiene precio y no nombre, no guardar, escribir en `#csWarn` "Escribe el nombre de la opción." y enfocar ese campo. Las filas totalmente vacías se siguen descartando.
+- **Descartadas:**
+  - Guardar la opción sin nombre: `exOf` la borra al publicar y habría que mostrar en la carta una opción sin texto.
+  - Cambiar solo `csState`: avisaría al cerrar, pero Guardar seguiría descartando la opción.
+- **Riesgo y cómo probarlo:** riesgo bajo; `csState` y el submit solo se usan en esta ventana. Probar (a) y (b), una fila totalmente vacía (se descarta sin aviso), completar el nombre y guardar, y quitar la fila con ✕.
+- **Misma causa que:** Ninguno
+- **Gravedad:** Bajo, igual que la propuesta. Se pierde poco texto y se puede volver a escribir.
+- **Confianza:** Alta
+- **Estado:** Arreglado el 2026-12-22, probado en la app. Cambio aún sin commit. Las líneas citadas en los puntos anteriores y en la tabla son las de antes del arreglo.
+- **Arreglo aplicado:** en public/admin.html, `csState` cuenta las filas con precio y, al guardar una sin nombre, sale "Escribe el nombre de la opción." y se enfoca el campo.
+- **Prueba:** copia en 127.0.0.1:3100, con JavaScript sobre la interfaz, sin errores de consola. Probados los casos (a), (b) y la fila vacía.
+
+### BUG-049 · Con 1 plato, duplicar el grupo y quitarlo desde "Ajustes del grupo" usan plural
+- **Pasos:**
+  1. En el admin, ir a Carta, en un grupo con 1 plato.
+  2. Abrir el menú del grupo y elegir "Duplicar con sus platos".
+  3. En "Ajustes del grupo", pulsar Quitar.
+- **Pasa / debería pasar:**
+  - Pasa: la opción dice "Duplicar con sus platos", el aviso "Duplicaste el grupo «Grupo Uno» con sus platos" y la confirmación "También se quitarán sus 1 plato."
+  - Debería: "con su plato" y "También se quitará su plato."
+  - Confirmado en la app por quien reporta.
+- **Causa raíz:** texto fijo en plural en public/admin.html:3518 (`ctCatMenu`) y 3471 (`ctDupCat`). En 4024 (`csDel`) solo concuerda "plato"; "quitarán sus 1" queda fijo.
+  - No se encontraron otros casos en la búsqueda de estas frases en public/admin.html.
+- **Mejor solución:** en esas tres líneas, según `itemsOf(c.id).length === 1`, usar "con su plato"; en 4024, `n === 1 ? 'También se quitará su plato.' : 'También se quitarán sus ' + n + ' platos.'`. Mismo criterio que BUG-042; el texto para 0 platos no cambia.
+- **Descartadas:**
+  - Redactar sin número ("Duplicar con su contenido"): menos claro y cambia textos que en plural están bien.
+  - Crear una función de concordancia: sobra para tres frases distintas.
+- **Riesgo y cómo probarlo:** riesgo muy bajo, solo texto. Probar menú, aviso y Quitar con 1 y con 2 platos, y Quitar con un grupo vacío.
+- **Misma causa que:** BUG-041 y BUG-042 (texto fijo en plural, ya arreglados en otros lugares). Una sola corrección en las tres líneas cierra lo pendiente.
+- **Gravedad:** Bajo, igual que la propuesta. Es solo de redacción.
+- **Confianza:** Alta
+- **Estado:** Arreglado el 2026-12-22, probado en la app. Cambio aún sin commit. Las líneas citadas en los puntos anteriores y en la tabla son las de antes del arreglo.
+- **Arreglo aplicado:** en public/admin.html, los tres textos van en singular cuando el grupo tiene 1 plato.
+- **Prueba:** copia en 127.0.0.1:3100, con JavaScript sobre la interfaz, sin errores de consola. Probado con 0, 1 y 2 platos.
+
+### BUG-050 · La ficha del plato ya no tiene dónde subir, ajustar ni quitar el modelo 3D
+- **Pasos:** en el admin (computador), ir a Carta, abrir un plato y bajar hasta el final de la ficha.
+- **Pasa / debería pasar:**
+  - Pasa: hay foto, nombre, precios, disponible, veggie, descripción, notas y grupo; nada de modelo 3D.
+  - Debería: estar la tarjeta "Mi modelo 3D". La carta pública (public/index.html:804) y el servidor siguen soportando .glb.
+  - Confirmado en la app por quien reporta (computador). En celular y tablet, visto en el código: usan la misma `editorFields`.
+- **A confirmar con el dueño:** quitarla puede haber sido una decisión del rediseño.
+- **Causa raíz:** public/admin.html:1190. `modelField()` no tiene ninguna llamada y `editorFields` (2613-2639) no la incluye. Es la única interfaz que usa `uploadModel` y `model-rescale`.
+  - Según quien reporta, existía antes del commit 2a9d218 (en 2a9d218~1 se llamaba en la línea 1643). El historial no se comprobó en este análisis.
+- **Mejor solución:** si no fue a propósito, en `editorFields` agregar al final, tras "Grupo", un bloque con el título "Mi modelo 3D" y `modelField(it, touch).el`. La tarjeta no trae título propio. Cubre computador, tablet y celular, y el plato nuevo ya conserva `glb` y `md` (`commitNew`, 2653).
+- **Descartadas:**
+  - Ponerla solo en la ficha de computador (`editorPanel`): deja sin ella al celular.
+  - Rehacer la tarjeta para el diseño nuevo: más cambio, y la función actual sigue en el código.
+- **Riesgo y cómo probarlo:** riesgo bajo. Revisar el aspecto de la tarjeta con el diseño actual. Probar subir un .glb, ver la vista previa, "Aplicar medida" y "Quitar modelo", en un plato existente y en uno nuevo; publicar y ver el modelo en la carta. Computador, tablet y celular.
+- **Misma causa que:** Ninguno
+- **Gravedad:** Medio, igual que la propuesta. El dueño no puede gestionar los modelos desde la ficha; la carta sigue mostrando los ya publicados.
+- **Confianza:** Alta en que falta la llamada; Baja en si fue a propósito.
+- **Descartado (2026-12-22):** no es un bug, a pedido del usuario: "la opción de 3d no quiero que este disponible". Reemplaza lo anotado en "Debería", "A confirmar con el dueño" y "Mejor solución".
+  - La tarjeta no se volvió a poner: se agregó en el árbol de trabajo y se quitó antes de cualquier commit. No se borró código 3D.
+  - Historial: la llamada a `modelField` desapareció en el commit 2a9d218 (rediseño), cuyo mensaje no menciona quitarla; al día siguiente, 5befede actualizó el README con "sin 3D".
+  - Sigue visible: la carta pública muestra la etiqueta "3D", "Realidad aumentada" y el botón "Ver en tu mesa" solo en platos que ya tengan un .glb publicado (el seed no trae ninguno). En el panel, el texto de respaldo "Menú, fotos y modelos 3D en un archivo" (public/admin.html, cerca de la línea 1322).
+
+### BUG-051 · En celular, al guardar un plato nuevo sin nombre el aviso queda fuera de la pantalla
+- **Pasos:** panel en celular (375x812), Carta > + Plato > pulsar "Guardar plato" sin nombre.
+- **Pasa / debería pasar:**
+  - Pasa: solo se enfoca "Nombre"; "El nombre es obligatorio." queda en y=1119 con pantalla de 812. No se publica nada.
+  - Debería: verse el aviso junto al campo Nombre.
+  - Confirmado en la app por quien reporta.
+- **Causa raíz:** public/admin.html:2650. `commitNew` escribe el motivo solo en `err`, que `editorM` coloca después de todos los campos (2669).
+  - Mismo recurso en 2651 con "Elige un grupo.". Visto en el código, sin probar.
+- **Mejor solución:** en 2650 y 2651, llamar además a `toast()` (1059) con el mismo texto. El aviso flotante se ve sin desplazar la pantalla y el foco sigue yendo a Nombre. No queda pegado al campo, pero es el cambio menor.
+- **Descartadas:**
+  - Mover `err` junto al campo Nombre: toca `editorFields`, que comparten celular, tablet y computador.
+  - Desplazar la pantalla hasta `err`: aleja el campo que hay que corregir.
+  - Usar `goName`: su texto habla de "eliminar el plato", que no aplica a uno sin agregar.
+- **Riesgo y cómo probarlo:** riesgo muy bajo; en tablet y computador también saldrá el aviso flotante. A 375x812, guardar sin nombre: se ve el aviso, el foco queda en Nombre y no se envía nada. Con nombre, se agrega igual que antes.
+- **Misma causa que:** BUG-036 (el aviso quedaba al final del formulario; su segundo arreglo cubrió solo el plato existente y dejó este pendiente)
+- **Confianza:** Alta
+- **Estado:** Arreglado el 2026-12-22, probado en la app. Cambio aún sin commit. Las líneas citadas en los puntos anteriores y en la tabla son las de antes del arreglo.
+- **Arreglo aplicado:** en public/admin.html, `commitNew` muestra además el aviso con `toast()`.
+- **Prueba:** copia en 127.0.0.1:3100, con JavaScript sobre la interfaz, a 375x812 y en escritorio, sin errores de consola.
+
+### BUG-052 · Apagar "Disponible" en la ficha agota el plato sin preguntar hasta cuándo
+- **Pasos:** panel en tablet (768x1024), Carta > tocar un plato > apagar "Disponible".
+- **Pasa / debería pasar:**
+  - Pasa: queda `off=1` sin plazo, sin ventana "¿hasta cuándo?". Puede quedar agotado indefinidamente sin que se note.
+  - Debería: preguntar el plazo, como la fila en computador y la tarjeta en celular.
+  - Confirmado en la app por quien reporta (tablet). La ficha de computador y celular usa la misma función (visto en código).
+  - La lista de Carta en tablet no tiene interruptor. El reporte dice que no hay otra vía, pero por el código el buscador de Resumen sí pregunta el plazo (2311 y 4084). Sin probar en la app.
+- **Causa raíz:** public/admin.html:2628. El interruptor de `editorFields` cambia `it.off` y borra `it.until` sin pasar por `ctAskOff` (3140), que sí usa `ctSetOff` (3151).
+  - La guía del panel promete lo contrario: "Abre un plato y apaga «Disponible». Eliges hasta cuándo" (3254). Desde la ficha tampoco se llama a `guideDone('agotar')`.
+- **Mejor solución:** en 2628, al encender dejar lo de hoy. Al apagar, llamar a `ctAskOff`; al elegir, `applyOff([it], plazo)`, `guideDone('agotar')` y `touch()`; al cancelar, devolver el interruptor a encendido.
+  - En `commitNew` (2653), copiar también `until`: hoy solo pasa `off`, y el plazo de un plato nuevo se perdería.
+- **Descartadas:**
+  - Llamar a `ctSetOff` desde la ficha: crea un paso de deshacer y marca cambios también en un plato nuevo, todavía sin agregar.
+  - Agregar un interruptor a la lista de tablet: la ficha seguiría sin preguntar.
+  - Solo mostrar en la ficha "Agotado hasta que lo repongas": avisa, pero no deja elegir el plazo.
+- **Riesgo y cómo probarlo:** riesgo bajo. Probar en computador, tablet y celular, con plato existente y nuevo: cada plazo; cancelar con Escape y clic fuera (sigue disponible y sin cambios); encender; Ctrl+Z; publicar y recargar. La ventana debe verse entera sobre la ficha.
+- **Misma causa que:** Ninguno. Relacionado con BUG-037: su arreglo dejó el interruptor de la ficha sin plazo y descartó preguntarlo. No es una regresión.
+- **Gravedad:** Medio, igual que la propuesta.
+- **Confianza:** Alta
+- **Arreglado (2026-12-22):** en `editorFields` (public/admin.html, cerca de la línea 2628), al apagar "Disponible" se pregunta hasta cuándo con `ctAskOff`; cancelar deja el plato disponible. `commitNew` (cerca de la línea 2656) guarda `until` en el plato nuevo. Probado en una copia en 127.0.0.1:3100, con JavaScript sobre la interfaz: cierre, 4 h, 1 semana, sin fecha, cancelar con Escape y con clic fuera, Ctrl+Z, publicar, plato nuevo, celular y tablet. No rompe BUG-037 (encender borra el plazo).

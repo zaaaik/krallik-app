@@ -1044,14 +1044,16 @@ const ICONS = {
 function ic(n, s = 22, w = 2) {
   return h('span', { class: 'ic', 'aria-hidden': 'true', innerHTML: '<svg width="' + s + '" height="' + s + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="' + w + '" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + ICONS[n] + '</svg>' });
 }
+/* sin red o con el servidor caído, fetch falla con un mensaje en inglés ("Failed to fetch"): se cambia por uno que se entienda (status 0) */
+const net = (url, opts) => fetch(url, opts).catch(() => { const er = new Error('Sin conexión con el servidor.'); er.status = 0; throw er; });
 async function api(path, method = 'GET', body) {
-  const r = await fetch('/api/' + SLUG + '/' + path, { method, headers: { 'X-Requested-With': 'fetch', 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined });
+  const r = await net('/api/' + SLUG + '/' + path, { method, headers: { 'X-Requested-With': 'fetch', 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined });
   let j = {}; try { j = await r.json(); } catch (e) {}
   if (!r.ok) { const er = new Error(j.error === 'login' ? 'Tu sesión terminó.' : (j.error || ('Error ' + r.status))); er.status = r.status; throw er; }
   return j;
 }
 async function fetchMenu() {
-  const r = await fetch('/api/menu/' + encodeURIComponent(SLUG), { cache: 'no-store' });
+  const r = await net('/api/menu/' + encodeURIComponent(SLUG), { cache: 'no-store' });
   if (!r.ok) throw new Error('No se pudo leer el menú');
   return r.json();
 }
@@ -1095,7 +1097,7 @@ async function compressImage(file) {
   return b;
 }
 async function uploadBlob(blob) {
-  const r = await fetch('/api/' + SLUG + '/upload', { method: 'POST', headers: { 'X-Requested-With': 'fetch', 'Content-Type': blob.type || 'application/octet-stream' }, body: blob });
+  const r = await net('/api/' + SLUG + '/upload', { method: 'POST', headers: { 'X-Requested-With': 'fetch', 'Content-Type': blob.type || 'application/octet-stream' }, body: blob });
   let j = {}; try { j = await r.json(); } catch (e) {}
   if (!r.ok) { const er = new Error(j.error === 'login' ? 'Tu sesión terminó.' : (j.error || ('Error ' + r.status))); er.status = r.status; throw er; }
   return j.url;
@@ -1289,7 +1291,7 @@ function backupCard() {
   const dl = h('button', { type: 'button', id: 'bkDownload', class: 'btn dark grow', on: { click: async () => {
     say('');
     try {
-      const r = await fetch('/api/' + SLUG + '/backup', { cache: 'no-store' });
+      const r = await net('/api/' + SLUG + '/backup', { cache: 'no-store' });
       if (r.status === 401) { showLogin(); return; }
       if (!r.ok) throw new Error('Error ' + r.status);
       const blob = await r.blob();
@@ -1309,7 +1311,7 @@ function backupCard() {
     if (!ok) return;
     rs.disabled = dl.disabled = true; say('Restaurando…');
     try {
-      const r = await fetch('/api/' + SLUG + '/restore', { method: 'POST', headers: { 'X-Requested-With': 'fetch', 'Content-Type': 'application/json' }, body: f });
+      const r = await net('/api/' + SLUG + '/restore', { method: 'POST', headers: { 'X-Requested-With': 'fetch', 'Content-Type': 'application/json' }, body: f });
       let j = {}; try { j = await r.json(); } catch (e) {}
       if (!r.ok) { const er = new Error(j.error === 'login' ? 'Tu sesión terminó.' : (j.error || ('Error ' + r.status))); er.status = r.status; throw er; }
       const m = await fetchMenu(); resetTo(m);
@@ -1635,6 +1637,7 @@ async function save() {
   const anon = D.items.find(noName); if (anon) { goName(anon); return false; }
   const pend = D.items.find(badOf); if (pend) { goBad(pend); return false; }
   const note = priceNote().startsWith('No se publicó') ? '' : priceNote(); S.saving = true; updateSaveUI();
+  let sent = false;   // el servidor ya guardó; lo que falle después es la relectura
   try {
     let fresh = null; try { fresh = await fetchMenu(); } catch (e) {}
     if (fresh && JSON.stringify(fresh) !== S.baseJSON) {
@@ -1659,7 +1662,7 @@ async function save() {
       if (!ok) { S.saving = false; updateSaveUI(); return false; }
     }
     await api('menu', 'PUT', strip(Object.assign({}, D, { promos })));
-    S.lastSave = Date.now();
+    sent = true; S.lastSave = Date.now();
     const idx = k => k ? D.items.findIndex(i => i._k === k) : -1;
     const iSel = idx(S.selK), iOpen = idx(S.open), iHl = idx(S.hl);
     const prev = D.promos, m = await fetchMenu();
@@ -1674,7 +1677,11 @@ async function save() {
   } catch (e) {
     S.saving = false;
     if (e.status === 401) { updateSaveUI(); showLogin(() => save()); return false; }
-    updateSaveUI(); toast('No se pudo guardar: ' + e.message); return false;
+    updateSaveUI();
+    if (sent) toast('Se publicó, pero no se pudo volver a leer la carta. Recarga la página.', 7000);
+    else if (e.status === 0) toast('No se pudo guardar: sin conexión con el servidor. Tus cambios siguen en este equipo.', 7000);
+    else toast('No se pudo guardar: ' + e.message);
+    return false;
   }
 }
 async function discard() {
@@ -2355,6 +2362,7 @@ function scrHome() {
     c.dataset.done = '1'; lst.replaceWith(c); lst = c;
   }
   drawAgot();
+  S.homeRedraw = () => { drawAgot(); drawRes(); };
 
   /* datos reales: visitas anónimas de la carta */
   Promise.all([api('stats?days=' + days), api('stats?days=' + days * 2)]).then(([cur, both]) => {
@@ -2625,7 +2633,10 @@ function editorFields(it, o) {
   ntx.addEventListener('input', () => { it.nt = ntx.value; paintDesc(); touch(); });
   paintDesc();
   const cat = catSelect(it.c, cid => { if (o.isNew) it.c = cid; else moveItemToCat(it, cid); touch(); if (o.recat) o.recat(it); }, { id: 'edCat', 'aria-label': 'Grupo' });
-  const off = sw(!offNow(it), v => { it.off = v ? 0 : 1; delete it.until; touch(); }, 'Disponible', { id: 'edOn' });
+  const off = sw(!offNow(it), (v, b) => {
+    if (v) { it.off = 0; delete it.until; touch(); return; }
+    ctAskOff(b, '«' + (it.n || 'plato') + '»: ¿hasta cuándo?', until => { applyOff([it], until); guideDone('agotar'); touch(); }, () => b.setAttribute('aria-checked', 'true'));
+  }, 'Disponible', { id: 'edOn' });
   const veg = sw(!!it.veg, v => { it.veg = v ? 1 : 0; touch(); }, 'Etiqueta Veggie', { id: 'edVeg' });
   const sr =(t, hp, ctl, cls) => h('div', { class: 'srow' + (cls ? ' ' + cls : '') }, h('div', { class: 'grow' }, h('b', {}, t), hp ? h('div', { class: 'help' }, hp) : null), ctl);
   w.append(h('div', { class: 'ed-top' }, photoMini(() => it.img, u => { it.img = u; touch(); }),
@@ -2647,10 +2658,10 @@ async function cancelNew(after) {
 }
 async function commitNew(err) {
   const nw = S.nw;
-  if (!nw.n.trim()) { err.textContent = 'El nombre es obligatorio.'; const e = $('#edName'); if (e) e.focus(); return false; }
-  if (!catById(nw.c)) { err.textContent = 'Elige un grupo.'; return false; }
+  if (!nw.n.trim()) { err.textContent = 'El nombre es obligatorio.'; toast(err.textContent); const e = $('#edName'); if (e) e.focus(); return false; }
+  if (!catById(nw.c)) { err.textContent = 'Elige un grupo.'; toast(err.textContent); return false; }
   if (badOf(nw)) { focusBad($('.vars')); return false; }
-  const it = addItem(nw.c, { n: nw.n.trim(), d: nw.d.trim(), nt: (nw.nt || '').trim(), p: pNum(nw.p), ...((nw.pl || '').trim() ? { pl: nw.pl.trim() } : {}), ...((nw.v || []).length ? { v: nw.v } : {}), m: nw.m, veg: nw.veg, off: nw.off, img: nw.img || '', glb: nw.glb || '', md: nw.glb && nw.md ? nw.md : undefined });
+  const it = addItem(nw.c, { n: nw.n.trim(), d: nw.d.trim(), nt: (nw.nt || '').trim(), p: pNum(nw.p), ...((nw.pl || '').trim() ? { pl: nw.pl.trim() } : {}), ...((nw.v || []).length ? { v: nw.v } : {}), m: nw.m, veg: nw.veg, off: nw.off, ...(nw.off && nw.until ? { until: nw.until } : {}), img: nw.img || '', glb: nw.glb || '', md: nw.glb && nw.md ? nw.md : undefined });
   const c = catById(it.c); S.nw = null; S.selK = it._k; S.hl = it._k; S.q = ''; S.g = secOfCat(c).id; S.c = MODE() === 'm' ? c.id : (S.c && S.c !== c.id ? '' : S.c);
   markChanged(); go(platosHash(S.g, S.c));
   await save();
@@ -3218,9 +3229,9 @@ function ctPriceDialog(at) {
     let plan = [];
     const isPct = () => mode.value === 'up' || mode.value === 'down';
     const num = () => { const t = val.value.trim(); return !isPct() ? readPrice(t) ?? null : /^\d*[.,]?\d+$/.test(t) ? Number(t.replace(',', '.')) : null; };
-    const calc = (old, x) => { let v = mode.value === 'up' ? old * (1 + x / 100) : mode.value === 'down' ? old * (1 - x / 100) : mode.value === 'add' ? old + x : mode.value === 'sub' ? old - x : x; v = Math.max(0, v); const r = +rnd.value; if (r) v = Math.round(v / r) * r; return Math.round(v); };
+    const calc = (old, x) => { let v = mode.value === 'up' ? old * (1 + x / 100) : mode.value === 'down' ? old * (1 - x / 100) : mode.value === 'add' ? old + x : mode.value === 'sub' ? old - x : x; v = Math.max(0, v); const r = isPct() ? +rnd.value : 0; if (r) v = Math.round(v / r) * r; return Math.round(v); };
     function draw() {
-      const x = num(); unit.textContent = isPct() ? '%' : '$'; list.replaceChildren(); plan = [];
+      const x = num(); unit.textContent = isPct() ? '%' : '$'; rnd.hidden = !isPct(); list.replaceChildren(); plan = [];
       if (x == null) { sum.textContent = val.value.trim() ? 'Escribe solo números, por ejemplo ' + (isPct() ? '5 o 7,5.' : '$500.') : 'Escribe el valor para ver cómo quedan.'; ok.disabled = true; return; }
       ents.forEach(e => { const nv = calc(pNum(e.o.p), x); if (nv !== pNum(e.o.p)) plan.push({ e, nv }); });
       const names = [...new Set(plan.map(q => q.e.it))];
@@ -3388,6 +3399,7 @@ const ctPopKey = e => {
   if (!ctPop) return;
   if (e.key === 'Escape') { e.stopPropagation(); ctClosePop(); return; }
   if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+    if (e.target.matches && e.target.matches('select,input:not([type=search])')) return;   // ahí las flechas cambian la opción o la fecha
     const bs = $$('button:not([disabled])', ctPop); if (!bs.length) return; e.preventDefault();
     const i = bs.indexOf(document.activeElement); bs[(i + (e.key === 'ArrowDown' ? 1 : -1) + bs.length) % bs.length].focus();
   }
@@ -3468,7 +3480,7 @@ function ctDupCat(c) {
   D.cats.splice(D.cats.indexOf(c) + 1, 0, nc);
   itemsOf(c.id).forEach(it => { D.items.push(Object.assign(clone(it), { id: uid('i', D.items), _k: nk(), c: nc.id })); });
   markChanged(); ctSelect(nc.g, nc.id);
-  toastAct('Duplicaste el grupo «' + (c.name || 'grupo') + '» con sus platos', 'Deshacer', undo);
+  toastAct('Duplicaste el grupo «' + (c.name || 'grupo') + '» con ' + (itemsOf(c.id).length === 1 ? 'su plato' : 'sus platos'), 'Deshacer', undo);
 }
 function ctRemoveItem(it) {
   pushUndo('quitar «' + (it.n || 'plato') + '»'); removeItem(it); if (S.selK === it._k) { S.selK = ''; renderAside(); }
@@ -3515,7 +3527,7 @@ function ctCatMenu(c, at, nameEl) {
   ctMenu(at, [
     { icon: 'pencil', label: 'Cambiar nombre', on: () => ctRenameCat(c, nameEl) },
     { icon: 'arrow', label: 'Mover a otra sección…', on: () => ctPickCatDest(c, at.getBoundingClientRect ? at : nameEl) },
-    { icon: 'copy', label: 'Duplicar con sus platos', on: () => ctDupCat(c) },
+    { icon: 'copy', label: itemsOf(c.id).length === 1 ? 'Duplicar con su plato' : 'Duplicar con sus platos', on: () => ctDupCat(c) },
     { icon: 'gear', label: 'Ajustes del grupo…', on: () => openCatEdit(c, false) }, { sep: true },
     { icon: 'trash', label: 'Quitar…', danger: true, on: () => ctRemoveCat(c, at.getBoundingClientRect ? at : nameEl) }]);
 }
@@ -3978,7 +3990,7 @@ function guardDialog(d, state, okSel, warnSel) {
 }
 let CSG = null, NSG = null;
 const exPrice = x => typeof x.p === 'number' ? fmtPrice(x.p) : (x.p || '').trim();   // en las opciones el precio se guarda como texto
-const csState = () => JSON.stringify([$('#csName').value.trim(), $('#csNote').value.trim(), CS.g, (CS.ext || '').trim(), (CS.exd || '').trim(), CS.ex.filter(x => (x.n || '').trim()).map(x => [x.n.trim(), x._bad || exPrice(x)])]);
+const csState = () => JSON.stringify([$('#csName').value.trim(), $('#csNote').value.trim(), CS.g, (CS.ext || '').trim(), (CS.exd || '').trim(), CS.ex.filter(x => (x.n || '').trim() || x._bad || exPrice(x)).map(x => [(x.n || '').trim(), x._bad || exPrice(x)])]);
 function csDrawEx() {
   const box = $('#csExBox'); if (!box) return;
   const exd = h('textarea', { id: 'csExDesc', rows: 2, maxlength: 200, placeholder: 'Ej.: Hasta 3 por Shawarma', style: 'min-height:64px', 'aria-label': 'Texto de ayuda' }); exd.value = CS.exd || '';
@@ -4010,6 +4022,8 @@ function csRefresh() { deskRefresh(); }
     e.preventDefault(); const c = CS.c; if (!c) return;
     if (firstBad(CS.ex)) { focusBad($('#csExBox')); return; }
     const name = $('#csName').value.trim(); if (!name) { $('#csErr').textContent = 'Escribe un nombre.'; $('#csName').focus(); return; }
+    const anon = CS.ex.findIndex(x => !(x.n || '').trim() && (x._bad || exPrice(x)));   // opción con precio y sin nombre: no se descarta en silencio
+    if (anon >= 0) { $('#csWarn').textContent = 'Escribe el nombre de la opción.'; $$('#csExBox .exrow')[anon].querySelector('input').focus(); return; }
     const moved = (c.g || '') !== CS.g;
     if (moved && !(await closeEditor())) return;
     c.name = name; c.sub = $('#csNote').value.trim(); c.g = CS.g;
@@ -4021,7 +4035,7 @@ function csRefresh() { deskRefresh(); }
     const c = CS.c; if (!c) return;
     if (D.cats.length <= 1) { toast('Debe quedar al menos un grupo'); return; }
     const n = itemsOf(c.id).length;
-    if (!(await ask({ title: '¿Quitar "' + (c.name || 'este grupo') + '"?', text: n ? 'También se quitarán sus ' + n + ' plato' + (n === 1 ? '' : 's') + '.' : 'No tiene platos.', ok: 'Quitar', danger: true }))) return;
+    if (!(await ask({ title: '¿Quitar "' + (c.name || 'este grupo') + '"?', text: n === 1 ? 'También se quitará su plato.' : n ? 'También se quitarán sus ' + n + ' platos.' : 'No tiene platos.', ok: 'Quitar', danger: true }))) return;
     if (!(await closeEditor())) return;
     d.close(); removeCat(c.id); if (S.c === c.id) S.c = '';
     markChanged(); syncUrl(); csRefresh(); toast('Grupo quitado');
@@ -4282,6 +4296,19 @@ start();
 })();
 
 setInterval(() => { if (typeof updateLast === 'function') updateLast(); }, 60000);
+/* un plazo de agotado puede vencer con el panel abierto: se repinta lo que muestra disponibilidad, sin tocar los datos */
+const repainted = new Set();
+function paintExpired() {
+  if (!D) return;
+  const due = D.items.filter(i => i.off && i.until && !offNow(i) && !repainted.has(i.id + ':' + i.until));
+  // en celular, redibujar la lista cortaría un precio a medio escribir o un arrastre: queda para la vuelta siguiente
+  if (!due.length || $('#dishList .p-edit') || $('.dragging')) return;
+  const R = route();
+  due.forEach(i => { repainted.add(i.id + ':' + i.until); syncRows(i); syncEditor(i); const on = R.name === 'editar' && R.a === i._k && $('#edOn'); if (on) on.setAttribute('aria-checked', 'true'); });
+  ctSyncSel(); drawDishes(); renderPreview(); if (R.name === 'inicio' && S.homeRedraw) S.homeRedraw();
+}
+setInterval(paintExpired, 15000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) paintExpired(); });
 </script>
 </body>
 </html>
