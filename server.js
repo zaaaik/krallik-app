@@ -135,6 +135,11 @@ const gzCache = new Map();
 const COMPRESSIBLE = /^(text\/|application\/(javascript|json)|image\/svg|model\/gltf-binary)/;
 function send(res, code, body, type = 'text/plain; charset=utf-8', extra = {}, key) {
   const h = { 'Content-Type': type, ...SEC, ...extra };
+  /* «no-cache» = guárdalo, pero pregunta antes de usarlo: con la huella del contenido, si no cambió no se vuelve a descargar */
+  if (code === 200 && h['Cache-Control'] === 'no-cache') {
+    h.ETag = 'W/"' + crypto.createHash('sha1').update(body).digest('base64url') + '"';
+    if (res.inm === h.ETag) { res.writeHead(304, h); return res.end(); }
+  }
   if (res.gzip && COMPRESSIBLE.test(type) && body.length > 1024) {
     let z = key && gzCache.get(key);
     if (!z) {
@@ -169,6 +174,7 @@ const page404 = res => send(res, 404, '<!doctype html><meta charset="utf-8"><met
 // ---- rutas ----
 async function handle(req, res) {
   res.gzip = /\bgzip\b/.test(req.headers['accept-encoding'] || '');
+  res.inm = req.method === 'GET' || req.method === 'HEAD' ? req.headers['if-none-match'] : undefined;
   const url = new URL(req.url, 'http://x');
   const parts = url.pathname.split('/').filter(Boolean);
   const method = req.method;

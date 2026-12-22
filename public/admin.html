@@ -941,6 +941,15 @@ textarea.autog{resize:none;overflow:hidden;transition:height .15s ease;line-heig
 /* fundido entre pantallas (crossfade): solo opacidad, por eso se ve aunque el sistema tenga apagados los efectos de animación */
 ::view-transition-old(root),::view-transition-new(root){animation-duration:.28s}
 ::view-transition{pointer-events:none}
+/* en pantallas táctiles, lo mismo pero liviano: sin fondos en movimiento ni desenfoques (cuestan mucho en un teléfono) y con respuestas más cortas */
+@media (pointer:coarse){
+  body::before,html::before{animation:none;filter:none}
+  .dtop{background:rgba(9,9,10,.97);-webkit-backdrop-filter:none;backdrop-filter:none}
+  .guide{-webkit-backdrop-filter:none;backdrop-filter:none}
+  .js-save:not(:disabled){animation:none}
+  .card,.kpi,.bt,.btn,.chip,.sbtn,.sn,.tabbar a,.hr2,.tr,.li,.promo-row,.badge{transition-duration:.18s}
+  ::view-transition-old(root),::view-transition-new(root){animation-duration:.18s}
+}
 </style>
 </head>
 <body>

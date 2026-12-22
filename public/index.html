@@ -248,6 +248,11 @@ input,textarea{user-select:text;-webkit-user-select:text}
 /* fundido entre pantallas (crossfade): solo opacidad, por eso se ve aunque el sistema tenga apagados los efectos de animación */
 ::view-transition-old(root),::view-transition-new(root){animation-duration:.28s}
 ::view-transition{pointer-events:none}
+/* en pantallas táctiles: sin desenfoque en la barra y con el fundido más corto */
+@media (pointer:coarse){
+  .nav{-webkit-backdrop-filter:none;backdrop-filter:none}
+  ::view-transition-old(root),::view-transition-new(root){animation-duration:.18s}
+}
 
 /* ===== letra más legible y barra de secciones en bloque (variante F) ===== */
 body{font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased}
