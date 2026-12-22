@@ -2,7 +2,7 @@
 
 ## Resumen
 - Abiertos: Crítico 0 · Alto 0 · Medio 0 · Bajo 0
-- Arreglar primero: Ninguno
+- Arreglar primero: ninguno
 - Arreglos que cierran varios:
   - Posición del aviso de la guía: BUG-064 y BUG-065 (arreglados)
   - Alcance de la promo: BUG-001, BUG-002 y BUG-006 (arreglados)
@@ -13,6 +13,7 @@
 
 | ID | Fecha | Gravedad | Esfuerzo | Bug | Ubicación | Mejor solución | Estado |
 |----|-------|----------|----------|-----|-----------|----------------|--------|
+| BUG-074 | 2026-12-22 | Bajo | Chico | Con el menú de cambios abierto, un Esc cierra el menú, el editor y la lista de notas a la vez | public/admin.html:1589, public/admin.html:4068-4075 | Que el Esc del menú de cambios consuma la tecla y cierre solo el menú | Arreglado |
 | BUG-001 | 2026-12-21 | Crítico | Medio | Al quitar o mover lo elegido en una promo, el descuento se amplía a todo el menú o a toda la sección | store.js:141-160, public/index.html:351-360, public/admin.html:1770-1777 | Que la promo siga a sus grupos si se mueven y se apague si pierde todo lo elegido | Arreglado |
 | BUG-002 | 2026-12-21 | Alto | Chico | En una instalación nueva, el Happy Hour 50 % se aplica a casi toda la carta | store.js:144-149, store.js:176-191, seed/krallik.json:3022 | La cierra el paso 1 de BUG-001: en clean(), la promo sigue a sus grupos a la nueva sección | Arreglado |
 | BUG-003 | 2026-12-21 | Alto | Chico | Una promo sin "Texto" se borra al publicar y el panel dice "Guardado ✓" | store.js:135, public/admin.html:1567-1585 | Validar las promos en save(), avisar y ofrecer ir a la incompleta o publicar lo demás | Arreglado |
@@ -82,6 +83,9 @@
 | BUG-068 | 2026-12-22 | Bajo | Chico | En celular, agotar (o cambiar el precio) y luego Descartar deja el paso de la guía marcado | public/admin.html:3292-3303 | Recordar los pasos marcados sin guardar y quitarles la marca al descartar | Arreglado |
 | BUG-069 | 2026-12-22 | Bajo | Chico | Con todo el grupo agotado, los pasos de precio y agotar de la guía no señalan nada y no dejan tocar | public/admin.html:3383-3391 | En precio, señalar un plato aunque esté agotado; en agotar, avisar que no hay platos disponibles en el grupo | Arreglado |
 | BUG-070 | 2026-12-22 | Bajo | Chico | En celular, agotar desde la guía y tocar "Deshacer" deja el paso marcado | public/admin.html:3461, public/admin.html:3293-3297 | Si al deshacer no quedan cambios sin guardar, quitar las marcas pendientes y redibujar la guía | Arreglado |
+| BUG-071 | 2026-12-22 | Bajo | Chico | Con "Copiar notas de otro plato" abierta y el foco fuera de ella, Esc cierra el editor entero | public/admin.html:2710-2716 | Escuchar Esc en captura y cerrar primero la lista si está abierta | Arreglado |
+| BUG-072 | 2026-12-22 | Bajo | Chico | En "Copiar notas de otro plato", las notas del último plato visible quedan bajo el borde de la lista | public/admin.html:2694-2701 | Tras redibujar, desplazar la lista para mostrar las notas sin ocultar la fila del plato | Arreglado |
+| BUG-073 | 2026-12-22 | Bajo | Chico | En celular con poca altura, al pasar el tope de 300 la casilla no se marca y el aviso queda fuera de la vista | public/admin.html:2668 | Desplazar el aviso a la vista con scrollIntoView | Arreglado |
 | BUG-044 | 2026-12-22 | Bajo | Medio | El panel abierto sigue mostrando agotado un plato cuyo plazo ya venció | public/admin.html:3115, public/admin.html:1423 | Temporizador que detecte plazos vencidos y repinte solo lo que muestra disponibilidad, sin cambiar los datos | Arreglado |
 
 ## Detalle
@@ -1794,3 +1798,70 @@
 - **Probado (según quien reporta):** copia 127.0.0.1:3100, navegador integrado, en celular: agotar y "Deshacer" deja el paso sin marcar. Sin errores de JavaScript.
 - **No probado:** precio y "Deshacer".
 - **Límite conocido:** si quedan otros cambios sin guardar, la marca se conserva.
+
+### BUG-071 · Con la lista "Copiar notas de otro plato" abierta, Esc cierra el editor entero si el foco quedó fuera de la lista
+- **Pasos:** (PC, panel > Carta) 1) abrir un plato; 2) abrir "Copiar notas de otro plato"; 3) hacer clic en un espacio vacío dentro de la lista (por ejemplo, junto a "Cancelar"), con lo que el foco pasa a body; 4) pulsar Esc.
+- **Pasa / debería pasar:** se cierra todo el editor lateral y se pierden las casillas marcadas (repetido 2 veces, según quien reporta). Con el foco en un control de la lista se cierra solo la lista. Con la lista abierta, Esc debería cerrar solo la lista.
+- **Causa raíz:** el único Esc que conoce la lista está en el contenedor `.npick` (public/admin.html:2703-2706), así que solo actúa si el foco está dentro. Con el foco en body, el evento llega al Esc global (public/admin.html:4060-4069), que no mira si la lista está abierta y llama a `closeEditor` (4067). Función nueva, sin commit.
+  - Visto en el código y sin probar: debería pasar también con el foco en otro campo del editor (por ejemplo, la descripción) mientras la lista sigue abierta.
+- **Mejor solución:** en el Esc global, antes de la línea que cierra el editor (4067), comprobar si `#edNotePick` existe y no está oculto. En ese caso, `preventDefault()`, cerrarla con un clic en su botón `.npick-btn` (que ya la cierra y le devuelve el foco) y salir. Son pocas líneas en un archivo, cubre cualquier lugar donde esté el foco y no cambia el Esc propio de la lista.
+- **Descartadas:**
+  - Poner `tabindex="-1"` en `.npick-box`: es aún más corto y arregla el clic en un espacio vacío, pero no el foco en otro campo del editor, y puede mostrar un borde de foco en la caja.
+  - Escuchar Esc en `document` mientras la lista esté abierta: hay que quitar el oyente en cada cierre y también cuando el editor se redibuja o se cierra.
+- **Riesgo y cómo probarlo:** riesgo bajo. Con la lista abierta, pulsar Esc con el foco en body, en el buscador, en una casilla y en la descripción: se cierra solo la lista. Un segundo Esc cierra el editor como ahora. Probar en un plato existente y en uno nuevo, y con la lista cerrada. Con platos marcados en la tabla y el foco en body, el primer Esc seguirá quitando la selección (public/admin.html:3552) y el siguiente cerrará la lista.
+- **Misma causa que:** Ninguno
+- **Gravedad:** Bajo, igual que la sugerida: se pierden solo las casillas marcadas y el editor se puede volver a abrir.
+- **Confianza:** Alta (confirmado en la app según quien reporta, y en el código)
+- **Estado:** Arreglado
+- **Arreglado (2026-12-22):** un oyente global de Esc en fase de captura cierra solo la lista, esté donde esté el foco (public/admin.html:2710-2716, tras la función `notesPicker`). Se eligió en lugar de cambiar el Esc global descrito en "Mejor solución". Las líneas citadas en "Causa raíz" son las de antes del arreglo.
+- **Probado (según quien reporta):** en la app, clic en un hueco de la lista y Esc cierra solo la lista, también con el foco en Descripción; un segundo Esc cierra el editor como antes.
+
+### BUG-072 · En "Copiar notas de otro plato", las notas del último plato visible quedan bajo el borde de la lista
+- **Pasos:** (probado a 768x1024 con "Lezzet", según quien reporta) 1) panel > Carta > abrir un plato; 2) abrir "Copiar notas de otro plato"; 3) tocar el plato que está al final de la parte visible de la lista.
+- **Pasa / debería pasar:** la fila queda resaltada, pero sus casillas quedan bajo el borde (solo asoma un trozo) y parece que no pasó nada hasta desplazar la lista. La lista debería desplazarse para mostrar las notas del plato tocado.
+- **Causa raíz:** public/admin.html:2678. Al tocar un plato, `draw()` vuelve a crear la lista y agrega las notas debajo de la fila (2682-2687). Después se restaura el `scrollTop` anterior y el foco usa `preventScroll: true`, así que nada desplaza hasta las notas. La lista tiene un alto máximo de 280 px (75). Función nueva, sin commit.
+  - Visto en el código y sin probar: con otro plato ya desplegado más arriba, al tocar uno de abajo desaparecen las notas del primero y, con el mismo `scrollTop`, la fila tocada puede quedar sobre el borde superior.
+- **Mejor solución:** en el mismo clic, después de restaurar `scrollTop`, ajustar solo `list.scrollTop` para que se vean las notas sin que la fila del plato salga por arriba. Con `b` como la fila tocada: tomar como `last` la última `.npick-note` que la sigue (o `b` si está cerrado), calcular `up` (borde superior de `b` menos el de la lista) y `over` (borde inferior de `last` menos el de la lista) con `getBoundingClientRect()`, y sumar `Math.min(up, Math.max(over, 0))`. Si las notas no caben enteras, la fila queda arriba y el resto se ve desplazando. Son pocas líneas en un archivo y cubre los dos bordes.
+- **Descartadas:**
+  - `scrollIntoView({ block: 'nearest' })` sobre la última nota: es más corto, pero también puede mover el editor y la página, y con muchas notas deja el nombre del plato fuera de la vista.
+  - Llevar siempre la fila tocada al inicio de la lista: es simple, pero la lista salta aunque las notas ya se vean.
+- **Riesgo y cómo probarlo:** riesgo bajo; solo cambia la posición de la lista al tocar un plato. Probar el último plato visible y uno del medio (no debe moverse), un plato con más notas de las que caben, abrir uno con otro ya desplegado más arriba, cerrar el desplegado y usar el teclado (Enter en la fila). A 768x1024, en celular y en PC.
+- **Misma causa que:** Ninguno. BUG-071 es de la misma función, pero con otra causa.
+- **Gravedad:** Bajo, igual que la sugerida: no se pierden datos y las notas aparecen al desplazar la lista.
+- **Confianza:** Alta (confirmado en la app según quien reporta, y en el código)
+- **Estado:** Arreglado
+- **Arreglado (2026-12-22):** función `reveal()` en `notesPicker`, llamada al desplegar un plato (public/admin.html:2681 y 2694-2701). Las líneas citadas en "Causa raíz" son las de antes del arreglo.
+- **Probado (según quien reporta):** en PC, al tocar el último plato visible la lista se desplaza y se ven sus notas.
+
+### BUG-073 · En celular con poca altura, al pasar el tope de 300 la casilla no se marca y el aviso queda fuera de la vista
+- **Pasos:** (celular 375x812, con la altura reducida por avisos de borradores) 1) panel > Carta > abrir un plato con 270 caracteres en Notas; 2) abrir "Copiar notas de otro plato"; 3) desplegar un plato y tocar una nota que haga pasar de 300.
+- **Pasa / debería pasar:** la casilla vuelve a quedar sin marcar y no se ve por qué: según quien reporta, el mensaje queda en y=765, bajo la barra de Guardar que empieza en y=746. El aviso debería verse al tocar.
+- **Causa raíz:** public/admin.html:2668. `toggle` (en `notesPicker`) desmarca la casilla y escribe el motivo solo en `err`, que está debajo de la lista (2656 y 2659) y no se desplaza a la vista ni se repite en otro lugar. La lista mide hasta 280 px (75), así que con poca altura `err` queda tapado.
+- **Mejor solución:** en esa rama, mostrar el mismo texto también con `toast()`, con más tiempo que los 3,5 s por defecto (por ejemplo, 6000 ms) porque es largo, y conservar `err`. El aviso flotante va por encima de la barra de Guardar en celular (492 y 528), no mueve la lista bajo el dedo y es el mismo recurso de BUG-036 y BUG-051. Guardar el texto en una variable y usarla en ambos. Son pocas líneas en un archivo.
+- **Descartadas:**
+  - `err.scrollIntoView({ block: 'nearest' })`: desplaza el editor y mueve la lista bajo el dedo, y puede dejar el mensaje igual bajo la barra de Guardar, que flota sobre el contenido, si no se agrega un margen de desplazamiento.
+  - Mover `err` arriba de la lista: al tocar una nota baja en la lista puede seguir fuera de la vista, y la lista se corre al aparecer el texto.
+- **Riesgo y cómo probarlo:** riesgo bajo; `toggle` solo lo usan las casillas de esta lista. A 375x812 con avisos de borradores: el aviso se lee sobre la barra de Guardar, la casilla queda sin marcar y el campo Notas no cambia. Una nota que sí cabe no debe mostrar aviso. Probar también en tablet y PC. El aviso reemplaza a otro que esté visible, incluido uno con "Deshacer".
+- **Misma causa que:** Ninguno. BUG-036 y BUG-051 son el mismo tipo de fallo (mensaje fuera de la pantalla), pero en otro código.
+- **Gravedad:** Bajo, igual que la sugerida: no se pierden datos y el tope se respeta.
+- **Confianza:** Alta (confirmado en la app según quien reporta, y en el código)
+- **Estado:** Arreglado
+- **Arreglado (2026-12-22):** `toggle` en `notesPicker` llama a `err.scrollIntoView({ block: 'center' })` (public/admin.html:2668). Se usó en lugar de `toast()`; al centrar el aviso, no queda bajo la barra de Guardar.
+- **Probado (según quien reporta):** en la app a 375x812, al pasar el tope el aviso se desplaza a la vista.
+
+### BUG-074 · Con la lista de notas y el menú "1 cambio" abiertos, un Esc cierra el menú, el editor y la lista de una vez
+- **Pasos:** (PC, Carta) 1) abrir un plato; 2) abrir "Copiar notas de otro plato"; 3) marcar una nota; 4) abrir el menú "1 cambio" de arriba; 5) pulsar Esc.
+- **Pasa / debería pasar:** se cierran el menú, el editor y la lista (repetido 2 veces, según quien reporta); el cambio sin publicar se conserva. Esc debería cerrar solo el menú.
+- **Causa raíz:** public/admin.html:1589. `chKey` cierra el menú sin consumir la tecla. El evento sigue hasta el Esc global "Escape en Platos" (public/admin.html:4068-4075), que no ve `e.defaultPrevented` y llama a `closeEditor`; la lista se va con el editor.
+  - El oyente de la lista (public/admin.html:2711-2716) no interviene: sale a propósito si hay `chPop`.
+  - Sin la lista abierta, el menú y el editor ya se cerraban juntos.
+  - Visto en el código y sin probar: con platos marcados en la tabla, ese Esc también quitaría la selección (public/admin.html:3560).
+- **Mejor solución:** en `chKey`, cuando la tecla sea Esc y no haya un diálogo (`!modalOpen()`), llamar a `e.preventDefault()` y `e.stopImmediatePropagation()` antes de `closeChanges()`. Como escucha en captura, ningún otro Esc recibe la tecla. Son pocas líneas en un archivo y cubre el editor, la lista y la selección.
+- **Descartadas:**
+  - Solo `preventDefault()`: protege el editor, pero el Esc de la selección (3560) no mira `defaultPrevented`.
+  - Comprobar `chPop` en el Esc global: cuando el evento llega allí, `chKey` ya lo puso en `null`.
+- **Riesgo y cómo probarlo:** riesgo bajo; `chKey` solo está activo con el menú abierto. Con la lista abierta y el menú, un Esc cierra solo el menú, el segundo solo la lista y el tercero el editor. Probar también sin la lista, con platos marcados, y en tablet y celular que Esc siga cerrando el menú. Con un diálogo abierto sobre el menú, Esc debe seguir cerrando el diálogo.
+- **Misma causa que:** Ninguno. Relacionado con BUG-071.
+- **Gravedad:** Bajo, igual que la sugerida: el cambio se conserva y el editor se puede volver a abrir.
+- **Confianza:** Alta (confirmado en la app según quien reporta, y en el código)
+- **Estado:** Arreglado

@@ -68,6 +68,20 @@ textarea{padding:12px 14px;line-height:1.45;resize:vertical;min-height:88px}
 .dpv .cap{display:block;margin-bottom:4px}
 .dpv ul{margin:0;padding-left:18px}.dpv li{margin:2px 0}
 .dpv .nt{margin-top:6px;color:var(--mute)}
+/* copiar notas de otro plato */
+.npick{margin-bottom:8px}
+.npick-btn{display:flex;justify-content:space-between;align-items:center;width:100%;min-height:44px;padding:0 14px;border:1px solid var(--line);border-radius:var(--r-s);background:var(--surface);color:var(--ink);font:inherit;text-align:left;cursor:pointer}
+.npick-box{margin-top:6px;padding:6px;border:1px solid var(--line);border-radius:var(--r-s);background:var(--surface)}
+.npick-list{max-height:280px;overflow-y:auto;overscroll-behavior:contain;margin-top:4px}
+.npick-dish{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;min-height:48px;padding:6px 10px;border:0;border-radius:var(--r-s);background:none;color:var(--ink);font:inherit;text-align:left;cursor:pointer}
+.npick-dish:hover,.npick-dish[aria-expanded="true"]{background:var(--fill)}
+.npick-dish b{display:block;font-size:14px;overflow-wrap:anywhere}
+.npick-dish small,.npick-dish>span:last-child{font-size:12px;color:var(--mute);flex:none}
+.npick-dish>span:first-child{min-width:0}
+.npick-note{display:flex;gap:10px;align-items:flex-start;min-height:44px;padding:10px 10px 8px 14px;font-size:13px;cursor:pointer;overflow-wrap:anywhere}
+.npick-note input{flex:none;width:18px;height:18px;margin:0;accent-color:var(--ember)}
+.npick-foot{display:flex;justify-content:flex-end;flex-wrap:wrap;gap:8px;padding:8px 4px 2px}
+.npick-empty{padding:12px 10px;font-size:13px;color:var(--mute)}
 select{appearance:none;-webkit-appearance:none;padding-right:38px;background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='18' height='18' viewBox='0 0 24 24' fill='none' stroke='%235b646d' stroke-width='2' stroke-linecap='round'><path d='M6 9l6 6 6-6'/></svg>");background-repeat:no-repeat;background-position:right 12px center}
 input:focus,select:focus,textarea:focus{outline:none;border-color:var(--ink);box-shadow:0 0 0 3px rgba(21,24,28,.1)}
 input::placeholder,textarea::placeholder{color:#7b848c}
@@ -1572,7 +1586,7 @@ var chPop = null;
 const lastTxt = () => S.lastSave ? 'Publicada ' + agoTxt(S.lastSave) : 'Publicada';
 function updateLast() { $$('.js-last').forEach(e => { e.textContent = lastTxt(); }); }
 const chOutside = e => { if (chPop && !chPop.contains(e.target) && !e.target.closest('.js-badge,.sbcount')) closeChanges(); };
-const chKey = e => { if (e.key === 'Escape') closeChanges(); };
+const chKey = e => { if (e.key === 'Escape' && !modalOpen()) { e.preventDefault(); e.stopImmediatePropagation(); closeChanges(); } };   // el Esc es del menú: no cierra además lo de atrás
 function closeChanges() {
   if (chPop) { chPop.remove(); chPop = null; }
   document.removeEventListener('pointerdown', chOutside, true); document.removeEventListener('keydown', chKey, true);
@@ -2631,6 +2645,75 @@ function pricesField(it, touch, isNew) {
   draw();
   return box;
 }
+/* copiar notas de otro plato: se eligen una a una y se suman a las que ya tiene. Es una copia: cambiar el plato de origen no toca este */
+const NOTE_MAX = 300;   // mismo tope que guarda el servidor
+const noteLines = t => String(t || '').split(/\n+/).map(x => x.replace(/^[-•*\s]+/, '').trim()).filter(Boolean);
+function notesPicker(it, ta) {
+  const sources = () => D.items.filter(i => i !== it && i._k !== it._k && noteLines(i.nt).length);
+  if (!sources().length) return null;
+  let openKey = '';
+  const list = h('div', { class: 'npick-list' });
+  const err = h('div', { class: 'err', role: 'alert' });
+  const q = h('input', { type: 'search', placeholder: 'Buscar plato o grupo', 'aria-label': 'Buscar plato o grupo', autocomplete: 'off' });
+  const done = h('button', { type: 'button', class: 'btn sm ghost', on: { click: () => close() } }, 'Listo');
+  const box = h('div', { class: 'npick-box', id: 'edNotePick', hidden: true }, q, h('div', { class: 'help' }, 'Toca una nota para ponerla o quitarla.'), list, err, h('div', { class: 'npick-foot' }, done));
+  const btn = h('button', { type: 'button', class: 'npick-btn', 'aria-expanded': 'false', 'aria-controls': 'edNotePick', on: { click: () => box.hidden ? open() : close() } },
+    h('span', {}, 'Copiar notas de otro plato'), h('span', { 'aria-hidden': 'true' }, '▾'));
+  const scroller = () => { let e = box.parentElement; while (e && !(e.scrollHeight > e.clientHeight && /auto|scroll/.test(getComputedStyle(e).overflowY))) e = e.parentElement; return e || document.scrollingElement; };
+  /* la nota entra (o sale) del plato al momento; el campo crece arriba, así que se compensa para que la lista no se mueva bajo el dedo */
+  const toggle = (chk, t) => {
+    const k = norm(t), lines = noteLines(ta.value).filter(x => norm(x) !== k);
+    if (chk.checked) lines.push(t);
+    const text = lines.join('\n');
+    if (chk.checked && text.length > NOTE_MAX) { chk.checked = false; err.textContent = 'No cabe: las notas admiten hasta ' + NOTE_MAX + ' caracteres y quedarían en ' + text.length + '. Quita alguna.'; err.scrollIntoView({ block: 'center' }); return; }
+    const sc = scroller(), y = box.getBoundingClientRect().top;
+    ta.value = text; ta.dispatchEvent(new Event('input'));
+    sc.scrollTop += box.getBoundingClientRect().top - y;
+  };
+  const draw = () => {
+    const mine = new Set(noteLines(ta.value).map(norm)), find = norm(q.value.trim());
+    const rows = sources().filter(i => { const c = catById(i.c); return !find || norm(i.n + ' ' + (c ? c.name : '')).includes(find); });
+    const top = list.scrollTop, focused = list.contains(document.activeElement) ? document.activeElement.dataset.f : '';
+    list.replaceChildren(); err.textContent = '';
+    if (!rows.length) list.append(h('div', { class: 'npick-empty' }, 'Ningún plato con notas coincide.'));
+    rows.forEach(src => {
+      const c = catById(src.c), notes = noteLines(src.nt), isOpen = openKey === src._k;
+      const head = h('button', { type: 'button', class: 'npick-dish', 'data-f': src._k, 'aria-expanded': String(isOpen), on: { click: () => { openKey = isOpen ? '' : src._k; draw(); if (!isOpen) reveal(); } } },
+        h('span', {}, h('b', {}, src.n || 'Sin nombre'), h('small', {}, c ? c.name : '')),
+        h('span', {}, notes.length === 1 ? '1 nota' : notes.length + ' notas'));
+      list.append(head);
+      if (isOpen) notes.forEach((t, n) => {
+        const chk = h('input', { type: 'checkbox', 'data-f': src._k + '/' + n, checked: mine.has(norm(t)) });
+        chk.addEventListener('change', () => toggle(chk, t));
+        list.append(h('label', { class: 'npick-note' }, chk, h('span', {}, t)));
+      });
+    });
+    list.scrollTop = top;
+    if (focused) { const f = [...list.querySelectorAll('[data-f]')].find(e => e.dataset.f === focused); if (f) f.focus({ preventScroll: true }); }
+  };
+  /* al abrir un plato, sus notas quedan a la vista aunque estuviera al borde de la lista */
+  const reveal = () => {
+    const head = list.querySelector('.npick-dish[aria-expanded="true"]'); if (!head) return;
+    let last = head; while (last.nextElementSibling && last.nextElementSibling.matches('.npick-note')) last = last.nextElementSibling;
+    const area = list.getBoundingClientRect(), over = last.getBoundingClientRect().bottom - area.bottom;
+    if (over > 0) list.scrollTop += Math.min(over, head.getBoundingClientRect().top - area.top);
+    last.scrollIntoView({ block: 'nearest' });
+  };
+  const open = () => { openKey = ''; q.value = ''; box.hidden = false; btn.setAttribute('aria-expanded', 'true'); draw(); list.scrollTop = 0; box.scrollIntoView({ block: 'nearest' }); };
+  const close = () => { box.hidden = true; btn.setAttribute('aria-expanded', 'false'); btn.focus({ preventScroll: true }); };
+  box._close = close;
+  q.addEventListener('input', () => { openKey = ''; draw(); });
+  q.addEventListener('keydown', e => { if (e.key === 'Enter') e.preventDefault(); });
+  ta.addEventListener('input', () => { if (!box.hidden) draw(); });
+  return h('div', { class: 'npick' }, btn, box);
+}
+/* Esc cierra solo la lista de notas, esté donde esté el foco; el plato sigue abierto */
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Escape') return;
+  const b = document.querySelector('.npick-box:not([hidden])');
+  if (!b || !b.offsetParent || modalOpen() || chPop) return;   // con el menú de cambios abierto, Esc es para él
+  e.preventDefault(); e.stopImmediatePropagation(); b._close();
+}, true);
 function editorFields(it, o) {
   const touch = () => { if (!o.isNew) markChanged(); if (o.sync) o.sync(it); };
   const w = h('div', { class: 'edf' });
@@ -2657,7 +2740,7 @@ function editorFields(it, o) {
     pricesField(it, touch, o.isNew),
     h('div', { class: 'card' }, sr('Disponible', 'Si lo apagas, el cliente no lo ve', off), h('div', { class: 'sep' }), sr('Etiqueta Veggie', '', veg)),
     h('div', { class: 'field' }, h('label', { for: 'edDesc' }, 'Descripción'), ds, h('div', { class: 'help' }, 'Un ingrediente por línea.')),
-    h('div', { class: 'field' }, h('label', { for: 'edNote' }, 'Notas'), ntx, h('div', { class: 'help' }, 'Una nota por línea.'), dpv),
+    h('div', { class: 'field' }, h('label', { for: 'edNote' }, 'Notas'), notesPicker(it, ntx), ntx, h('div', { class: 'help' }, 'Una nota por línea.'), dpv),
     h('div', { class: 'field' }, h('label', { for: 'edCat' }, 'Grupo'), cat));
   return w;
 }
