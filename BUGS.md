@@ -24,6 +24,8 @@
 | BUG-013 | 2026-12-21 | Medio | Chico | "Atrás" con el detalle de una promo abierto saca de la carta | public/index.html:642-658, public/index.html:781 | Agregar una entrada al historial y cerrar con "Atrás", como en los platos | Arreglado |
 | BUG-029 | 2026-12-21 | Medio | Chico | Un precio con letras se ve escrito, pero se publica vacío | public/admin.html:1375-1379, public/admin.html:1362, public/admin.html:2447 | Si el texto no es un precio, conservar el anterior, mostrarlo al salir del campo y avisar | Arreglado |
 | BUG-032 | 2026-12-22 | Medio | Chico | En "Cambiar precios" de varios platos, el botón Aplicar queda fuera de la pantalla | public/admin.html:3350-3358, public/admin.html:3173-3184, public/admin.html:840 | Dar alto fijo a la vista previa para que la ventana no crezca después de ubicarse | Arreglado |
+| BUG-035 | 2026-12-22 | Medio | Chico | El alta rápida toma el número final del nombre como precio ("Chivas Regal 12" queda a $12) | public/admin.html:2763 | Tomar como precio solo un número con $ o con punto de miles; si no, dejarlo en el nombre | Arreglado |
+| BUG-037 | 2026-12-22 | Medio | Chico | En la ficha, reponer y volver a apagar "Disponible" conserva el plazo anterior y el plato vuelve solo | public/admin.html:2619, public/admin.html:2718-2733 | Borrar el plazo al mover el interruptor de la ficha y actualizar el texto de agotado en la lista | Arreglado |
 | BUG-007 | 2026-12-21 | Medio | Medio | Un horario que cruza la medianoche se publica y nunca se activa | public/index.html:350, public/admin.html:1750, public/admin.html:1797 | Admitir el cruce: el día marcado es el de inicio y sigue hasta la madrugada siguiente | Arreglado |
 | BUG-012 | 2026-12-21 | Medio | Medio | Ctrl+Z no deshace promos y puede revertirlas por accidente | public/admin.html:3149-3154, public/admin.html:1418-1419, public/admin.html:1795-1849 | Crear un paso de deshacer por cada cambio, detectado al comparar con la carta anterior, y vaciar los pasos al publicar o descartar | Arreglado |
 | BUG-023 | 2026-12-21 | Medio | Medio | El borrador sin guardar se pierde si se recarga otra vez sin tocar "Recuperar" | public/admin.html:3969-3973, public/admin.html:1470-1474 | Guardar aparte los borradores anteriores y, al recuperarlos, aplicar solo sus cambios sobre lo publicado | Arreglado |
@@ -46,6 +48,13 @@
 | BUG-030 | 2026-12-21 | Bajo | Chico | Con el foco en la casilla de un plato, Escape saca del grupo y Ctrl+Z no hace nada | public/admin.html:3303, public/admin.html:3306, public/admin.html:3789 | No tratar las casillas como campos de texto y detener el Escape que ya quitó la selección | Arreglado |
 | BUG-031 | 2026-12-21 | Bajo | Chico | En "Editar sección", las letras de los días salen enormes | public/admin.html:1782, public/admin.html:570, public/admin.html:520, public/admin.html:3817 | Quitar la clase big de los días, que ya no cambia su tamaño | Arreglado |
 | BUG-033 | 2026-12-22 | Bajo | Chico | Al salir de un grupo con Escape, el árbol de la carta sigue marcando ese grupo | public/admin.html:3821, public/admin.html:3615 | Que Escape use ctSelect, la misma función que los clics en el árbol | Arreglado |
+| BUG-036 | 2026-12-22 | Bajo | Chico | En celular, "Guardar plato" sin nombre no muestra aviso: el mensaje queda fuera de la pantalla | public/admin.html:2677, public/admin.html:1626 | En "Guardar plato" usar goName (aviso flotante y foco en Nombre) | Arreglado |
+| BUG-038 | 2026-12-22 | Bajo | Chico | Al quitar un grupo con sus platos, la ficha abierta sigue mostrando el plato borrado y lo escrito se pierde | public/admin.html:3466 | En el cierre de ctRemoveCat, soltar el plato que ya no existe y redibujar la ficha | Arreglado |
+| BUG-039 | 2026-12-22 | Bajo | Chico | Arrastrar una sección debajo de "Sin sección" no la mueve y deja un paso de deshacer vacío | public/admin.html:3617, public/admin.html:1446 | Limitar el destino a la última sección real y crear el paso solo si hay movimiento | Arreglado |
+| BUG-040 | 2026-12-22 | Bajo | Chico | Agotar, Reponer o Mover en bloque no actualiza la ficha abierta | public/admin.html:3170-3187 | Actualizar la ficha después de cada acción en bloque si su plato está entre los elegidos | Arreglado |
+| BUG-041 | 2026-12-22 | Bajo | Chico | Con un solo cambio, el aviso de descartar dice "Se perderán 1 cambio" | public/admin.html:1673 | Elegir "Se perderá" o "Se perderán" según S.changes | Arreglado |
+| BUG-042 | 2026-12-22 | Bajo | Chico | Al quitar un grupo con 1 plato, el selector habla en plural ("con ellos", "y sus platos") | public/admin.html:3491 | Elegir el título y la opción en singular cuando el grupo tiene 1 plato | Arreglado |
+| BUG-043 | 2026-12-22 | Bajo | Chico | El buscador de Inicio tacha un plato cuyo plazo de agotado ya venció, con el interruptor encendido | public/admin.html:2308, public/admin.html:2102 | Usar offNow en la clase de la fila y en el filtro de la vista previa | Arreglado |
 
 ## Detalle
 
@@ -947,3 +956,290 @@
   - Clave correcta, por las dos vías: la guía se abre una vez. "Saltar", la X y Escape la cierran.
   - Recarga con sesión: la guía aparece sin `krGuide` y no aparece con `krGuide`.
   - Sin errores de JavaScript.
+
+### BUG-035 · El alta rápida de un plato toma el número final del nombre como precio
+- **Pasos:**
+  1. En el admin, ir a Carta > Tragos > Destilados.
+  2. En "Escribe un nombre y presiona Enter", escribir "Chivas Regal 12" y presionar Enter.
+  3. Repetir con "Coca Cola 350".
+- **Pasa / debería pasar:**
+  - Pasa: se crean "Chivas Regal" a $12 y "Coca Cola" a $350, sin ningún aviso. Si se publica, la carta los muestra así.
+  - Debería: conservar el nombre completo, sin precio, cuando el número no lleva $ y puede ser parte del nombre (ml, años), o al menos avisar y ofrecer deshacer.
+  - Confirmado en la app por quien reporta (Chrome, 127.0.0.1:3100).
+- **Causa raíz:** public/admin.html:2763. En `ctQuickAdd`, la expresión `^(.*\S)\s+\$?(\d[\d.]*)$` deja el $ como opcional: cualquier número final, separado por un espacio, se corta del nombre y pasa a ser el precio. `readPrice` (1374) solo comprueba que sea un número dentro del máximo. El aviso de la línea 2768 solo sale cuando no se tomó ningún precio.
+- **Mejor solución:** en la línea 2763, aceptar como precio solo un número con $ o con punto de miles, por ejemplo `^(.*\S)\s+(\$\s?\d[\d.]*|\d{1,3}(?:\.\d{3})+)$`, pasando ese grupo a `readPrice` y `parsePrice`, que ya admiten el $. En los demás casos el nombre queda completo, sin precio, y el cursor va a la casilla de precio como hoy (2769). Sigue la regla del propio archivo: "No se adivina" (1373).
+  - Complemento en las mismas líneas: si queda al final un número de 1000 o más sin $ ni punto, avisar con `warnPrice` que quedó en el nombre y que el precio se escribe con $.
+  - Indicar el $ en el texto de ayuda del campo, porque hoy el atajo no se explica en ningún lado.
+- **Descartadas:**
+  - Tomar sin $ solo los números de 1000 o más: conserva mejor el atajo, pero un año ("Reserva 2018") seguiría quedando como precio.
+  - Mantener la regla y avisar con un botón "Deshacer": no corrige la causa; si no se ve el aviso, el precio equivocado se publica.
+- **Riesgo y cómo probarlo:** riesgo bajo; el cambio solo afecta al alta rápida. Quien escribía "Pisco sour 5000" tendrá que poner $5000 o 5.000. Probar:
+  - "Chivas Regal 12", "Coca Cola 350" y "Reserva 2018": nombre completo, sin precio y cursor en el precio.
+  - "Pisco sour $5000", "Pisco sour $ 5000" y "Pisco sour 5.000": nombre "Pisco sour", precio $5.000.
+  - "Pisco sour 5000": queda en el nombre y sale el aviso.
+  - "Pisco sour 7mil" y "Pisco sour 7,200": sigue el aviso de hoy (2764).
+- **Misma causa que:** Ninguno
+- **Gravedad:** Medio, igual que la propuesta. Puede publicar un precio muy bajo y un nombre cortado; se ve en la lista y se corrige a mano.
+- **Confianza:** Alta
+- **Estado:** Arreglado el 2026-12-22, probado en la app. Cambio aún sin commit. Las líneas citadas en los puntos anteriores y en la tabla son las de antes del arreglo.
+- **Arreglo aplicado:** en public/admin.html, `ctQuickAdd` (2769-2785) solo toma como precio un número con $ o con punto de miles, con `^(.*[^\s$])\s+(\$\s?\d[\d.]*|\d{1,3}(?:\.\d{3})+)$` (2775). Si queda al final un número de 1000 o más sin $ ni punto, avisa que quedó en el nombre (2777 y 2782). El texto de ayuda del campo dice "(precio con $)" (2770).
+- **Prueba:** en una copia en 127.0.0.1:3100, manejando la interfaz real con JavaScript (eventos y clics programáticos). Se reprodujo antes de cambiar nada; datos restaurados al final y sin errores de JavaScript en consola (solo 401 previos al login).
+  - Antes: "Chivas Regal 12" quedaba "Chivas Regal" a $12, "Coca Cola 350" a $350, "Reserva 2018" a $2018, y "$ 5000" dejaba "Pisco sour $".
+  - "Chivas Regal 12", "Coca Cola 350" y "Reserva 2018": nombre completo, sin precio y cursor en el precio. "Reserva 2018" muestra además el aviso, como marca la regla.
+  - "$5000", "$ 5000", "5.000", "$ 5.000" y "$5.000": "Pisco sour" a $5.000.
+  - "5000" sin $: queda en el nombre, con aviso. "7mil" y "7,200": siguen con su aviso.
+
+### BUG-036 · Un plato con el nombre borrado se publica con "Guardado ✓" y desaparece de la carta pública
+- **Pasos:**
+  1. En el admin, ir a Carta > Tragos > Destilados.
+  2. Abrir "Gin + Redbull" y borrar el campo Nombre.
+  3. Pulsar "Guardar plato".
+- **Pasa / debería pasar:**
+  - Pasa: sale "Guardado ✓ (179 platos)". El panel lo lista como "(sin nombre)" y Disponible, pero la carta pública no lo muestra.
+  - Debería: no publicarlo sin nombre y avisar "El nombre es obligatorio", como al crear un plato, o conservar el anterior.
+  - Confirmado en la app por quien reporta (Chrome, 127.0.0.1:3100).
+- **Causa raíz:** el nombre solo se valida al crear el plato.
+  - public/admin.html:2608: el campo Nombre de `editorFields` guarda en `it.n` cualquier valor, también vacío.
+  - public/admin.html:1624-1652: `save()` revisa precios y promos, pero no nombres. Solo `commitNew` (2641) lo exige.
+  - store.js:128: `clean()` acepta el nombre vacío. public/index.html:349 oculta los platos sin nombre.
+  - Visto en el código, sin probar: también quedaría vacío un nombre escrito solo entre `<` y `>`, porque el servidor quita las etiquetas (store.js:61).
+  - El cambio de nombre desde la lista no tiene este error: ignora el vacío (public/admin.html:3517).
+- **Mejor solución:** en public/admin.html, revisar en `save()`, junto a la revisión de precios (1627), los platos nuevos o con el nombre cambiado. Si alguno queda vacío tras limpiarlo como el servidor, no publicar, avisar "El nombre es obligatorio" e ir a su campo Nombre, como hace `goBad` con los precios. En celular, comprobarlo en "Guardar plato" antes de `go(back)` (2666-2668). Cubre "Guardar plato", Publicar y Ctrl+S.
+- **Descartadas:**
+  - Restaurar el nombre anterior al salir del campo: Ctrl+S publica sin salir de él y habría que cubrirlo aparte. Además, cambia lo escrito por el dueño.
+  - Rechazar solo en el servidor: protege la API, pero el panel no llevaría al plato, y un nombre vacío ya publicado bloquearía todos los guardados.
+- **Riesgo y cómo probarlo:** riesgo bajo. Un plato sin nombre bloqueará la publicación de los demás cambios hasta completarlo, eliminarlo o descartar. Probar:
+  - Nombre vacío, con solo espacios y "<x>", con "Guardar plato", Publicar y Ctrl+S: avisa y no envía.
+  - Corregir el nombre y guardar: publica una sola vez.
+  - Con la ficha cerrada o desde otra sección: Publicar abre el plato.
+  - Computador, tablet y celular. Crear un plato nuevo sigue igual.
+  - Los platos que ya quedaron publicados sin nombre no se reparan solos: hay que escribirles el nombre.
+- **Misma causa que:** Ninguno. Se parece a BUG-003 (publicar sin validar lo que la carta oculta), pero es otro código
+- **Gravedad:** Medio, igual que la propuesta. El plato deja de verse, pero sigue en el panel y se recupera escribiendo el nombre.
+- **Confianza:** Alta
+- **Estado:** Arreglado (reabierto y vuelto a arreglar el 2026-12-22, ver "Reapareció" y "Segundo arreglo"). Las líneas citadas en los puntos anteriores a "Reapareció" son las de antes del primer arreglo.
+- **Reapareció:** 2026-12-22. Ya no publica sin nombre, pero en celular falta el aviso que pedía el arreglo.
+  - **Pasos:** admin a 375x812 > Carta, abrir un plato > Editar, borrar el Nombre y pulsar "Guardar plato".
+  - **Pasa / debería pasar:** no publica y el foco va al nombre, pero no se ve ningún mensaje: "El nombre es obligatorio." queda al final del formulario (y=1128 con pantalla de 812) y no hay toast. Debería verse el aviso. Confirmado en la app por quien reporta (navegador integrado). Según quien reporta, "Guardar" de la barra inferior sí muestra el toast (lo estaba comprobando).
+  - **Por qué falló el arreglo:** public/admin.html:2677 escribe el motivo solo en `err`, que en celular va después de todos los campos (2669), y no llama a `goName`, que sí muestra el toast. La prueba comprobó que no se enviara nada, no que el aviso se viera.
+  - **Mismo error:** public/admin.html:2650 (`commitNew`, plato nuevo), y 2651 con "Elige un grupo.". Visto en el código, sin probar; es anterior al arreglo.
+  - **Mejor solución:** en 2677, `if (noName(it)) { goName(it); return; }`, igual que la barra inferior. En `commitNew`, agregar `toast()` con el mismo texto de `err` en 2650 y 2651; `goName` no sirve ahí porque habla de "eliminar el plato".
+  - **Descartadas:** mover `err` junto al campo Nombre, porque toca `editorFields`, que comparten celular, tablet y computador; desplazar la pantalla hasta `err`, porque aleja el campo que hay que corregir.
+  - **Riesgo y cómo probarlo:** riesgo muy bajo. A 375 px, nombre vacío en un plato existente y en uno nuevo: se ve el toast, el foco queda en el nombre y no se envía nada. Comprobar en tablet y computador que el plato nuevo sigue igual, ahora con toast.
+  - **Gravedad:** Bajo, igual que la propuesta. Baja de Medio porque ya no se publica nada incorrecto; solo falta el aviso.
+  - **Confianza:** Alta en el plato existente; Media en el plato nuevo, sin probar.
+- **Arreglo aplicado:** en public/admin.html, `noName` y `goName` (1624-1631) detectan un plato nuevo o con el nombre cambiado que queda vacío tras limpiarlo como el servidor, avisan y llevan al campo Nombre. Se revisa en `save()` (1635) y en "Guardar plato" de `editorFields` en celular (2677). Los que ya estaban publicados sin nombre no bloquean.
+- **Prueba:** en una copia en 127.0.0.1:3100, manejando la interfaz real con JavaScript (eventos y clics programáticos), en 1440, 768 y 375 px. Se reprodujo antes de cambiar nada; datos restaurados al final y sin errores de JavaScript en consola (solo 401 previos al login).
+  - Antes: "Guardado ✓ (179 platos)" con un plato sin nombre en el servidor.
+  - Nombre vacío, con espacios y "<x>": con "Guardar plato" no se envía ningún PUT.
+  - Nombre vacío: tampoco se envía con Publicar, Ctrl+S, con la ficha cerrada ni desde Inicio.
+  - Al corregir el nombre publica una sola vez.
+  - Un plato que ya estaba publicado sin nombre no bloquea la publicación.
+- **Segundo arreglo (2026-12-22, sin commit):** en public/admin.html:2677, "Guardar plato" de `editorM` llama a `goName(it)`: aviso flotante "No se publicó: el nombre es obligatorio..." y lleva al campo Nombre.
+- **Prueba del segundo arreglo:** informada por quien reporta, a 375x812 en 127.0.0.1:3100.
+  - Reproducido antes del cambio con clics reales.
+  - Desde arriba, con clics reales: el aviso se ve sobre la barra inferior y el cursor queda en Nombre.
+  - Desde abajo del todo, con clic por JavaScript: la ficha sube al campo (top 117 px).
+  - El servidor no recibió ningún plato sin nombre. Al reescribir el nombre, sale sin cambios pendientes.
+- **Pendiente, sin arreglar y sin registro propio:** al agregar un plato en celular con el nombre vacío, "El nombre es obligatorio." también queda fuera de la pantalla (y=975 con alto 812). Es el flujo `commitNew` (public/admin.html:2650), que no se tocó; la mejor solución es agregar `toast()` con el mismo texto. No está cubierto por BUG-042 ni BUG-043. El mensaje "Elige un grupo." (2651) usa el mismo recurso, sin probar.
+
+### BUG-037 · En la ficha del plato, reponer y volver a apagar "Disponible" conserva el plazo de agotado anterior
+- **Pasos:**
+  1. En el admin, ir a Carta > Tragos > Destilados y apagar "Gin + Redbull" desde la lista con "4 horas".
+  2. Abrir su ficha, encender "Disponible" y volver a apagarlo.
+- **Pasa / debería pasar:**
+  - Pasa: queda `off=1` con el `until` anterior (faltan 4 h). La ficha no muestra el plazo ni lo pregunta y dice "Si lo apagas, el cliente no lo ve". La lista sigue en "Agotado hasta hoy 13:18". Al cumplirse la hora, el plato vuelve solo.
+  - Debería: al encender, borrar el plazo; al apagar, quedar sin plazo o preguntar hasta cuándo.
+  - Confirmado en la app por quien reporta (Chrome, 127.0.0.1:3100).
+- **Causa raíz:** public/admin.html:2619. El interruptor de `editorFields` solo cambia `it.off` y nunca borra `it.until`. `ctSetOn` (3136) y `applyOff` (3113), que usan los demás interruptores, sí lo hacen. store.js:132 publica el plazo mientras el plato esté apagado y la hora sea futura.
+  - Además, `syncRows` (2718-2733) no actualiza el texto `.offtag` de la fila, que conserva el plazo viejo o sigue oculto.
+  - Visto en el código, sin probar: si el plazo vence con el panel abierto, la ficha muestra el interruptor apagado (usa `it.off`) y la lista lo muestra encendido (usa `offNow`). Al encenderlo y apagarlo en la ficha queda el plazo vencido, así que el plato sigue disponible.
+- **Mejor solución:** en public/admin.html:2619, borrar `it.until` al cambiar el interruptor, en ambos sentidos: al apagar queda "hasta que lo repongas". En `syncRows`, poner en `.offtag` lo mismo que `trow` (2841): `offText(it)` si `offNow(it)`, y ocultarlo si no.
+  - Complemento: iniciar el interruptor de la ficha con `!offNow(it)`, como los de las listas.
+- **Descartadas:**
+  - Usar `ctSetOn` y `ctSetOff` en la ficha, para preguntar hasta cuándo: es más uniforme con las listas, pero esas funciones crean pasos de deshacer y marcan cambios también en un plato nuevo, todavía sin agregar, y hay que manejar la cancelación. Más cambio y más riesgo.
+  - Borrar el plazo solo al encender: arregla estos pasos, pero un plato con plazo vencido o heredado puede volver a apagarse con él.
+- **Riesgo y cómo probarlo:** riesgo bajo. Desde la ficha no se puede elegir un plazo (hoy tampoco); para eso está el interruptor de la lista. Probar:
+  - Repetir los pasos: queda apagado sin plazo y la lista dice "Agotado hasta que lo repongas".
+  - Encender desde la ficha: desaparece el texto de la lista.
+  - Guardar y recargar: sigue sin plazo.
+  - Apagar desde la lista con "4 horas" y editar solo el nombre en la ficha: el plazo se conserva.
+  - Computador, tablet, celular y plato nuevo.
+- **Misma causa que:** Ninguno
+- **Gravedad:** Medio, igual que la propuesta. El plato vuelve a ofrecerse sin estar disponible, pero solo tras esta secuencia en la ficha.
+- **Confianza:** Alta
+- **Estado:** Arreglado el 2026-12-22, probado en la app. Cambio aún sin commit. Las líneas citadas en los puntos anteriores y en la tabla son las de antes del arreglo.
+- **Arreglo aplicado:** en public/admin.html, el interruptor de `editorFields` (2628) se inicia con `!offNow(it)` y borra `it.until` al cambiarlo. `syncRows` (2735-2736) actualiza el texto `.offtag` de la fila, y `syncEditor` (2877-2878) usa `offNow` en el interruptor y en la etiqueta.
+- **Prueba:** en una copia en 127.0.0.1:3100, manejando la interfaz real con JavaScript (eventos y clics programáticos); el interruptor también en 375 y 768 px. Se reprodujo antes de cambiar nada; datos restaurados al final y sin errores de JavaScript en consola (solo 401 previos al login).
+  - Antes: al reponer y volver a apagar en la ficha quedaba el plazo de 4 h.
+  - Después: queda sin plazo y la lista dice "Agotado hasta que lo repongas"; el texto se oculta al encender y el cambio persiste tras guardar.
+  - Editar solo el nombre conserva el plazo. Plazo vencido y plato nuevo, bien.
+- **Pendiente menor (resuelto el 2026-12-22):** la lista de tablet (`.li`) usaba `it.off` y no `offNow` si un plazo vencía con el panel abierto. Ahora `drawLi` y `syncRows` (~2744-2766) usan `offNow`. Probado a 768 px: con el plazo vencido se ve disponible y un agotado real se sigue viendo agotado. No se registró como bug aparte.
+- **Visto sin arreglar:** el buscador de Inicio (~2317) pinta la fila con `it.off` y no `offNow`. Registrado después como BUG-043.
+
+### BUG-038 · Al quitar un grupo con la ficha de uno de sus platos abierta, la ficha sigue mostrando el plato borrado
+- **Pasos:**
+  1. En el admin, ir a Carta > Extras > Menú niños y abrir la ficha de "Menú 1".
+  2. En el árbol, ⋯ del grupo > Quitar… > "Quitar el grupo y sus platos".
+  3. Escribir otro nombre en la ficha.
+- **Pasa / debería pasar:**
+  - Pasa: la ficha sigue abierta ("Editando Menú 1") con Quitar y Guardar plato. El plato ya no está en `D.items`, lo escrito no cuenta (solo figura "Grupo eliminado") y "Guardar plato" publica el borrado del grupo.
+  - Debería: cerrarse la ficha, como al quitar el plato.
+  - Confirmado en la app por quien reporta (Chrome, 127.0.0.1:3100).
+- **Causa raíz:** public/admin.html:3466. `finish`, dentro de `ctRemoveCat`, llama a `ctRefreshAll` (3429), que redibuja árbol, título y tabla, pero no la ficha. Tampoco limpia `S.selK`. La ficha queda atada al objeto que `removeCat` (1454) ya sacó de `D.items`. `ctRemoveItem` (3460) sí limpia `S.selK` y llama a `renderAside`.
+  - Mismo origen al elegir mover los platos a otro grupo (3470), visto en el código y sin probar: el plato sigue, pero el campo "Grupo" de la ficha conserva el grupo quitado. Si se elige otro y luego se vuelve al quitado, el plato quedaría en un grupo que no existe.
+  - También con un plato nuevo a medio escribir en el grupo quitado (sin probar).
+  - Los demás borrados de platos sí actualizan o cierran la ficha: 2633, 3191, 3460 y el cuadro de grupo (4005).
+- **Mejor solución:** en `finish` (3466), que usan las dos opciones, agregar `if (S.selK && !D.items.some(i => i._k === S.selK)) S.selK = '';` y luego `renderAside();`. Cierra la ficha del plato borrado y actualiza el campo "Grupo" del plato movido.
+  - Para el plato nuevo: si su grupo ya no existe, darle en `S.nw.c` un grupo válido antes de redibujar. Si no, el campo mostraría un grupo y al guardar pediría "Elige un grupo".
+- **Descartadas:**
+  - Cerrar la ficha con `closeEditor()` antes de quitar, como el cuadro de grupo (4005): la cerraría aunque el plato abierto sea de otro grupo, y en un plato nuevo pediría confirmación.
+  - Llamar a `renderAside` dentro de `ctRefreshAll`: la usan muchas acciones y redibujaría la ficha sin necesidad.
+  - Que "Guardar plato" compruebe si el plato aún existe: la ficha seguiría mostrando un plato borrado y lo escrito se perdería igual.
+- **Riesgo y cómo probarlo:** riesgo bajo. Probar:
+  - Los pasos de arriba: la ficha se cierra. Con "Deshacer" vuelven el grupo y sus platos.
+  - Mover los platos a otro grupo con la ficha abierta: la ficha sigue y muestra el grupo nuevo.
+  - Quitar un grupo distinto al del plato abierto: la ficha sigue con sus datos.
+  - Plato nuevo a medio escribir: se conserva lo escrito.
+  - Computador y tablet.
+- **Misma causa que:** Ninguno
+- **Gravedad:** Bajo, de las dos propuestas. El borrado lo pidió el dueño, solo se pierde lo escrito después en ese plato, y el aviso ofrece "Deshacer".
+- **Confianza:** Alta
+- **Estado:** Arreglado el 2026-12-22, probado en la app. Cambio aún sin commit ni publicado en el servidor. Las líneas citadas en los puntos anteriores y en la tabla son las de antes del arreglo.
+- **Arreglo aplicado:** en public/admin.html, el `finish` de `ctRemoveCat` (~3480-3487) limpia `S.selK` si el plato ya no existe, da un grupo válido a `S.nw` si su grupo era el quitado y llama a `renderAside`. En `#nuevo` no cambia la dirección, porque sin eso se cerraba la ficha del plato nuevo.
+- **Prueba:** copia en 127.0.0.1:3100, manejando la interfaz con JavaScript (clics y eventos simulados). Se reprodujo antes de cambiar; sin errores en consola.
+  - Quitar el grupo con sus platos cierra la ficha y "Deshacer" los devuelve.
+  - Al mover los platos, la ficha muestra el grupo nuevo.
+  - Quitar otro grupo no la afecta.
+  - Un plato nuevo conserva lo escrito.
+  - Probado en escritorio y tablet.
+
+### BUG-039 · Arrastrar una sección debajo de "Sin sección" no la mueve y deja un paso de deshacer vacío
+- **Pasos:**
+  1. En el admin, ir a Carta y quitar la sección "Tablas" (aparece "Sin sección" al final del árbol).
+  2. Arrastrar con ⋮⋮ la sección "Promos" hasta debajo de "Sin sección" y soltar.
+- **Pasa / debería pasar:**
+  - Pasa: "Promos" vuelve a su lugar y queda un paso "ordenar secciones" sin cambios. Ctrl+Z dice "Deshecho: ordenar secciones" y no hace nada. Además se vacía rehacer.
+  - Debería: quedar como última sección real, sin paso vacío.
+  - Confirmado en la app por quien reporta (Chrome, 127.0.0.1:3100).
+- **Causa raíz:** public/admin.html:3617. El nodo "Sin sección" (`pseudo`, 1430) es hijo de la lista ordenable, así que `sortable` puede entregar como destino `D.groups.length`. `moveGroup` (1446) lo rechaza, pero `pushUndo` ya se ejecutó, y `addStep` (3318) además vacía `S.redo`.
+  - Por el código, también ocurre con Alt + flecha abajo en la última sección real (1799-1801). Sin probar en la app.
+  - La barra de pestañas y "Todas" no se ven afectadas: excluyen "Sin sección" porque no tiene asa (3785, 3829).
+  - public/admin.html:3611 (ordenar grupos) crea el paso de la misma forma, pero la lista solo contiene los grupos de la sección y `moveCat` no puede rechazar el destino. No se encontró cómo reproducirlo ahí.
+- **Mejor solución:** en 3617, antes de `pushUndo`, limitar el destino con `t = Math.min(t, D.groups.length - 1)` y salir si `f === t`. Deja la sección como última real y cubre arrastre y teclado en una línea.
+- **Descartadas:**
+  - Llamar a `pushUndo` solo si `moveGroup` devuelve true: el paso debe guardar la carta antes de moverla, y la sección seguiría sin moverse.
+  - Que `moveGroup` limite el destino: el paso vacío quedaría cuando la sección ya es la última, y cambia la función para la barra y "Todas".
+  - Sacar "Sin sección" de la lista ordenable: obliga a cambiar la estructura del árbol y sus estilos.
+- **Riesgo y cómo probarlo:** riesgo bajo, solo afecta al orden de secciones en el árbol. Probar:
+  - Los pasos de arriba: "Promos" queda última, antes de "Sin sección", y Ctrl+Z la devuelve.
+  - Con la última sección real, arrastrarla debajo de "Sin sección" y usar Alt + flecha abajo: no se crea ningún paso y rehacer se conserva.
+  - Ordenar entre secciones reales, con y sin "Sin sección".
+- **Misma causa que:** Ninguno
+- **Gravedad:** Bajo, igual que la propuesta. No se pierden datos de la carta.
+- **Confianza:** Alta
+- **Estado:** Arreglado el 2026-12-22, probado en la app. Cambio aún sin commit ni publicado en el servidor. Las líneas citadas en los puntos anteriores y en la tabla son las de antes del arreglo.
+- **Arreglo aplicado:** en public/admin.html (~3638), el destino se limita a la última sección real y no se crea paso si no hay movimiento.
+- **Prueba:** copia en 127.0.0.1:3100, manejando la interfaz con JavaScript (clics y eventos simulados). Se reprodujo antes de cambiar; sin errores en consola.
+  - Arrastre simulado de "Promos" bajo "Sin sección": queda última y deshacer la devuelve.
+  - Con la última sección, arrastrarla o usar Alt + flecha abajo no crea paso ni vacía rehacer.
+
+### BUG-040 · Agotar, Reponer o Mover en bloque no actualiza la ficha abierta
+- **Pasos:**
+  1. En el admin, ir a Carta > Tragos > Sin alcohol y abrir la ficha de "Piña Colada sin Alcohol".
+  2. Marcar su casilla en la lista.
+  3. En la barra inferior, Agotar > "4 horas".
+- **Pasa / debería pasar:**
+  - Pasa: la lista muestra "Agotado hasta hoy 13:22" con el interruptor apagado, pero la ficha mantiene "Disponible" encendido. Pulsarlo ahí lo "apaga" otra vez.
+  - Debería: la ficha refleja que está agotado.
+  - Confirmado en la app por quien reporta (Chrome, 127.0.0.1:3100).
+  - Visto en el código, sin probar: con Reponer en bloque la ficha sigue apagada, y con Mover en bloque el campo "Grupo" conserva el grupo anterior.
+- **Causa raíz:** public/admin.html:3180 (`ctBulkOff`), 3185 (`ctBulkOn`) y 3173 (`ctBulkMove`). Cambian los platos y redibujan la lista (y el árbol al mover), pero no la ficha. Las acciones equivalentes de un solo plato sí lo hacen: `redraw` (2850) llama a `syncEditor` y `ctMoveItem` (3432) a `renderAside`. En bloque, `ctPriceDialog` (3223) también actualiza la ficha.
+- **Mejor solución:** en las tres funciones, después de redibujar, actualizar la ficha solo si su plato está entre los elegidos:
+  - `ctBulkOff` y `ctBulkOn`: `const open = its.find(i => i._k === S.selK); if (open) syncEditor(open);`.
+  - `ctBulkMove`: `if (its.some(i => i._k === S.selK)) renderAside();`, igual que `ctMoveItem`. `syncEditor` no actualiza el campo "Grupo".
+- **Descartadas:**
+  - Llamar a `syncEditor` o `renderAside` dentro de `drawTable` o `ctRefreshAll`: las usan muchas acciones, incluso mientras se escribe, y el cambio tendría más alcance.
+  - Llamar a `renderAside` en las tres: funciona, pero reconstruye la ficha al agotar o reponer, cuando basta con sincronizar el interruptor.
+- **Riesgo y cómo probarlo:** riesgo bajo, solo redibuja la ficha. Probar:
+  - Los pasos de arriba: la ficha queda apagada (en tablet, también la etiqueta "Agotado").
+  - Reponer en bloque: la ficha vuelve a encendido.
+  - Mover en bloque a otro grupo: el campo "Grupo" muestra el nuevo.
+  - Con la ficha de un plato no marcado, repetir las tres acciones: no cambia.
+- **Nota de texto, misma barra:** public/admin.html:3178 arma "1 plato agotados: ¿hasta cuándo?". Con `plural(its.length, 'plato agotado', 'platos agotados') + ': ¿hasta cuándo?'` queda bien en singular y plural.
+- **Misma causa que:** Ninguno. Relacionado con BUG-037 (mismo interruptor de la ficha, por el plazo) y BUG-038 (la ficha tampoco se actualiza al quitar un grupo), que se arreglan en otras funciones
+- **Gravedad:** Bajo, igual que la propuesta. La lista muestra el estado correcto y pulsar el interruptor desactualizado no cambia el plazo.
+- **Confianza:** Alta
+- **Estado:** Arreglado el 2026-12-22, probado en la app. Cambio aún sin commit ni publicado en el servidor. Las líneas citadas en los puntos anteriores y en la tabla son las de antes del arreglo.
+- **Arreglo aplicado:** en public/admin.html, `ctBulkMove`, `ctBulkOff` y `ctBulkOn` (~3188-3200) actualizan la ficha si su plato está entre los elegidos. El título quedó "1 plato agotado: ¿hasta cuándo?".
+- **Prueba:** copia en 127.0.0.1:3100, manejando la interfaz con JavaScript (clics y eventos simulados). Se reprodujo antes de cambiar; sin errores en consola.
+  - Agotar, reponer y mover en bloque actualizan la ficha.
+  - Con un plato no marcado, la ficha no cambia.
+
+### BUG-041 · Con un solo cambio, el aviso de descartar dice "Se perderán 1 cambio"
+- **Pasos:**
+  1. Entrar al admin en celular (375 px).
+  2. Cambiar un precio.
+  3. Pulsar "Descartar" en la barra inferior.
+- **Pasa / debería pasar:**
+  - Pasa: "Se perderán 1 cambio que no has guardado."
+  - Debería: "Se perderá 1 cambio que no has guardado."
+  - Confirmado en la app por quien reporta (navegador integrado, 127.0.0.1:3100).
+- **Causa raíz:** public/admin.html:1673 (`discard`). `plural()` (línea 1077) concuerda el número con el sustantivo, pero el verbo "Se perderán" está fijo en plural.
+- **Mejor solución:** en esa línea, cambiar `'Se perderán '` por `(S.changes === 1 ? 'Se perderá ' : 'Se perderán ')`. El resto de la frase sirve para ambos casos.
+- **Descartadas:**
+  - Escribir las dos frases completas dentro de `plural()`: la función antepone el número, así que no sirve para el verbo que va antes.
+  - Redactar sin verbo concordado ("Cambios sin guardar que se perderán: 1"): suena peor y cambia un texto que en plural está bien.
+- **Riesgo y cómo probarlo:** riesgo muy bajo, solo cambia el texto. Probar "Descartar" con 1 cambio y con 2.
+- **Otros casos de concordancia:** el de "1 plato agotados" (línea 3178) está en BUG-040. Vistos en el código y sin probar: el aviso al quitar un grupo con un solo plato diría "y sus 1 platos" (línea 3467), y al moverlo, "moviste 1 platos" (línea 3470).
+- **Misma causa que:** Ninguno
+- **Gravedad:** Bajo, igual que la propuesta. Es solo de redacción.
+- **Confianza:** Alta
+- **Estado:** Arreglado el 2026-12-22, probado en la app. Cambio aún sin commit ni publicado en el servidor. Las líneas citadas en los puntos anteriores y en la tabla son las de antes del arreglo.
+- **Arreglo aplicado:** en public/admin.html, `discard` (~1682) dice "Se perderá 1 cambio" o "Se perderán 2 cambios". También se corrigieron los avisos al quitar un grupo: "y su plato" y "moviste 1 plato".
+- **Prueba:** copia en 127.0.0.1:3100, manejando la interfaz con JavaScript (clics y eventos simulados). Se reprodujo antes de cambiar; probado con 1 y con 2; sin errores en consola.
+- **Visto sin arreglar:** con 1 plato, el selector al quitar un grupo aún dice "¿Qué hacemos con ellos?" y "Quitar el grupo y sus platos". Registrado después como BUG-042.
+
+### BUG-042 · Al quitar un grupo con 1 plato, el selector habla en plural
+- **Pasos:**
+  1. En el admin (computador), ir a Carta y crear un grupo con 1 plato.
+  2. Menú ⋯ del grupo > Quitar….
+- **Pasa / debería pasar:**
+  - Pasa: "«Grupo Uno» tiene 1 plato. ¿Qué hacemos con ellos?" y la opción "Quitar el grupo y sus platos".
+  - Debería: "¿Qué hacemos con él?" y "Quitar el grupo y su plato".
+  - Confirmado en la app por quien reporta (Chrome, 127.0.0.1:3100).
+- **Causa raíz:** public/admin.html:3491 (`ctRemoveCat`). `plural()` (línea 1077) concuerda "1 plato", pero "¿Qué hacemos con ellos?" y "Quitar el grupo y sus platos" están fijos en plural.
+- **Mejor solución:** en esa línea, según `its.length === 1`, usar "con él" o "con ellos" y "y su plato" o "y sus platos". Es el mismo criterio que ya usa el aviso posterior (línea 3487).
+- **Descartadas:**
+  - Redactar sin número ("¿Qué hacemos con su contenido?" y "Quitar el grupo y su contenido"): una sola frase, pero menos clara y cambia un texto que en plural está bien.
+  - Crear una función de concordancia para estas frases: sobra para un solo lugar.
+- **Riesgo y cómo probarlo:** riesgo muy bajo, solo cambia el texto. Probar Quitar… con un grupo de 1 plato y con uno de 2. Un grupo vacío se quita sin abrir el selector.
+- **Otros casos, vistos en el código y sin probar:** "Duplicar con sus platos" (línea 3518) y el aviso "Duplicaste el grupo «…» con sus platos" (línea 3471) también van fijos en plural.
+- **Misma causa que:** BUG-041 (texto fijo en plural). Es un resto que quedó anotado en su ficha, no una regresión
+- **Gravedad:** Bajo, igual que la propuesta. Es solo de redacción.
+- **Confianza:** Alta
+- **Estado:** Arreglado el 2026-12-22, probado en la app. Cambio aún sin commit ni publicado en el servidor. Las líneas citadas en los puntos anteriores y en la tabla son las de antes del arreglo.
+- **Arreglo aplicado:** en public/admin.html, `ctRemoveCat` (~3491) pregunta "¿Qué hacemos con él?" y ofrece "Quitar el grupo y su plato" cuando el grupo tiene 1 plato; con 2 o más sigue el plural de siempre. "Duplicar con sus platos" y su aviso no se tocaron.
+- **Prueba:** copia en 127.0.0.1:3100, manejando la interfaz con JavaScript. Se reprodujo antes de cambiar; probado con 1 y con 2 platos.
+
+### BUG-043 · El buscador de Inicio muestra tachado un plato cuyo plazo de agotado ya venció
+- **Pasos:**
+  1. Con el panel abierto, tener un plato agotado con plazo y dejar que venza.
+  2. Buscarlo en Resumen (Inicio en celular).
+- **Pasa / debería pasar:**
+  - Pasa: la fila sale con la clase `off` (nombre tachado y gris), con el interruptor encendido y "Agotados ahora" en 0.
+  - Debería: verse disponible.
+  - Comprobado en la app por quien reporta. El vencimiento se simuló poniendo `it.until` un minuto atrás con JavaScript; no se esperó el plazo real.
+- **Causa raíz:** public/admin.html:2308. La clase inicial de la fila usa `it.off`, que sigue en 1 después de vencer el plazo. El interruptor (2311), la función `sync` (2305) y el contador usan `offNow` (3115). Al recargar no ocurre, porque la carga limpia los plazos vencidos (1423).
+  - Mismo uso en `pvGroups` (2102), que filtra con `!i.off`: la vista previa ocultaría el plato ya disponible. Visto en el código, sin probar.
+- **Mejor solución:** en public/admin.html, usar `offNow(it)` en 2308 y `!offNow(i)` en 2102. Son dos líneas y siguen el criterio del resto del panel.
+- **Descartadas:**
+  - Limpiar los plazos vencidos con un temporizador, como al cargar: cambia datos en memoria y obliga a redibujar, más alcance para un detalle visual.
+  - Corregir solo 2308: la vista previa seguiría ocultando el plato.
+- **Riesgo y cómo probarlo:** riesgo muy bajo. Con un plazo vencido, buscar el plato (sin tachar) y revisar que sale en la vista previa. Un agotado vigente o sin plazo debe seguir tachado y fuera de la vista previa.
+- **Misma causa que:** Ninguno. Es un resto anotado en la ficha de BUG-037, no una regresión
+- **Gravedad:** Bajo, igual que la propuesta. Es visual y se corrige al recargar.
+- **Confianza:** Alta
+- **Estado:** Arreglado el 2026-12-22, probado en la app. Cambio aún sin commit ni publicado en el servidor. Las líneas citadas en los puntos anteriores y en la tabla son las de antes del arreglo.
+- **Arreglo aplicado:** en public/admin.html, `pvGroups` (~2102) y el buscador de Inicio (~2308) usan `offNow`.
+- **Prueba:** copia en 127.0.0.1:3100, manejando la interfaz con JavaScript. Se reprodujo antes de cambiar. Con el plazo vencido (simulado poniendo `until` un minuto atrás) la fila sale sin tachar y el plato entra en la vista previa; los agotados vigentes y sin plazo siguen tachados y fuera de ella.

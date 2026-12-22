@@ -1621,9 +1621,18 @@ function goBad(it) {
   if (all.length) { const e = all.find(x => x.closest('.vars')) || all[0]; e.focus({ preventScroll: true }); e.scrollIntoView({ block: 'center' }); return; }
   S.q = ''; go('#editar/' + encodeURIComponent(it._k)); setTimeout(() => focusBad($('.vars') || document), 400);
 }
+/* la carta oculta los platos sin nombre: no se publica uno al que se le borró (limpio como en store.js). Los que ya estaban publicados así no bloquean */
+const noName = it => !String(it.n || '').replace(/<[^>]*>/g, '').trim() && !S.base.items.some(b => b.id === it.id && b.n === it.n);
+function goName(it) {
+  closeChanges(); toast('No se publicó: el nombre es obligatorio. Escríbelo o elimina el plato.', 7000);
+  const focus = () => { const e = $('#edName'); if (!e || !e.offsetWidth || (MODE() === 'm' ? route().a !== it._k : S.selK !== it._k || !!S.nw)) return false; e.focus({ preventScroll: true }); e.scrollIntoView({ block: 'center' }); return true; };
+  if (focus()) return;
+  S.q = ''; go('#editar/' + encodeURIComponent(it._k)); setTimeout(focus, 400);
+}
 async function save() {
   checkPrice();
   if (S.saving || !S.changes) return false;
+  const anon = D.items.find(noName); if (anon) { goName(anon); return false; }
   const pend = D.items.find(badOf); if (pend) { goBad(pend); return false; }
   const note = priceNote().startsWith('No se publicó') ? '' : priceNote(); S.saving = true; updateSaveUI();
   try {
@@ -1670,7 +1679,7 @@ async function save() {
 }
 async function discard() {
   if (!S.changes) return;
-  const ok = await ask({ title: '¿Descartar los cambios?', text: 'Se perderán ' + plural(S.changes, 'cambio', 'cambios') + ' que no has guardado.', ok: 'Descartar', danger: true });
+  const ok = await ask({ title: '¿Descartar los cambios?', text: (S.changes === 1 ? 'Se perderá ' : 'Se perderán ') + plural(S.changes, 'cambio', 'cambios') + ' que no has guardado.', ok: 'Descartar', danger: true });
   if (!ok) return;
   setD(clone(S.base)); undoReset(); S.open = ''; S.hl = ''; S.nw = null; clearDraft(); S.changes = 0; render({ keep: true }); toast('Cambios descartados');
 }
@@ -2090,7 +2099,7 @@ function pvPromos() {
 }
 function pvGroups() {
   const sim = S.pvMode === 'on', cl = nowCL();
-  const items = D.items.filter(i => !i.off && i.n), used = new Set(items.map(i => i.c));
+  const items = D.items.filter(i => !offNow(i) && i.n), used = new Set(items.map(i => i.c));
   const CATS = D.cats.filter(c => used.has(c.id)), GROUPS = D.groups || [];
   const catsOfG = id => CATS.filter(c => c.g === id);
   const real = GROUPS.map(g => Object.assign({}, g, { cats: catsOfG(g.id) }));
@@ -2296,7 +2305,7 @@ function scrHome() {
       const sync = () => { val.textContent = pStr(it.p) || 'Sin precio'; row.classList.toggle('off', offNow(it)); };
       let swEl;
       const stp = d => { const np = stepPrice(it.p, d); if (np == null) return; it.p = np; sync(); markChanged(); };
-      const row = h('div', { class: 'hr2' + (it.off ? ' off' : ''), 'data-name': it.n },
+      const row = h('div', { class: 'hr2' + (offNow(it) ? ' off' : ''), 'data-name': it.n },
         h('div', { class: 'grow' }, h('b', { class: 'ellip', style: 'display:block' }, it.n || '(sin nombre)'), h('div', { class: 'help ellip' }, (it.v || []).length ? (it.pl || 'Precio') + ' · +' + it.v.length + ' más' : ((catById(it.c) || {}).name || ''))),
         h('div', { class: 'hst' }, h('button', { type: 'button', class: 'sbtn', 'aria-label': 'Bajar precio de ' + it.n, on: { click: () => stp(-1) } }, '−'), val, h('button', { type: 'button', class: 'sbtn', 'aria-label': 'Subir precio de ' + it.n, on: { click: () => stp(1) } }, '+')),
         (swEl = sw(!offNow(it), v => { if (v) ctSetOn(it, () => { sync(); drawAgot(); drawRes(); }); else ctSetOff(it, swEl, () => { sync(); drawAgot(); drawRes(); }); }, 'Disponible: ' + it.n, { class: 'sw avail' })));
@@ -2616,7 +2625,7 @@ function editorFields(it, o) {
   ntx.addEventListener('input', () => { it.nt = ntx.value; paintDesc(); touch(); });
   paintDesc();
   const cat = catSelect(it.c, cid => { if (o.isNew) it.c = cid; else moveItemToCat(it, cid); touch(); if (o.recat) o.recat(it); }, { id: 'edCat', 'aria-label': 'Grupo' });
-  const off = sw(!it.off, v => { it.off = v ? 0 : 1; touch(); }, 'Disponible', { id: 'edOn' });
+  const off = sw(!offNow(it), v => { it.off = v ? 0 : 1; delete it.until; touch(); }, 'Disponible', { id: 'edOn' });
   const veg = sw(!!it.veg, v => { it.veg = v ? 1 : 0; touch(); }, 'Etiqueta Veggie', { id: 'edVeg' });
   const sr =(t, hp, ctl, cls) => h('div', { class: 'srow' + (cls ? ' ' + cls : '') }, h('div', { class: 'grow' }, h('b', {}, t), hp ? h('div', { class: 'help' }, hp) : null), ctl);
   w.append(h('div', { class: 'ed-top' }, photoMini(() => it.img, u => { it.img = u; touch(); }),
@@ -2665,6 +2674,7 @@ function editorM(R) {
       if (isNew) { await commitNew(err); return; }
       checkPrice(); if (badOf(it)) { focusBad($('.vars')); return; }
       if (!S.changes) { go(back); return; }
+      if (noName(it)) { err.textContent = 'El nombre es obligatorio.'; goName(it); return; }   // el aviso flotante: el texto bajo los campos queda fuera de la pantalla
       go(back); await save();
     } } }, 'Guardar plato'));
   return [head, body, bar];
@@ -2722,14 +2732,15 @@ function syncRows(it) {
     r.setAttribute('data-name', it.n); $('.tn b', r).textContent = it.n || '(sin nombre)';
     const sm = $('.tn .dsc', r); if (sm) { sm.textContent = it.d || ''; sm.hidden = !it.d || r.classList.contains('srch'); }
     $$('.tp', r).forEach(paintPrice); $('.badtag', r).textContent = badOf(it);
-    r.classList.toggle('off', !!it.off); $('.sw', r).setAttribute('aria-checked', String(!it.off));
+    r.classList.toggle('off', offNow(it)); $('.sw', r).setAttribute('aria-checked', String(!offNow(it)));
+    const tg = $('.offtag:not(.badtag)', r); tg.hidden = !offNow(it); tg.textContent = offNow(it) ? offText(it) : '';
   }
   const l = $('.li[data-k="' + k + '"]');
   if (l) {
     l.setAttribute('data-name', it.n); $('.nm', l).textContent = it.n || '(sin nombre)';
     const sm = $('.help', l); if (sm) { sm.textContent = it.d || ''; sm.hidden = !it.d; }
-    l.classList.toggle('off', !!it.off);
-    const right = l.lastChild; const nr = it.off ? h('span', { class: 'badge off' }, 'Agotado') : h('span', { class: 'num' }, pStr(it.p)); right.replaceWith(nr);
+    l.classList.toggle('off', offNow(it));
+    const right = l.lastChild; const nr = offNow(it) ? h('span', { class: 'badge off' }, 'Agotado') : h('span', { class: 'num' }, pStr(it.p)); right.replaceWith(nr);
   }
 }
 function pick(it) {
@@ -2748,24 +2759,27 @@ function drawLi(b) {
   else { const cs = catsOf(S.g).filter(c => !S.c || c.id === S.c); list = cs.flatMap(c => itemsOf(c.id)); }
   if (!list.length) { box.append(h('div', { class: 'empty' }, q ? 'Nada coincide con la búsqueda.' : 'No hay platos aquí todavía. Toca "+ Plato".')); return; }
   list.forEach(it => {
-    const b = h('button', { type: 'button', class: 'li' + (S.selK === it._k && !S.nw ? ' sel' : '') + (it.off ? ' off' : ''), 'data-k': it._k, 'data-name': it.n, on: { click: () => pick(it) } },
+    const b = h('button', { type: 'button', class: 'li' + (S.selK === it._k && !S.nw ? ' sel' : '') + (offNow(it) ? ' off' : ''), 'data-k': it._k, 'data-name': it.n, on: { click: () => pick(it) } },
       h('div', { class: 'grow' }, h('div', { class: 'nm ellip' }, it.n || '(sin nombre)'), h('div', { class: 'help ellip', hidden: !it.d }, it.d)),
-      it.off ? h('span', { class: 'badge off' }, 'Agotado') : h('span', { class: 'num' }, pStr(it.p)));
+      offNow(it) ? h('span', { class: 'badge off' }, 'Agotado') : h('span', { class: 'num' }, pStr(it.p)));
     box.append(b);
   });
   if (extra > 0) box.append(h('div', { class: 'hint', style: 'padding:12px 16px' }, 'Hay ' + extra + ' resultados más: afina la búsqueda.'));
 }
 function ctQuickAdd(cat) {
-  const inp = h('input', { class: 'qadd', placeholder: 'Escribe un nombre y presiona Enter', 'aria-label': 'Agregar un plato a ' + (cat.name || 'este grupo'), autocomplete: 'off', maxlength: 120 });
+  const inp = h('input', { class: 'qadd', placeholder: 'Escribe un nombre (precio con $) y presiona Enter', 'aria-label': 'Agregar un plato a ' + (cat.name || 'este grupo'), autocomplete: 'off', maxlength: 120 });
   inp.addEventListener('keydown', e => {
     e.stopPropagation(); if (e.key !== 'Enter') return; e.preventDefault();
     let v = inp.value.trim(); if (!v) return;
-    let price = null; const m = /^(.*\S)\s+\$?(\d[\d.]*)$/.exec(v); if (m && readPrice(m[2]) != null) { v = m[1]; price = parsePrice(m[2]); }
+    // precio: con $ o con punto de miles; otro número es parte del nombre (ml, año)
+    let price = null; const m = /^(.*[^\s$])\s+(\$\s?\d[\d.]*|\d{1,3}(?:\.\d{3})+)$/.exec(v); if (m && readPrice(m[2]) != null) { v = m[1]; price = parsePrice(m[2]); }
     const odd = price == null && /\s(\$\S+|\d[\d.]*,\d{3}|\d[\d.,]* ?mil)$/i.exec(v);   // parece un precio, pero no se entiende
+    const bare = price == null && !odd && /\s([1-9]\d{3,})$/.exec(v);   // puede ser el precio escrito sin $
     pushUndo('agregar un plato'); const it = addItem(cat.id, { n: v, p: price }); markChanged(); S.hl = it._k; S.fresh = price == null ? it._k : '';
     drawTable();
     const row = $('#deskTable .tr[data-k="' + CSS.escape(it._k) + '"]');
     if (odd) warnPrice('«' + odd[1] + '» quedó en el nombre. Escribe el precio solo con números, por ejemplo $7.200.');
+    if (bare) warnPrice('«' + bare[1] + '» quedó en el nombre. Si es el precio, escríbelo con $, por ejemplo $7.200.');
     if (price == null && row) { const pi = $('input.tp', row); if (pi) pi.focus(); }
     else { const q = $('#deskTable [data-c="' + CSS.escape(cat.id) + '"]'); const qa = q && q.nextElementSibling && $('.qadd', q.nextElementSibling); if (qa) qa.focus(); }
   });
@@ -2860,8 +2874,8 @@ function trow(it, handle, where) {
 function syncEditor(it) {
   if (S.selK !== it._k) return;
   $$('.vars input.num').forEach(paintPrice); const vb = $('.vars'); if (vb) vb._bad();
-  const o = $('#edOn'); if (o) o.setAttribute('aria-checked', String(!it.off));
-  const bd = $('#aside .edh .badge'); if (bd) { bd.className = 'badge ' + (it.off ? 'off' : 'ok'); bd.textContent = it.off ? 'Agotado' : 'Disponible'; }
+  const o = $('#edOn'); if (o) o.setAttribute('aria-checked', String(!offNow(it)));
+  const bd = $('#aside .edh .badge'); if (bd) { bd.className = 'badge ' + (offNow(it) ? 'off' : 'ok'); bd.textContent = offNow(it) ? 'Agotado' : 'Disponible'; }
 }
 
 /* ---------- PROMOCIONES ---------- */
@@ -3170,19 +3184,19 @@ function ctBulkBar() {
 function ctBulkMove(at) {
   const its = ctSelItems(); if (!its.length) return;
   ctPicker(at, { title: 'Mover ' + plural(its.length, 'plato', 'platos') + ' a…', sections: sections().map(sx => ({ head: sx.name, opts: catsOf(sx.id).map(c => ({ label: c.name || '(sin nombre)', hint: plural(itemsOf(c.id).length, 'plato', 'platos'), on: () => {
-    pushUndo('mover ' + plural(its.length, 'plato', 'platos')); its.forEach(it => moveItemToCat(it, c.id)); markChanged(); ctRefreshAll(); ctClearSel();
+    pushUndo('mover ' + plural(its.length, 'plato', 'platos')); its.forEach(it => moveItemToCat(it, c.id)); markChanged(); ctRefreshAll(); ctClearSel(); if (its.some(i => i._k === S.selK)) renderAside();
     toastAct('Moviste ' + plural(its.length, 'plato', 'platos') + ' a ' + (c.name || 'otro grupo'), 'Deshacer', undo); } })) })).filter(x => x.opts.length) });
 }
 function ctBulkOff(at) {
   const its = ctSelItems(); if (!its.length) return;
-  ctAskOff(at, plural(its.length, 'plato', 'platos') + ' agotados: ¿hasta cuándo?', until => {
+  ctAskOff(at, plural(its.length, 'plato agotado', 'platos agotados') + ': ¿hasta cuándo?', until => {
     if (its.every(i => offNow(i) && (i.until || 0) === until)) { toast('Ya estaban agotados así'); return; }
-    pushUndo('agotar ' + plural(its.length, 'plato', 'platos')); applyOff(its, until); markChanged(); guideDone('agotar'); drawTable(); ctSyncSel();
+    pushUndo('agotar ' + plural(its.length, 'plato', 'platos')); applyOff(its, until); markChanged(); guideDone('agotar'); drawTable(); ctSyncSel(); const open = its.find(i => i._k === S.selK); if (open) syncEditor(open);
     toastAct('Agotaste ' + plural(its.length, 'plato', 'platos') + (until ? ' hasta ' + fmtUntil(until) : ''), 'Deshacer', undo); }, null);
 }
 function ctBulkOn() {
   const its = ctSelItems().filter(offNow); if (!its.length) return;
-  pushUndo('reponer ' + plural(its.length, 'plato', 'platos')); its.forEach(it => { it.off = 0; delete it.until; }); markChanged(); drawTable(); ctSyncSel();
+  pushUndo('reponer ' + plural(its.length, 'plato', 'platos')); its.forEach(it => { it.off = 0; delete it.until; }); markChanged(); drawTable(); ctSyncSel(); const open = its.find(i => i._k === S.selK); if (open) syncEditor(open);
   toastAct('Repusiste ' + plural(its.length, 'plato', 'platos'), 'Deshacer', undo);
 }
 async function ctBulkRemove() {
@@ -3463,12 +3477,18 @@ function ctRemoveItem(it) {
 function ctRemoveCat(c, at) {
   if (D.cats.length <= 1) { toast('Debe quedar al menos un grupo'); return; }
   const its = itemsOf(c.id), name = c.name || 'grupo';
-  const finish = (msg) => { if (S.c === c.id) { S.c = ''; syncUrl(); } markChanged(); ctRefreshAll(); toastAct(msg, 'Deshacer', undo); };
-  const del = () => { pushUndo('quitar el grupo «' + name + '»'); removeCat(c.id); finish('Quitaste el grupo «' + name + '»' + (its.length ? ' y sus ' + its.length + ' platos' : '')); };
+  const finish = (msg, dest) => {
+    if (S.c === c.id) { S.c = ''; if (route().name !== 'nuevo') syncUrl(); }   // con un plato a medio escribir, la dirección sigue en #nuevo
+    // la ficha no puede quedar en un plato o grupo que ya no está
+    if (S.selK && !D.items.some(i => i._k === S.selK)) S.selK = '';
+    if (S.nw && S.nw.c === c.id) S.nw.c = (dest || effCat() || D.cats[0]).id;
+    markChanged(); ctRefreshAll(); renderAside(); toastAct(msg, 'Deshacer', undo);
+  };
+  const del = () => { pushUndo('quitar el grupo «' + name + '»'); removeCat(c.id); finish('Quitaste el grupo «' + name + '»' + (its.length ? (its.length === 1 ? ' y su plato' : ' y sus ' + its.length + ' platos') : '')); };
   if (!its.length) { del(); return; }
   const others = sections().map(sx => ({ head: sx.name, opts: catsOf(sx.id).filter(x => x !== c).map(x => ({ label: x.name || '(sin nombre)', hint: plural(itemsOf(x.id).length, 'plato', 'platos'), on: () => {
-    pushUndo('quitar el grupo «' + name + '»'); its.forEach(it => moveItemToCat(it, x.id)); D.cats = D.cats.filter(y => y !== c); finish('Quitaste «' + name + '» y moviste ' + its.length + ' platos a ' + (x.name || 'otro grupo')); } })) })).filter(sx => sx.opts.length);
-  ctPicker(at, { title: '«' + name + '» tiene ' + plural(its.length, 'plato', 'platos') + '. ¿Qué hacemos con ellos?', sections: others.concat([{ head: 'O bien', opts: [{ label: 'Quitar el grupo y sus platos', danger: true, on: del }] }]) });
+    pushUndo('quitar el grupo «' + name + '»'); its.forEach(it => moveItemToCat(it, x.id)); D.cats = D.cats.filter(y => y !== c); finish('Quitaste «' + name + '» y moviste ' + plural(its.length, 'plato', 'platos') + ' a ' + (x.name || 'otro grupo'), x); } })) })).filter(sx => sx.opts.length);
+  ctPicker(at, { title: '«' + name + '» tiene ' + plural(its.length, 'plato', 'platos') + '. ¿Qué hacemos con ' + (its.length === 1 ? 'él?' : 'ellos?'), sections: others.concat([{ head: 'O bien', opts: [{ label: its.length === 1 ? 'Quitar el grupo y su plato' : 'Quitar el grupo y sus platos', danger: true, on: del }] }]) });
 }
 async function ctRemoveSec(g) {
   if (!g || g.pseudo) return;
@@ -3614,7 +3634,7 @@ function ctDrawTree(r) {
     node.append(h('div', { class: 'ct-gw' }, h('div', { class: 'ct-gi' }, gl, add)));
     root.append(node);
   });
-  sortable(root, (f, t) => { pushUndo('ordenar secciones'); if (moveGroup(f, t)) { markChanged(); ctDrawTree(); } });
+  sortable(root, (f, t) => { t = Math.min(t, D.groups.length - 1); if (f === t) return; pushUndo('ordenar secciones'); if (moveGroup(f, t)) { markChanged(); ctDrawTree(); } });
   const addBtn = h('button', { type: 'button', class: 'ct-addsec', on: { click: e => ctAddInline(e.currentTarget.parentElement, 'Nombre de la sección', 'Nombre de la sección nueva', v => {
     const nn = norm(v).trim(); if (nn === 'sin seccion' || D.groups.some(x => norm(x.name).trim() === nn)) { toast('Ya existe una sección con ese nombre'); ctDrawTree(); return; }
     pushUndo('crear una sección'); const g = addGroup({ name: v }); markChanged(); ctSelect(g.id, '');
