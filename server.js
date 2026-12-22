@@ -119,7 +119,8 @@ function fail(ip) {
   if (f.n >= 5) { f.until = Date.now() + 5 * 60 * 1000; f.n = 0; }
   fails.set(ip, f);
 }
-const clientIp = req => String(req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',')[0].trim();
+// en Railway la IP real llega en X-Real-IP; X-Forwarded-For lo puede escribir cualquiera y saltarse el freno de contraseñas
+const clientIp = req => String((process.env.RAILWAY_ENVIRONMENT && req.headers['x-real-ip']) || req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',')[0].trim();
 
 // ---- utilidades ----
 const SEC = {

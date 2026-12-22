@@ -116,6 +116,13 @@ El orden de la carta del cliente es siempre el mismo que se ve en el panel. Los 
 
 Necesita un servicio que ejecute Node y tenga un **disco persistente**. Sin disco, los cambios del dueño se pierden en cada reinicio.
 
+**Railway**
+1. Crea un proyecto desde el repositorio de GitHub (usa el `Dockerfile`).
+2. En el servicio, agrega un **Volume** montado en `/data`.
+3. En **Variables** define `KRALLIK_PASSWORD` **antes** de que arranque por primera vez.
+4. En **Settings → Networking** genera un dominio (o usa uno propio antes de imprimir el QR).
+5. Para llevar tu carta actual: en tu computador, **Ajustes → Descargar respaldo**; en el sitio nuevo, **Ajustes → Restaurar**.
+
 **Render, Railway o Fly.io**
 1. Crea un servicio web desde este repositorio. Detectan el `Dockerfile` solos.
 2. Agrega un disco persistente montado en `/data`.
