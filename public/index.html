@@ -94,12 +94,14 @@ body{overflow-wrap:anywhere}
 .veg{font-size:10px;font-weight:600;background:#dff3d6;border-radius:5px;padding:1px 5px;margin-left:6px;vertical-align:middle}
 .empty{text-align:center;color:var(--soft);padding:48px 0}
 
-.promo{position:fixed;left:12px;right:12px;width:calc(100% - 24px);bottom:calc(12px + env(safe-area-inset-bottom));z-index:30;max-width:520px;margin:0 auto;background:#1b1b1e;border:1px solid var(--accent);border-radius:14px;padding:10px 12px;display:flex;align-items:center;justify-content:space-between;gap:10px;text-align:left;color:var(--ink);cursor:pointer;box-shadow:0 12px 30px -12px rgba(0,0,0,.8);transition:transform .3s cubic-bezier(.2,.8,.2,1),opacity .3s,visibility .3s}
+.promo{position:fixed;left:12px;right:12px;width:calc(100% - 24px);bottom:calc(12px + env(safe-area-inset-bottom));z-index:30;max-width:520px;margin:0 auto;background:var(--accent);border:0;border-radius:14px;padding:11px 12px;display:flex;align-items:center;justify-content:space-between;gap:10px;text-align:left;color:#fff;cursor:pointer;box-shadow:0 12px 30px -12px rgba(0,0,0,.8);transition:transform .3s cubic-bezier(.2,.8,.2,1),opacity .3s,visibility .3s}
 .promo[hidden]{display:none}
 .promo.off{transform:translateY(160%);opacity:0;visibility:hidden}
-.promo .pm-t{display:flex;flex-direction:column;gap:1px;min-width:0}
-.promo .pm-t span{font-size:12px;color:var(--mute)}
+.promo .pm-i{flex:none;width:24px;height:24px}
+.promo .pm-t{display:flex;flex:1;flex-direction:column;gap:1px;min-width:0}
+.promo .pm-t span{font-size:12px;color:#ffe3e4}
 .promo .pm-t b{font-size:15px;font-weight:650}
+.promo .pm-v{flex:none;background:#fff;color:#a3151a;border-radius:8px;padding:6px 12px;font-size:13px;font-weight:700}
 @media (prefers-reduced-motion:reduce){.promo{transition:none}}
 
 /* detalle */
@@ -221,13 +223,21 @@ input,textarea{user-select:text;-webkit-user-select:text}
 #psheet{position:fixed;inset:0;z-index:80;display:flex;align-items:flex-end;justify-content:center}
 #psheet[hidden]{display:none}
 .pbk{position:absolute;inset:0;background:rgba(0,0,0,.7);opacity:0;transition:opacity .25s}
-.pbox{position:relative;width:min(520px,100%);background:#131315;border-top:2px solid var(--accent);border-radius:18px 18px 0 0;padding:16px 18px calc(20px + env(safe-area-inset-bottom));transform:translateY(40px);opacity:0;transition:transform .28s cubic-bezier(.2,.8,.2,1),opacity .28s}
+.pbox{position:relative;width:min(520px,100%);background:#131315;border-top:2px solid var(--accent);border-radius:18px 18px 0 0;max-height:92vh;max-height:92dvh;display:flex;flex-direction:column;padding:16px 18px calc(20px + env(safe-area-inset-bottom));transform:translateY(40px);opacity:0;transition:transform .28s cubic-bezier(.2,.8,.2,1),opacity .28s}
 #psheet.in .pbk{opacity:1}
 #psheet.in .pbox{transform:none;opacity:1}
-.pbh{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:6px}
+.pbh{flex:none;display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:6px}
 .pbh b{font-size:20px}
 #pclose{width:36px;height:36px;border:0;border-radius:10px;background:#26262a;color:var(--ink);font-size:14px}
 .pbt{color:var(--mute);font-size:15px;margin:6px 0 10px}
+#pbody{min-height:0;overflow-y:auto;overscroll-behavior:contain}
+.ptabs{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 4px;padding:2px}
+.ptabs button{flex:none;max-width:min(200px,100%);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border:0;border-radius:10px;background:#26262a;color:var(--ink);font:inherit;font-size:14px;padding:8px 12px;cursor:pointer}
+.ptabs button[aria-pressed="true"]{background:var(--accent);color:#fff;font-weight:600}
+.pbig{font-size:34px;font-weight:700;color:#ff5a5f;line-height:1.15;margin-top:14px;overflow-wrap:anywhere}
+.pbn{font-size:16px;font-weight:600;margin-top:4px;overflow-wrap:anywhere}
+.pbw{color:var(--mute);font-size:14px;margin:2px 0 12px;overflow-wrap:anywhere}
+.pbgo{display:block;width:100%;margin-top:14px;border:0;border-radius:12px;background:var(--accent);color:#fff;font:inherit;font-size:15px;font-weight:700;padding:13px;cursor:pointer}
 .pbr{display:flex;justify-content:space-between;gap:16px;padding:11px 0;border-top:1px solid var(--line);font-size:15px}
 .pbr span{color:var(--mute)}
 .pbr b{text-align:right;font-weight:600}
@@ -662,10 +672,11 @@ function applyPromo(list){
   box.append(wl);
   /* abajo: barra que aparece al bajar */
   const p0 = live[0]; PBAR = {p:p0};
-  promoEl.replaceChildren(el('span',{className:'pm-t'}, el('span',{textContent:'Activa ahora'}), el('b',{textContent:promoTitle(p0)+(live.length>1 ? ' y '+(live.length-1)+' más' : '')})), el('span',{className:'ppill red',textContent:'Ver'}));
+  const pmi = el('span',{className:'pm-i',innerHTML:'<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9.5"/><path d="M9 15l6-6M9.2 9.2h.01M14.8 14.8h.01"/></svg>'}); pmi.setAttribute('aria-hidden','true');
+  promoEl.replaceChildren(pmi, el('span',{className:'pm-t'}, el('b',{textContent:promoTitle(p0)}), el('span',{textContent:'Activa ahora'+(live.length>1 ? ' · y '+(live.length-1)+' más' : '')})), el('span',{className:'pm-v',textContent:'Ver'}));
   promoEl.hidden = false; measurePromo();
 }
-promoEl.addEventListener('click',()=>{ if(PBAR) goPromo(PBAR.p, true); });
+promoEl.addEventListener('click',()=>{ if(PBAR) openPromo(PBAR.p, true); });   /* la barra de abajo muestra los detalles; las tarjetas de arriba llevan a la sección */
 /* la barra de abajo solo aparece cuando las promos de arriba ya no se ven */
 new IntersectionObserver(es=>{ promoEl.classList.toggle('off', es[0].isIntersecting); },{threshold:0}).observe($('#promos'));
 /* tocar una promo lleva directo a lo que rebaja: el producto, el grupo o la sección. Si aplica a todo el menú (o no se ve en la carta), se abre su detalle */
@@ -699,23 +710,59 @@ function goPromo(p, bar){
 const psheet = $('#psheet');
 let openP = null, pFrom = '', pBar = false;   /* promo abierta y desde dónde: su tarjeta o la barra de abajo */
 function openPromo(p, bar){
-  openP = {p, off:promoOffText(p)}; pFrom = p.id||''; pBar = !!bar; paintPromo();
-  psheet.hidden = false; requestAnimationFrame(()=>{ if(openP) psheet.classList.add('in'); });
+  openP = {p, at:performance.now()}; pFrom = p.id||''; pBar = !!bar;
+  psheet.hidden = false; paintPromo(); $('#pbody').scrollTop = 0; requestAnimationFrame(()=>{ if(openP) psheet.classList.add('in'); });
   document.documentElement.style.overflow = 'hidden';
   history.scrollRestoration = 'manual'; history.pushState({p:1},'');
   $('#pclose').focus();
 }
+/* la ventana muestra todas las promos disponibles, una pestaña por promo; la que se abrió queda elegida (aunque ya haya terminado) */
+function sheetPromos(){
+  const all = PROMO||[], cur = all.find(x=>x.id===openP.p.id) || openP.p;
+  const list = all.filter(x=>x===cur || (x.on!==false && x.text && isPromoLive(x))).sort((x,y)=>x.from-y.from);
+  if(!list.includes(cur)) list.unshift(cur);
+  openP.p = cur; return list;
+}
 function paintPromo(){
-  const {p,off} = openP, t = nowCL(), today = (p.days||[]).includes(t.day);
-  $('#pst').textContent = promoTitle(p);
-  const body = $('#pbody'); body.replaceChildren();
+  const list = sheetPromos(), p = openP.p, t = nowCL(), today = (p.days||[]).includes(t.day), live = isPromoLive(p);
+  const off = promoOffText(p), where = promoWhere(p), go = live && !!promoTarget(p);
+  const sig = JSON.stringify([p, list.map(x=>[x.id,promoTitle(x)]), off, where, live, go, t.day]);
+  const body = $('#pbody'); if(openP.sig===sig) return; openP.sig = sig;   /* sin cambios no se redibuja: no se pierde el foco */
+  const had = body.contains(document.activeElement);
+  $('#pst').textContent = list.length>1 || live ? 'Promos de hoy' : 'Promo';
+  body.replaceChildren();
+  if(list.length>1){
+    const tabs = el('div',{className:'ptabs'});
+    list.forEach(x=>{
+      const b = el('button',{type:'button',textContent:promoTitle(x)}); b.setAttribute('aria-pressed', String(x===p));
+      b.addEventListener('click',()=>{ openP.p = x; pFrom = x.id||''; paintPromo(); });
+      tabs.append(b);
+    });
+    body.append(tabs);
+  }
+  const big = p.pct && p.amt ? '' : p.pct ? p.pct+'% dcto.' : p.amt ? fmt(p.amt)+' menos' : '';
+  if(big) body.append(el('div',{className:'pbig',textContent:big}));
+  body.append(el('div',{className:'pbn',textContent:promoTitle(p)}));
+  if(where) body.append(el('div',{className:'pbw',textContent:'en '+(where==='Todo el menú' ? 'todo el menú' : where)}));
   if(p.text && p.text !== promoTitle(p)) body.append(el('p',{className:'pbt',textContent:p.text}));
   const row = (a,b) => b ? body.append(el('div',{className:'pbr'}, el('span',{textContent:a}), el('b',{textContent:b}))) : 0;
-  row('Descuento', off);
+  if((p.pct && p.amt) || off.includes('de más de')) row('Descuento', off);
   row('Días', joinDays(p.days));
   row('Horario', hhmm(p.from)+' a '+hhmm(p.to)+(p.from>p.to && p.to ? ' del día siguiente' : ''));
-  row('Aplica a', promoWhere(p));
-  if(isPromoLive(p)) row('Ahora','Activa'); else if(today && t.h<p.from) row('Ahora','Empieza hoy a las '+hhmm(p.from)); else { row('Ahora','Terminó'); row('Próxima vez', nextStartText(p)); }
+  if(!live){ if(today && t.h<p.from) row('Ahora','Empieza hoy a las '+hhmm(p.from)); else { row('Ahora','Terminó'); row('Próxima vez', nextStartText(p)); } }
+  if(go){
+    const g = el('button',{className:'pbgo',type:'button',textContent:'Ver productos'});
+    g.addEventListener('click',()=>seePromo(openP.p));
+    body.append(g);
+  }
+  const sel = body.querySelector('.ptabs [aria-pressed="true"]');
+  if(had) (sel || $('#pclose')).focus({preventScroll:true});
+}
+/* cierra la ventana (volviendo atrás en el historial) y recién entonces lleva a la sección */
+function seePromo(p){
+  const back = history.state && history.state.p;
+  closePromo();
+  if(back){ addEventListener('popstate',()=>goPromo(p),{once:true}); history.back(); } else goPromo(p);
 }
 function closePromo(){
   if(!openP) return; openP = null;
@@ -728,10 +775,12 @@ function closePromo(){
 function backPromo(){ if(!openP) return; closePromo(); if(history.state && history.state.p) history.back(); }
 $('#pclose').addEventListener('click',backPromo);
 psheet.querySelector('.pbk').addEventListener('click',backPromo);
+/* el segundo toque de un doble toque en la barra caería dentro de la ventana recién abierta: se ignora */
+psheet.addEventListener('click',e=>{ if(openP && e.detail && performance.now()-openP.at < 450){ e.stopPropagation(); e.preventDefault(); } },true);
 addEventListener('keydown',e=>{
   if(!openP) return;
   if(e.key==='Escape'){ e.stopPropagation(); backPromo(); }
-  else if(e.key==='Tab'){ e.preventDefault(); $('#pclose').focus(); }   /* la X es el único control */
+  else if(e.key==='Tab'){ e.preventDefault(); const f = [...psheet.querySelectorAll('.pbox button')], i = f.indexOf(document.activeElement); f[i<0 ? 0 : (i + (e.shiftKey ? -1 : 1) + f.length) % f.length].focus(); }   /* el foco no sale de la ventana */
 },true);
 
 /* la carta puede quedar abierta horas: cada 30 s se revisa si cambió la promoción activa o el orden de secciones por horario (hora de Chile) */

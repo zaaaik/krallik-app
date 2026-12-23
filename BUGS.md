@@ -13,22 +13,14 @@
 
 | ID | Fecha | Gravedad | Esfuerzo | Bug | Ubicación | Mejor solución | Estado |
 |----|-------|----------|----------|-----|-----------|----------------|--------|
-| BUG-082 | 2026-12-23 | Bajo | Chico | En la carta, la barra de promo tapa la parte de abajo del último producto de la sección | public/index.html:152, public/index.html:16, public/index.html:501 | Dejar una sola regla de relleno en body que sume el alto de la barra y recalcular fitEnd al medirla | Arreglado |
-| BUG-083 | 2026-12-23 | Bajo | Chico | Al tocar una promo de un producto cercano al inicio de su sección, la barra de secciones queda a medias | public/index.html:693, public/index.html:570-575 | Centrar el producto sin subir menos que al tocar una pestaña, pasando ese destino a toTop | Arreglado |
-| BUG-084 | 2026-12-23 | Bajo | Chico | Tocar una promo sin destino en la carta (como la de todo el menú) borra lo que el cliente había buscado | public/index.html:682-684, public/index.html:673-681 | Buscar el destino en la carta completa y vaciar el buscador solo si lo hay | Arreglado |
-| BUG-081 | 2026-12-22 | Bajo | Chico | En teléfono horizontal (760 px o más) con poca altura, el campo de contraseña del login queda cortado arriba sin poder desplazarse | public/admin.html:477 | Centrar el formulario con márgenes automáticos en vez de justify-content:center | Arreglado |
-| BUG-079 | 2026-12-22 | Medio | Chico | Al salir de la sección desde "Mi carta", la barra de platos elegidos se queda en pantalla | public/admin.html:3789-3794, public/admin.html:2923-2947 | Llamar a ctSyncSel en drawTable antes de los retornos anticipados | Arreglado |
-| BUG-080 | 2026-12-22 | Medio | Chico | En "Mi carta", un clic que se desliza de una fila a otra sale de la sección y pliega todo | public/admin.html:3795-3800 | Salir solo si el botón se presionó y se soltó en el espacio vacío del cuadro | Arreglado |
-| BUG-075 | 2026-12-22 | Alto | Chico | En tablet, Carta de la barra superior vuelve a abrir la última sección | public/admin.html:4280 | Apuntar el enlace Carta de topbarT a #platos, como el menú lateral y la barra inferior | Arreglado |
-| BUG-076 | 2026-12-22 | Medio | Chico | La guía rápida no tiene nada que señalar cuando Carta no tiene sección elegida | public/admin.html:3485, public/admin.html:3385-3395 | Que startTour elija una sección con platos y navegue a ella en vez de usar la ruta fija comer/c0 | Arreglado |
-| BUG-077 | 2026-12-22 | Bajo | Chico | En celular y tablet, "+ Plato" sin sección elegida preselecciona un grupo que no se ve | public/admin.html:2256, public/admin.html:2451, public/admin.html:4287 | Si no hay grupo a la vista, dejar Grupo en "Elige un grupo" en vez de usar D.cats[0] | Arreglado |
-| BUG-078 | 2026-12-22 | Bajo | Chico | En PC, volver a tocar Carta no pliega las secciones desplegadas con la flecha | public/admin.html:4309, public/admin.html:2199 | Al tocar Carta del menú lateral estando ya en #platos, vaciar S.exp y redibujar el árbol | Arreglado |
+| BUG-087 | 2026-12-23 | Bajo | Chico | La ventana de promos se vuelve a abrir con el desplazamiento anterior y esconde las pestañas y el descuento | public/index.html:712-718, public/index.html:233 | En openPromo, después de mostrar y pintar la ventana, poner en 0 el scrollTop de #pbody | Arreglado |
 | BUG-001 | 2026-12-21 | Crítico | Medio | Al quitar o mover lo elegido en una promo, el descuento se amplía a todo el menú o a toda la sección | store.js:141-160, public/index.html:351-360, public/admin.html:1770-1777 | Que la promo siga a sus grupos si se mueven y se apague si pierde todo lo elegido | Arreglado |
 | BUG-002 | 2026-12-21 | Alto | Chico | En una instalación nueva, el Happy Hour 50 % se aplica a casi toda la carta | store.js:144-149, store.js:176-191, seed/krallik.json:3022 | La cierra el paso 1 de BUG-001: en clean(), la promo sigue a sus grupos a la nueva sección | Arreglado |
 | BUG-003 | 2026-12-21 | Alto | Chico | Una promo sin "Texto" se borra al publicar y el panel dice "Guardado ✓" | store.js:135, public/admin.html:1567-1585 | Validar las promos en save(), avisar y ofrecer ir a la incompleta o publicar lo demás | Arreglado |
 | BUG-005 | 2026-12-21 | Alto | Chico | La lista conserva los precios rebajados cuando la promo termina con un plato abierto | public/index.html:663-670, public/index.html:774-779 | Marcar la lista como pendiente y redibujarla al cerrar el plato | Arreglado |
 | BUG-006 | 2026-12-21 | Alto | Chico | "Sin sección" funciona como "Todo el menú" | public/index.html:356, public/index.html:598, public/admin.html:1434, public/admin.html:2740 | Tratar como todo el menú solo "*" o un valor ausente, nunca la cadena vacía | Arreglado |
 | BUG-034 | 2026-12-22 | Alto | Chico | Si el login falla, la guía rápida tapa el acceso y su mensaje de error | public/admin.html:4224, public/admin.html:1711-1718, public/admin.html:3276-3281 | Programar la guía solo cuando la sesión o la clave estén confirmadas | Arreglado |
+| BUG-075 | 2026-12-22 | Alto | Chico | En tablet, Carta de la barra superior vuelve a abrir la última sección | public/admin.html:4280 | Apuntar el enlace Carta de topbarT a #platos, como el menú lateral y la barra inferior | Arreglado |
 | BUG-004 | 2026-12-21 | Medio | Chico | Sin días marcados dice "Todos los días", pero nunca se activa | public/admin.html:1758, public/admin.html:1418, public/index.html:350 | Exigir un día en las promos encendidas (validación de BUG-003) y mostrar "Sin días" | Arreglado |
 | BUG-008 | 2026-12-21 | Medio | Chico | El panel dice que el cliente no ve el título, y sí lo ve | public/admin.html:1836-1837, public/index.html:602 | Dejar el título público y corregir las ayudas | Arreglado |
 | BUG-010 | 2026-12-21 | Medio | Chico | Un monto mayor que el precio deja platos en $0 sin aviso | public/index.html:367 | No aplicar el monto a precios iguales o menores que él | Arreglado |
@@ -48,6 +40,9 @@
 | BUG-058 | 2026-12-22 | Medio | Chico | "Atrás" del navegador durante el recorrido lo deja encima de otra pantalla | public/admin.html:3304-3330, public/admin.html:4152 | Cerrar el recorrido sin marcar al cambiar el hash y quitar ese oyente en end | Arreglado |
 | BUG-063 | 2026-12-22 | Medio | Chico | Al tocar lo resaltado en la guía, la guía se cierra, da el paso por hecho y no vuelve sola | public/admin.html:3311-3333, public/admin.html:3373 | Dejar pasar el toque, esperar a que la acción ocurra y volver sola a la lista, con un aviso no bloqueante | Arreglado |
 | BUG-064 | 2026-12-22 | Medio | Chico | En celular, el aviso de la guía tapa la cabecera y la flecha de volver en Editar plato y en la promoción | public/admin.html:885 | En celular, poner el aviso abajo, por encima de la barra de pestañas y la de Guardar | Arreglado |
+| BUG-076 | 2026-12-22 | Medio | Chico | La guía rápida no tiene nada que señalar cuando Carta no tiene sección elegida | public/admin.html:3485, public/admin.html:3385-3395 | Que startTour elija una sección con platos y navegue a ella en vez de usar la ruta fija comer/c0 | Arreglado |
+| BUG-079 | 2026-12-22 | Medio | Chico | Al salir de la sección desde "Mi carta", la barra de platos elegidos se queda en pantalla | public/admin.html:3789-3794, public/admin.html:2923-2947 | Llamar a ctSyncSel en drawTable antes de los retornos anticipados | Arreglado |
+| BUG-080 | 2026-12-22 | Medio | Chico | En "Mi carta", un clic que se desliza de una fila a otra sale de la sección y pliega todo | public/admin.html:3795-3800 | Salir solo si el botón se presionó y se soltó en el espacio vacío del cuadro | Arreglado |
 | BUG-007 | 2026-12-21 | Medio | Medio | Un horario que cruza la medianoche se publica y nunca se activa | public/index.html:350, public/admin.html:1750, public/admin.html:1797 | Admitir el cruce: el día marcado es el de inicio y sigue hasta la madrugada siguiente | Arreglado |
 | BUG-012 | 2026-12-21 | Medio | Medio | Ctrl+Z no deshace promos y puede revertirlas por accidente | public/admin.html:3149-3154, public/admin.html:1418-1419, public/admin.html:1795-1849 | Crear un paso de deshacer por cada cambio, detectado al comparar con la carta anterior, y vaciar los pasos al publicar o descartar | Arreglado |
 | BUG-023 | 2026-12-21 | Medio | Medio | El borrador sin guardar se pierde si se recarga otra vez sin tocar "Recuperar" | public/admin.html:3969-3973, public/admin.html:1470-1474 | Guardar aparte los borradores anteriores y, al recuperarlos, aplicar solo sus cambios sobre lo publicado | Arreglado |
@@ -96,6 +91,14 @@
 | BUG-072 | 2026-12-22 | Bajo | Chico | En "Copiar notas de otro plato", las notas del último plato visible quedan bajo el borde de la lista | public/admin.html:2694-2701 | Tras redibujar, desplazar la lista para mostrar las notas sin ocultar la fila del plato | Arreglado |
 | BUG-073 | 2026-12-22 | Bajo | Chico | En celular con poca altura, al pasar el tope de 300 la casilla no se marca y el aviso queda fuera de la vista | public/admin.html:2668 | Desplazar el aviso a la vista con scrollIntoView | Arreglado |
 | BUG-074 | 2026-12-22 | Bajo | Chico | Con el menú de cambios abierto, un Esc cierra el menú, el editor y la lista de notas a la vez | public/admin.html:1589, public/admin.html:4068-4075 | Que el Esc del menú de cambios consuma la tecla y cierre solo el menú | Arreglado |
+| BUG-077 | 2026-12-22 | Bajo | Chico | En celular y tablet, "+ Plato" sin sección elegida preselecciona un grupo que no se ve | public/admin.html:2256, public/admin.html:2451, public/admin.html:4287 | Si no hay grupo a la vista, dejar Grupo en "Elige un grupo" en vez de usar D.cats[0] | Arreglado |
+| BUG-078 | 2026-12-22 | Bajo | Chico | En PC, volver a tocar Carta no pliega las secciones desplegadas con la flecha | public/admin.html:4309, public/admin.html:2199 | Al tocar Carta del menú lateral estando ya en #platos, vaciar S.exp y redibujar el árbol | Arreglado |
+| BUG-081 | 2026-12-22 | Bajo | Chico | En teléfono horizontal (760 px o más) con poca altura, el campo de contraseña del login queda cortado arriba sin poder desplazarse | public/admin.html:477 | Centrar el formulario con márgenes automáticos en vez de justify-content:center | Arreglado |
+| BUG-082 | 2026-12-23 | Bajo | Chico | En la carta, la barra de promo tapa la parte de abajo del último producto de la sección | public/index.html:152, public/index.html:16, public/index.html:501 | Dejar una sola regla de relleno en body que sume el alto de la barra y recalcular fitEnd al medirla | Arreglado |
+| BUG-083 | 2026-12-23 | Bajo | Chico | Al tocar una promo de un producto cercano al inicio de su sección, la barra de secciones queda a medias | public/index.html:693, public/index.html:570-575 | Centrar el producto sin subir menos que al tocar una pestaña, pasando ese destino a toTop | Arreglado |
+| BUG-084 | 2026-12-23 | Bajo | Chico | Tocar una promo sin destino en la carta (como la de todo el menú) borra lo que el cliente había buscado | public/index.html:682-684, public/index.html:673-681 | Buscar el destino en la carta completa y vaciar el buscador solo si lo hay | Arreglado |
+| BUG-085 | 2026-12-23 | Bajo | Chico | En teléfono, un doble toque en la barra de promo activa "Ver productos" y cierra los detalles | public/index.html:711-717, public/index.html:752-756, public/index.html:226 | Ignorar los clics dentro de la ventana de promo durante unos 400 ms después de abrirla | Arreglado |
+| BUG-086 | 2026-12-23 | Bajo | Chico | La ventana de promos dice "en Todo el menú", con mayúscula en medio de la frase | public/index.html:745, public/index.html:630 | En paintPromo, escribir "en todo el menú" cuando el lugar es todo el menú, sin cambiar promoWhere | Arreglado |
 | BUG-044 | 2026-12-22 | Bajo | Medio | El panel abierto sigue mostrando agotado un plato cuyo plazo ya venció | public/admin.html:3115, public/admin.html:1423 | Temporizador que detecte plazos vencidos y repinte solo lo que muestra disponibilidad, sin cambiar los datos | Arreglado |
 
 ## Detalle
@@ -2044,5 +2047,62 @@
 - **Riesgo y cómo probarlo:** riesgo bajo; `promoTarget` solo lo usa `goPromo`. Con "mojito" escrito, tocar una promo de todo el menú, desde la tarjeta y desde "Ver": al cerrar, siguen los 5 resultados. Con una promo de producto, de grupo y de sección que no estén entre los resultados, el buscador se vacía y lleva al destino. Repetir sin búsqueda y con una sección cuyo primer grupo esté vacío.
 - **Misma causa que:** Ninguno
 - **Gravedad:** Bajo, igual que la sugerida: solo se pierde un texto de búsqueda que se puede volver a escribir.
+- **Confianza:** Alta en la causa (coincide con el código y con la prueba de quien reporta). La solución está sin probar.
+- **Estado:** Arreglado el 2026-12-23, probado en la app. Las líneas citadas arriba son las de antes del arreglo.
+
+### BUG-085 · Un doble toque en la barra de promo activa "Ver productos" y cierra los detalles
+- **Pasos:** 1) Carta en 375x812 con una promo activa (por ejemplo, de la sección "Bebidas y postres"). 2) Bajar hasta ver la barra roja. 3) Tocar dos veces seguidas la barra (probado por quien reporta con 176 ms entre clics).
+- **Pasa / debería pasar:** el segundo toque cae en "Ver productos", la ventana se cierra y salta a la sección. La ventana de detalles debería quedar abierta: el dueño pidió que la barra muestre los detalles.
+- **Causa raíz:** public/index.html:711-717 (`openPromo`). La ventana acepta clics desde el instante en que se quita `hidden`, mientras todavía está entrando (transición de .28 s, línea 226). Nada distingue el segundo toque del gesto que la abrió.
+  - La ventana sale desde abajo, donde está la barra, y "Ver productos" es su último elemento (752-756). Según las medidas de quien reporta, el botón va de 745 a 792 px y la barra de 739 a 800 px.
+  - Con la ventana centrada (desde 900 px, línea 252), el segundo clic sobre la barra caería en el fondo oscuro, que llama a `backPromo` (777) y también la cierra. Deducido del código, sin probar en la app.
+  - El cambio aún no está publicado.
+- **Mejor solución:** en public/index.html, ignorar los clics dentro de la ventana durante unos 400 ms después de abrirla:
+  1. En `openPromo`, guardar la hora en `openP` (`openP = {p, t:Date.now()}`).
+  2. Agregar en `psheet` un escucha de `click` en fase de captura que llame a `stopPropagation()` si `openP` existe y han pasado menos de 400 ms.
+  - Cubre el botón, la X, las pestañas y el fondo, sin cambiar el diseño. Sigue el estilo de `lock` con `Date.now()` que ya usa `goPromo`.
+- **Descartadas:**
+  - `pointer-events:none` en la ventana mientras entra: el segundo toque pasaría a la barra, que volvería a llamar a `openPromo` y agregaría otra entrada al historial.
+  - Revisar `e.detail > 1` en el clic: en teléfonos no es fiable para contar toques.
+  - Desactivar solo "Ver productos" un momento: no cubre el cierre por el fondo y el botón podría perder el foco o verse parpadear.
+  - Mover el botón o agregar espacio abajo: cambia el diseño elegido y depende del tamaño de pantalla.
+- **Riesgo y cómo probarlo:** riesgo bajo; un toque intencional en los primeros 400 ms se ignora, también con Enter en un botón (Escape y "Atrás" no cambian). Probar doble toque en la barra a 375x812 y doble clic a 1024x768: la ventana queda abierta. Pasado medio segundo, "Ver productos", la X, las pestañas y el fondo deben responder. Repetir con una promo de todo el menú desde su tarjeta.
+- **Misma causa que:** Ninguno
+- **Gravedad:** Bajo, igual que la sugerida: requiere un doble toque, no se pierden datos y la ventana se puede volver a abrir.
+- **Confianza:** Alta en la causa (coincide con el código y con la prueba de quien reporta).
+- **Estado:** Arreglado el 2026-12-23, probado en la app. Se ignoran los clics durante 450 ms (public/index.html:779). En 375x812, un segundo clic real 249 ms después del primero cayó sobre "Ver productos" y se ignoró; la ventana quedó abierta. En 1024x768, con doble clic (segundo clic en el fondo) también quedó abierta. Pasado el primer medio segundo respondieron las pestañas, la X, el fondo y "Ver productos", y el teclado (Enter, Tab, Shift+Tab, Escape). Las líneas citadas arriba son las de antes del arreglo.
+
+### BUG-086 · La ventana de promos dice "en Todo el menú", con mayúscula en medio de la frase
+- **Pasos:** 1) Carta con una promo activa de todo el menú (`scopeG: '*'`, sin productos elegidos). 2) Abrir la ventana desde su tarjeta, o desde la barra y su pestaña.
+- **Pasa / debería pasar:** bajo el nombre de la promo se lee "en Todo el menú". Debería leerse "en todo el menú". La tarjeta, que pone "Todo el menú" al inicio de línea, está bien. Confirmado en la app por quien reporta.
+- **Causa raíz:** public/index.html:745. `paintPromo` antepone "en " al texto de `promoWhere`, que en la línea 630 devuelve "Todo el menú" con mayúscula porque también se usa al inicio de línea en la tarjeta (645 y 666).
+  - Ocurre igual si la promo no tiene `scopeG`.
+  - El cambio aún no está publicado.
+  - No se repite en el panel: `promoSentence` ya escribe "en todo el menú" (public/admin.html:3078).
+- **Mejor solución:** en la línea 745, usar `'en '+(where==='Todo el menú' ? 'todo el menú' : where)`. Cambia solo la frase de la ventana y deja igual la tarjeta.
+- **Descartadas:**
+  - Que `promoWhere` devuelva "todo el menú": la tarjeta empezaría con minúscula.
+  - Pasar a minúscula la primera letra de `where`: cambiaría también nombres de productos, secciones y grupos.
+  - Ponerlo en minúscula con CSS: `.pbw` no puede afectar solo a ese caso sin agregar una condición.
+- **Riesgo y cómo probarlo:** riesgo bajo, una línea. Con una promo de todo el menú, la ventana dice "en todo el menú" y la tarjeta sigue diciendo "Todo el menú". Con una promo de sección y otra de productos, los nombres conservan sus mayúsculas.
+- **Misma causa que:** Ninguno
+- **Gravedad:** Bajo, igual que la sugerida: es solo de redacción.
+- **Confianza:** Alta en la causa (coincide con el código y con la prueba de quien reporta).
+- **Estado:** Arreglado el 2026-12-23, probado en la app: con una promo de todo el menú, la ventana dice "en todo el menú" y la tarjeta sigue diciendo "Todo el menú". Las líneas citadas arriba son las de antes del arreglo.
+
+### BUG-087 · La ventana de promos se vuelve a abrir con el desplazamiento anterior y esconde las pestañas y el descuento
+- **Pasos:** 1) Carta en 740x360 (teléfono horizontal) con 3 promos activas. 2) Bajar y tocar la barra roja. 3) En la ventana, desplazar el contenido hasta abajo. 4) Cerrar con la X. 5) Tocar otra vez la barra.
+- **Pasa / debería pasar:** la ventana se abre ya desplazada (`scrollTop` de `#pbody` = 92, igual que antes de cerrar): las pestañas no se ven y el "10% dcto." queda cortado. También pasa al abrir otra promo después de una larga. Cada apertura debería empezar arriba. Confirmado en la app por quien reporta.
+- **Causa raíz:** public/index.html:712-718 (`openPromo`). La ventana se reutiliza entre aperturas y nada reinicia el desplazamiento de `#pbody` (línea 233, `overflow-y:auto`). El navegador lo conserva aunque `#psheet` se oculte, y `replaceChildren` en `paintPromo` (733) no lo devuelve arriba.
+  - Es del cambio sin publicar: antes `#pbody` no tenía desplazamiento.
+  - No se repite en el detalle del plato: ya pone `detail.scrollTop = 0` al abrir (public/index.html:916).
+- **Mejor solución:** en `openPromo`, después de `psheet.hidden = false` y `paintPromo()`, poner `$('#pbody').scrollTop = 0`. Tiene que ir con la ventana ya visible, porque en un elemento oculto el cambio no se aplica. Es el mismo criterio que usa el detalle del plato.
+- **Descartadas:**
+  - Reiniciarlo en `paintPromo`: también se llama desde `refreshSchedule` y al cambiar de pestaña, y movería al cliente mientras está leyendo.
+  - Reiniciarlo en `closePromo`: la ventana sigue visible 260 ms mientras sale y se vería el salto.
+  - Crear un `#pbody` nuevo en cada apertura: más cambios para el mismo resultado.
+- **Riesgo y cómo probarlo:** riesgo bajo, una línea. Repetir los pasos en 740x360: cada apertura empieza arriba, con las pestañas y el descuento a la vista. Probar también abrir otra promo después de una larga, y que con la ventana abierta el desplazamiento no salte solo.
+- **Misma causa que:** Ninguno
+- **Gravedad:** Bajo, igual que la sugerida: solo pasa con poca altura y se corrige desplazando hacia arriba.
 - **Confianza:** Alta en la causa (coincide con el código y con la prueba de quien reporta). La solución está sin probar.
 - **Estado:** Arreglado el 2026-12-23, probado en la app. Las líneas citadas arriba son las de antes del arreglo.
