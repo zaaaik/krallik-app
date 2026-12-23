@@ -2,7 +2,7 @@
 
 ## Resumen
 - Abiertos: Crítico 0 · Alto 0 · Medio 0 · Bajo 0
-- Arreglar primero: ninguno
+- Arreglar primero: Ninguno
 - Arreglos que cierran varios:
   - Posición del aviso de la guía: BUG-064 y BUG-065 (arreglados)
   - Alcance de la promo: BUG-001, BUG-002 y BUG-006 (arreglados)
@@ -13,6 +13,9 @@
 
 | ID | Fecha | Gravedad | Esfuerzo | Bug | Ubicación | Mejor solución | Estado |
 |----|-------|----------|----------|-----|-----------|----------------|--------|
+| BUG-082 | 2026-12-23 | Bajo | Chico | En la carta, la barra de promo tapa la parte de abajo del último producto de la sección | public/index.html:152, public/index.html:16, public/index.html:501 | Dejar una sola regla de relleno en body que sume el alto de la barra y recalcular fitEnd al medirla | Arreglado |
+| BUG-083 | 2026-12-23 | Bajo | Chico | Al tocar una promo de un producto cercano al inicio de su sección, la barra de secciones queda a medias | public/index.html:693, public/index.html:570-575 | Centrar el producto sin subir menos que al tocar una pestaña, pasando ese destino a toTop | Arreglado |
+| BUG-084 | 2026-12-23 | Bajo | Chico | Tocar una promo sin destino en la carta (como la de todo el menú) borra lo que el cliente había buscado | public/index.html:682-684, public/index.html:673-681 | Buscar el destino en la carta completa y vaciar el buscador solo si lo hay | Arreglado |
 | BUG-081 | 2026-12-22 | Bajo | Chico | En teléfono horizontal (760 px o más) con poca altura, el campo de contraseña del login queda cortado arriba sin poder desplazarse | public/admin.html:477 | Centrar el formulario con márgenes automáticos en vez de justify-content:center | Arreglado |
 | BUG-079 | 2026-12-22 | Medio | Chico | Al salir de la sección desde "Mi carta", la barra de platos elegidos se queda en pantalla | public/admin.html:3789-3794, public/admin.html:2923-2947 | Llamar a ctSyncSel en drawTable antes de los retornos anticipados | Arreglado |
 | BUG-080 | 2026-12-22 | Medio | Chico | En "Mi carta", un clic que se desliza de una fila a otra sale de la sección y pliega todo | public/admin.html:3795-3800 | Salir solo si el botón se presionó y se soltó en el espacio vacío del cuadro | Arreglado |
@@ -1986,3 +1989,60 @@
 - **Gravedad:** Bajo, igual que la sugerida: requiere teléfono horizontal y muy poca altura, y en vertical se puede entrar.
 - **Confianza:** Alta en la causa (coincide con el código). Reproducido solo en emulación, no en un teléfono real.
 - **Estado:** Arreglado. Confirmado, sin arreglar.
+
+### BUG-082 · En la carta, la barra de promo tapa la parte de abajo del último producto de la sección
+- **Pasos:** 1) Carta en 375x812. 2) Promo activa solo para "Smoothie Sabores" (último producto de Postres, en "Bebidas y postres"). 3) Tocar la tarjeta de la promo, o bajar a mano hasta el final.
+- **Pasa / debería pasar:** la página llega a su tope y el borde inferior del producto queda bajo la barra "Activa ahora · Ver". Según quien reporta: fila de 684 a 753 px y barra desde 740 px, es decir, 13 px tapados de 69. El producto debería verse completo sobre la barra.
+- **Causa raíz:** public/index.html:152. `body{padding-bottom:calc(28px + env(safe-area-inset-bottom))}` tiene la misma especificidad que la regla de la línea 16 y viene después, así que anula `calc(var(--promoh,0px) + 20px + ...)`. La página no reserva el alto de la barra.
+  - No es solo la última sección de la carta: se muestra una sección a la vez (líneas 36-37), así que puede pasar con el último producto de cualquier sección larga, y con el último resultado de una búsqueda. En las secciones cortas, el relleno de `fitEnd` (513-525) lo evita. Visto en el código, sin probar en la app.
+  - El tramo tapado no crece con una descripción larga, porque la fila crece hacia arriba. Sí crece si la barra es más alta, por ejemplo con un título de dos líneas (calculado, sin probar).
+  - Es anterior al salto directo de la promo (línea 693), que solo lo deja más a la vista.
+  - No encontré otra regla que anule el relleno de `body`.
+- **Mejor solución:** en public/index.html:
+  1. Borrar la línea 152 y, en la línea 16, cambiar `20px` por `28px`. Queda una sola regla que suma el alto de la barra, y sin promo el espacio es el mismo de ahora.
+  2. En `measurePromo` (501), llamar a `fitEnd()` después de fijar `--promoh`. `fitEnd` descuenta el relleno de `body` (521), que ahora cambiará cuando la barra aparezca o desaparezca; sin recalcular, una sección corta podría quedar con espacio de más o de menos.
+- **Descartadas:**
+  - Sumar `var(--promoh,0px)` en la línea 152: funciona, pero deja dos reglas para lo mismo y la de la línea 16 sin efecto.
+  - Poner `scroll-margin-bottom` en las filas o ajustar el salto de la línea 693: la página ya está en su tope, y no cubre el desplazamiento a mano.
+  - Un relleno fijo más grande: falla si la barra ocupa dos líneas y deja un hueco cuando no hay promo.
+- **Riesgo y cómo probarlo:** riesgo bajo; solo cambia el espacio al final de la carta. Probar a 375x812 y en computador (la barra también es fija ahí): último producto de una sección larga y de una corta, con título de promo de una y dos líneas, con búsqueda escrita, sin promo, y al empezar o terminar una promo con la carta abierta. Comprobar que cambiar de sección y los botones de grupo sigan quedando bajo la barra de arriba.
+- **Misma causa que:** Ninguno. BUG-026 es de la misma barra, pero trata del teclado; no es una regresión
+- **Gravedad:** Bajo, no Medio. Se tapan 13 px del borde de una fila, que sigue legible en nombre y precio y se puede tocar; no afecta precios ni datos. Si la fila tiene descripción, puede quedar oculta parte de su última línea.
+- **Confianza:** Alta en la causa (coincide con el código y con las medidas de quien reporta)
+- **Estado:** Arreglado el 2026-12-23, probado en la app. Las líneas citadas arriba son las de antes del arreglo.
+
+### BUG-083 · Al tocar una promo de un producto, la pantalla queda a medias con un pedazo de las promos sobre la barra de secciones
+- **Pasos:** 1) Carta en 375x812 (también en 1024x768). 2) Promo activa solo para "Cerveza Cristal Shop" (primer producto de su sección) o para "Menú 2". 3) Tocar la tarjeta.
+- **Pasa / debería pasar:** el salto centra el producto y la barra de secciones no llega a pegarse arriba: queda a 50 px del borde en 375x812 (38 px en 1024x768 con la cerveza), con las tarjetas de promo cortadas encima (medidas de quien reporta). Debería quedar pegada arriba, igual que al tocar una pestaña.
+- **Causa raíz:** public/index.html:693. Con un producto, `goPromo` usa `row.scrollIntoView({block:'center'})`, que no tiene un mínimo. Si el producto está cerca del inicio de la sección, centrarlo pide subir menos de lo necesario para pegar la barra. Ese mínimo (`stuck`) solo lo aplica `toTop` (570-575).
+  - No encontré el mismo error en otros saltos: el primer grupo usa `toTop` (692), y los saltos con `block:'start'` (540, 606 y 693 sin producto) llevan `scroll-margin-top` (líneas 49 y 55). Revisado en el código, sin probar en la app.
+- **Mejor solución:** en public/index.html, reutilizar `toTop`:
+  1. Agregarle un tercer parámetro opcional con un destino mínimo: `toTop(from, now, at)` y `Math.max(0, at||0, stuck, ...)`.
+  2. En la línea 693, cuando hay producto, llamar a `toTop(y0, VT, at)` con `at = row.getBoundingClientRect().top + scrollY - (innerHeight - row.offsetHeight)/2`, en vez de `scrollIntoView`. Sin producto, dejar `block:'start'` como está.
+  - Se mantienen `lock` y `setCat(t.c.id)`. No hay que limpiar antes `minHeight`: lo hace `glideTo`. Las demás llamadas a `toTop` no cambian.
+- **Descartadas:**
+  - Usar siempre `block:'start'` en el producto: pega la barra, pero el producto deja de quedar centrado y se pierden el título de su grupo y el contexto.
+  - Corregir la posición después de `scrollIntoView`: son dos movimientos y, con animación suave, hay que esperar a que termine el primero.
+  - Aumentar `scroll-margin` en las filas: no afecta a `block:'center'` de forma que garantice el mínimo en todas las pantallas.
+- **Riesgo y cómo probarlo:** riesgo bajo; solo cambia el salto desde una promo de producto. En 375x812 y 1024x768, probar el primer producto de una sección (cerveza), "Menú 2", uno del medio (queda centrado) y el último de una sección larga y de una corta. Repetir desde la tarjeta y desde la barra "Ver", y en un navegador sin View Transitions (desplazamiento animado), comprobando que no haya salto al final y que el grupo marcado no cambie.
+- **Misma causa que:** Ninguno. BUG-082 ocurre en el mismo recorrido, pero es por el relleno de `body`; no es una regresión
+- **Gravedad:** Bajo, igual que la sugerida: es visual, el producto se ve y se puede tocar.
+- **Confianza:** Alta en la causa (coincide con el código y con las medidas de quien reporta). La solución está sin probar.
+- **Estado:** Arreglado el 2026-12-23, probado en la app. Las líneas citadas arriba son las de antes del arreglo.
+
+### BUG-084 · Tocar una promo sin destino en la carta borra lo que el cliente había buscado
+- **Pasos:** 1) Carta, escribir "mojito" en el buscador (5 resultados). 2) Con una promo activa de todo el menú, tocar su tarjeta. 3) Se abre el detalle; cerrarlo.
+- **Pasa / debería pasar:** el buscador queda vacío y la carta vuelve completa (179 filas), aunque no se navegó a ningún lado. Si solo se abre el detalle, la búsqueda debería conservarse. Es una regresión del cambio sin publicar (antes se conservaba), según quien reporta.
+- **Causa raíz:** public/index.html:683-684. `goPromo` vacía `#q` y redibuja antes de saber si hay destino. Lo hace así porque `promoTarget` (673-681) busca en `VIEW`, que `render` (447-458) arma solo con los resultados de la búsqueda.
+  - Por el código, ocurre igual desde la barra "Ver" (669, también llama a `goPromo`) y con una promo cuyo objetivo no está visible en la carta. No hay otro lugar con este error.
+- **Mejor solución:** en public/index.html, saber el destino sin depender de la búsqueda y vaciarla solo si lo hay:
+  1. En `promoTarget`, recorrer en vez de `VIEW` las secciones completas: `orderedGroups().map(g=>({id:g.id, cats:g.cats.filter(c=>ITEMS.some(i=>i.c===c.id))}))`. El filtro es necesario porque la línea 692 usa `t.g.cats[0]` como primer grupo visible.
+  2. En `goPromo`, llamar primero a `promoTarget`; si no hay destino, `openPromo` sin tocar el buscador. Si lo hay, recién entonces vaciar `#q`, ocultar `#qx` y llamar a `render()`, antes de `xfade`.
+- **Descartadas:**
+  - Vaciar, buscar el destino y restaurar el texto si no hay: cambia menos, pero redibuja la carta dos veces para no hacer nada.
+  - Abrir el detalle solo cuando el alcance es "Todo el menú": no cubre la promo cuyo objetivo no está visible.
+- **Riesgo y cómo probarlo:** riesgo bajo; `promoTarget` solo lo usa `goPromo`. Con "mojito" escrito, tocar una promo de todo el menú, desde la tarjeta y desde "Ver": al cerrar, siguen los 5 resultados. Con una promo de producto, de grupo y de sección que no estén entre los resultados, el buscador se vacía y lleva al destino. Repetir sin búsqueda y con una sección cuyo primer grupo esté vacío.
+- **Misma causa que:** Ninguno
+- **Gravedad:** Bajo, igual que la sugerida: solo se pierde un texto de búsqueda que se puede volver a escribir.
+- **Confianza:** Alta en la causa (coincide con el código y con la prueba de quien reporta). La solución está sin probar.
+- **Estado:** Arreglado el 2026-12-23, probado en la app. Las líneas citadas arriba son las de antes del arreglo.

@@ -13,7 +13,7 @@
 :root{--bg:#fff;--ink:#111;--mute:#55554f;--soft:#6b6b6b;--line:#e4e4e0;--panel:#f3f2ee;--accent:#d62a14;--mark:#ffe45c;--dot:#bdbdb6}
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
 html{scroll-behavior:smooth}
-body{background:var(--bg);color:var(--ink);font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;line-height:1.4;padding-bottom:calc(var(--promoh,0px) + 20px + env(safe-area-inset-bottom))}
+body{background:var(--bg);color:var(--ink);font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;line-height:1.4;padding-bottom:calc(var(--promoh,0px) + 28px + env(safe-area-inset-bottom))}
 [hidden]{display:none!important}
 button{font:inherit;color:inherit;cursor:pointer}
 :focus-visible{outline:3px solid var(--ink);outline-offset:2px}
@@ -149,7 +149,6 @@ body{overflow-wrap:anywhere}
 
 /* ===== carta nueva: negro y rojo, portada con buscador ===== */
 :root{--bg:#09090a;--ink:#f4f4f5;--mute:#a0a0a8;--soft:#8e8e96;--line:#26262a;--panel:#131315;--accent:#e3262b;--dot:#3a3a3f}
-body{padding-bottom:calc(28px + env(safe-area-inset-bottom))}
 .hero{background:var(--accent);color:#fff;padding:20px 0 18px}
 .hero .wrap{display:block;padding-top:0}
 .hero .brand{font-size:26px;letter-spacing:.14em}
@@ -498,7 +497,7 @@ const nav = $('#nav'), subs = $('#subs'), tabsEl = $('#tabs'), promoEl = $('#pro
 function measure(){ document.documentElement.style.setProperty('--navh', nav.offsetHeight+'px'); fitEnd(); }
 if(document.fonts && document.fonts.ready) document.fonts.ready.then(()=>{ measure(); });   /* al cargar la tipografía cambian las alturas: se recalcula el espacio final */
 new ResizeObserver(measure).observe(nav);
-function measurePromo(){ document.documentElement.style.setProperty('--promoh', (promoEl.hidden ? 0 : promoEl.offsetHeight)+'px'); }
+function measurePromo(){ document.documentElement.style.setProperty('--promoh', (promoEl.hidden ? 0 : promoEl.offsetHeight)+'px'); fitEnd(); }
 new ResizeObserver(measurePromo).observe(promoEl);
 let kvT = 0, kvBtn = null;
 const kvArm = () => { clearTimeout(kvT); kvT = setTimeout(()=>{ const b = kvBtn; kvBtn = null; if(b) keepVisible(b); },180); };
@@ -567,11 +566,11 @@ addEventListener('scroll',()=>{ if(tick) return; tick = true; setTimeout(()=>{ t
 /* cambia la pantalla con fundido; en navegadores sin View Transitions el cambio es el de siempre */
 const VT = !!document.startViewTransition;
 function xfade(fn){ if(!VT) return fn(); document.startViewTransition(fn).ready.catch(()=>{}); }
-function toTop(from, now){ const m = $('#menu section.on') || $('#menu');
+function toTop(from, now, low){ const m = $('#menu section.on') || $('#menu');
   /* la página sube hasta que la barra queda pegada arriba (nunca se queda a medias con un pedazo de la portada a la vista) */
   const pr = $('#promos'), above = pr && !pr.hidden ? pr : document.querySelector('.hero');
   const stuck = above.getBoundingClientRect().bottom + scrollY + (parseFloat(getComputedStyle(above).marginBottom) || 0) + (parseFloat(getComputedStyle(nav).marginTop) || 0);
-  const y = Math.max(0, stuck, m.getBoundingClientRect().top + scrollY - nav.offsetHeight - 30);
+  const y = Math.max(0, stuck, m.getBoundingClientRect().top + scrollY - nav.offsetHeight - 30, low || 0);
   glideTo(y, from, now); }
 /* desplazamiento suave hacia la sección: el destino se calcula UNA vez con la página ya cambiada y solo se anima el recorrido (arranque y frenado suaves).
    Si el usuario toca o gira la rueda, se detiene; si el navegador no anima (pestaña oculta), igual queda en el lugar exacto al terminar. */
@@ -618,7 +617,7 @@ const DAYS_LONG = ['Domingo','Lunes','Martes','Miércoles','Jueves','Viernes','S
 const hhmm = n => String(n).padStart(2,'0')+':00';
 function joinDays(days){ const n = (days||[]).map(d=>DAYS_LONG[d]); if(n.length===0 || n.length===7) return 'Todos los días'; return n.length>1 ? n.slice(0,-1).join(', ')+' y '+n[n.length-1] : n[0]; }
 function promoWhere(p){
-  if((p.only||[]).length){ const names = p.only.map(id=>(RAW.find(i=>i.id===id)||{}).n).filter(Boolean); return !names.length ? '' : names.length<=3 ? names.join(', ') : p.only.length+' platos'; }
+  if((p.only||[]).length){ const names = p.only.map(id=>(RAW.find(i=>i.id===id)||{}).n).filter(Boolean); return !names.length ? '' : names.length<=3 ? names.join(', ') : p.only.length+' productos'; }
   if((p.scopeG ?? '*')==='*') return 'Todo el menú';
   const g = GROUPS.find(x=>x.id===p.scopeG), cs = (p.scopeCs||[]).map(id=>(ALLCATS.find(c=>c.id===id)||{}).name).filter(Boolean);
   if(cs.length) return cs.join(', ');
@@ -630,11 +629,11 @@ function promoOffText(p){
   if(p.pct && p.amt) return p.pct+'% o '+fmt(p.amt)+' menos, lo que más rebaje';   /* el panel ya no deja poner los dos: solo promos antiguas */
   if(p.pct || !p.amt) return p.pct ? p.pct+'% de descuento' : '';
   const some = ITEMS.some(it=>promoApplies(p,it) && [it.p].concat((it.v||[]).map(x=>x.p)).some(x=>{ const n = priceNum(x); return n!=null && n<=p.amt; }));
-  return fmt(p.amt)+' menos en '+(some ? 'platos de más de '+fmt(p.amt) : 'cada plato');
+  return fmt(p.amt)+' menos en '+(some ? 'productos de más de '+fmt(p.amt) : 'cada producto');
 }
 const WEEK = [1,2,3,4,5,6,0];
 function shortDays(days){ const n = WEEK.filter(d=>(days||[]).includes(d)).map(d=>DAY_NAMES[d]); if(n.length===7) return 'Todos los días'; const s = n.length>1 ? n.slice(0,-1).join(', ')+' y '+n[n.length-1] : n[0]||''; return s.charAt(0).toUpperCase()+s.slice(1); }
-function shortWhere(p){ const w = promoWhere(p); return w.length>34 && (p.only||[]).length ? p.only.length+' platos' : w; }
+function shortWhere(p){ const w = promoWhere(p); return w.length>34 && (p.only||[]).length ? p.only.length+' productos' : w; }
 function nextStartText(p){
   const t = nowCL();
   for(let d=1; d<=7; d++){ const day = (t.day+d)%7; if((p.days||[]).includes(day)) return (d===1 ? 'Mañana' : DAYS_LONG[day])+' a las '+hhmm(p.from); }
@@ -657,7 +656,7 @@ function applyPromo(list){
       el('span',{className:'pw-off'}, ...[el('b',{textContent:big[0]}), big[1] ? el('small',{textContent:big[1]}) : null].filter(Boolean)),
       el('span',{className:'pw-t'}, el('b',{textContent:promoTitle(p)}), el('span',{textContent:[shortWhere(p), shortDays(p.days)].filter(Boolean).join(' · ')}), el('em',{textContent:'Activa ahora · hasta '+hhmm(p.to)})));
     c.dataset.p = p.id||'';
-    c.addEventListener('click',()=>openPromo(p));
+    c.addEventListener('click',()=>goPromo(p));
     wl.append(c);
   });
   box.append(wl);
@@ -666,9 +665,37 @@ function applyPromo(list){
   promoEl.replaceChildren(el('span',{className:'pm-t'}, el('span',{textContent:'Activa ahora'}), el('b',{textContent:promoTitle(p0)+(live.length>1 ? ' y '+(live.length-1)+' más' : '')})), el('span',{className:'ppill red',textContent:'Ver'}));
   promoEl.hidden = false; measurePromo();
 }
-promoEl.addEventListener('click',()=>{ if(PBAR) openPromo(PBAR.p, true); });
+promoEl.addEventListener('click',()=>{ if(PBAR) goPromo(PBAR.p, true); });
 /* la barra de abajo solo aparece cuando las promos de arriba ya no se ven */
 new IntersectionObserver(es=>{ promoEl.classList.toggle('off', es[0].isIntersecting); },{threshold:0}).observe($('#promos'));
+/* tocar una promo lleva directo a lo que rebaja: el producto, el grupo o la sección. Si aplica a todo el menú (o no se ve en la carta), se abre su detalle */
+function promoTarget(p){
+  const only = p.only||[], cs = p.scopeCs||[], g = p.scopeG ?? '*';
+  for(const v of orderedGroups()) for(const c of v.cats){   /* la carta completa, haya o no algo escrito en el buscador */
+    if(only.length){ const it = ITEMS.find(i=>i.c===c.id && only.includes(i.id)); if(it) return {g:v, c, item:it.id}; }
+    else if(cs.length){ if(cs.includes(c.id)) return {g:v, c}; }
+    else if(g!=='*' && (g ? v.id===g : String(v.id).startsWith('x-'))) return {g:v, c};
+  }
+  return null;
+}
+function goPromo(p, bar){
+  const t = promoTarget(p); if(!t) return openPromo(p, bar);
+  const q = $('#q'); if(q.value){ q.value = ''; $('#qx').hidden = true; render(); }   /* con una búsqueda escrita solo se ven sus resultados */
+  xfade(() => {
+    $('#menu').querySelectorAll('section.enter').forEach(s=>s.classList.remove('enter'));
+    const y0 = scrollY;
+    document.body.style.minHeight = document.documentElement.scrollHeight+'px';
+    setGroup(t.g.id); measure();
+    const box = document.getElementById('c-'+t.c.id);
+    const row = t.item ? [...box.querySelectorAll('.row')].find(r=>r.dataset.i===t.item) : null;
+    const first = !row && box === box.parentElement.querySelector('.cat');   /* primer grupo: se muestra la sección desde su título */
+    lock = Date.now()+1200; setCat(first ? null : t.c.id);
+    /* el producto queda al centro y el grupo arriba, pero nunca se sube menos que al tocar una pestaña (toTop) */
+    const r = (row||box).getBoundingClientRect(), gap = row ? (innerHeight - r.height)/2 : parseFloat(getComputedStyle(box).scrollMarginTop) || 0;
+    toTop(y0, VT, first ? 0 : r.top + scrollY - gap);
+    (row || tabsEl.querySelector('a.on')).focus({preventScroll:true});
+  });
+}
 const psheet = $('#psheet');
 let openP = null, pFrom = '', pBar = false;   /* promo abierta y desde dónde: su tarjeta o la barra de abajo */
 function openPromo(p, bar){
